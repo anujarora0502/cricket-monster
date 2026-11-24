@@ -39,7 +39,7 @@ Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom
 
 - **Brand (from the Cricket Monster docs):** the red ball mark (`assets/ball-mark.svg`), **Inter** for text and **JetBrains Mono** for numbers, scores, timers and labels.
 - **Colours:** warm ivory "whites" with deep pitch-green ink in light mode; "floodlights" in dark mode. Pitch green is the accent. Ball red is reserved for the ball, live labels and a low clock. Tokens are at the top of `styles/app.css`.
-- **Hero:** no video. A pictogram batter hits the ball, which flies out of the scene, lands on the hero marker, then travels down the page as you scroll, lighting each section's marker (`scripts/ball.js`). Tap the batter to replay. Reduced motion gets a still frame.
+- **Hero:** a floodlit night match from the bowler’s end. You bowl, the batter drives it straight back at you, the ball fills the screen, SIX! flashes and the score bar flips to the win. The ball then drops into the page and travels down every section as you scroll (`scripts/stadium.js`). Tap the pitch to bowl again. Reduced motion gets a still frame.
 - **Quiz UX:** immersive full-screen mode, 3-2-1 start, answers in the thumb zone, auto-advance with haptics, A–D keyboard shortcuts, review-and-submit step, shareable over (🟢🔴), podium leaderboards with your real rank.
 - **Match picks:** one question per screen, team-coloured choices, auto-advance to the next unpicked question, team-sheet summary.
 
@@ -47,7 +47,7 @@ Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom
 |---|---|
 | `styles/app.css` | Design tokens and every component |
 | `scripts/app.js` | Theme, sheets, feed, Daily Monster, Match Monster, auth, profile, admin |
-| `scripts/ball.js` | Home hero animation and the scroll-linked ball journey |
+| `scripts/stadium.js` | Home hero animation and the scroll-linked ball journey |
 
 ## Deploy
 
