@@ -1,0 +1,746 @@
+(() => {
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  const page = document.body.dataset.page;
+  const params = new URLSearchParams(location.search);
+  const isGuest = params.has('guest');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtCount = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(n));
+  const pad = (n) => String(n).padStart(2, '0');
+  const hms = (s) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(pad).join(':');
+  const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch {} };
+  const store = {
+    get(k, fallback) { try { const v = localStorage.getItem(k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  const ICON = {
+    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    lock: '<svg class="lock-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    ball: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/></svg>',
+  };
+  const initials = (name) => name.replace(/^You · /, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const tone = (name) => 'a' + ((name.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 5) + 1);
+
+  /* ---------- Theme ---------- */
+  const root = document.documentElement;
+  const effectiveTheme = () => root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const syncThemeLabel = () => $$('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-label', effectiveTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'));
+  $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('cm-theme', next); } catch {}
+    syncThemeLabel();
+  }));
+  syncThemeLabel();
+
+  /* ---------- Header ---------- */
+  const header = $('.site-header');
+  const onScroll = () => header?.classList.toggle('scrolled', scrollY > 4);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(message) {
+    $('.toast')?.remove();
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.setAttribute('role', 'status');
+    t.innerHTML = `${ICON.check}<span>${esc(message)}</span>`;
+    document.body.appendChild(t);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.remove(), 2200);
+  }
+
+  /* ---------- Sheets (bottom sheet on phones, dialog on desktop) ---------- */
+  let lastFocus = null;
+  function openSheet(sheet) {
+    if (!sheet) return;
+    lastFocus = document.activeElement;
+    sheet.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => sheet.querySelector('textarea, input:not([type=radio]), .btn-primary')?.focus(), 60);
+  }
+  function closeSheet(sheet) {
+    if (!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    document.body.style.overflow = '';
+    lastFocus?.focus?.();
+  }
+  $$('.sheet').forEach((sheet) => {
+    sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-close]')) closeSheet(sheet); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    $$('.sheet:not([hidden])').forEach(closeSheet);
+  });
+  $('[data-submit-report]')?.addEventListener('click', () => { closeSheet($('#reportSheet')); toast('Report sent. Thanks for keeping it clean.'); });
+
+  /* ---------- Clocks ---------- */
+  const opened = Date.now();
+  const istNow = () => new Date(Date.now() + 5.5 * 3600 * 1000);
+  const istDate = istNow().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const secsToIstMidnight = () => { const n = istNow(); return 86400 - (n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds()); };
+  $$('[data-ist-date]').forEach((n) => { n.textContent = istDate; });
+  const tick = () => {
+    $$('[data-countdown]').forEach((n) => { n.textContent = hms(Math.max(0, Number(n.dataset.countdown) - Math.floor((Date.now() - opened) / 1000))); });
+    $$('[data-closes]').forEach((n) => { n.textContent = hms(secsToIstMidnight()); });
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  /* =========================================================
+     FEED
+     ========================================================= */
+  const TYPE_LABELS = { discussion: 'Discussion', performance: 'Performance', opinion: 'Opinion', meme: 'Meme' };
+  const TYPE_ICONS = {
+    discussion: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 4.4c2.2 2.4 2.2 12.8 0 15.2M15.7 4.4c-2.2 2.4-2.2 12.8 0 15.2"/></svg>',
+    performance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 3.2l6.2 6.2-8.6 8.6a2 2 0 0 1-2.8 0L6 14.6a2 2 0 0 1 0-2.8z"/><path d="M7.4 16.6 3.2 20.8"/></svg>',
+    opinion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 12V4.5a1.5 1.5 0 0 1 3 0V12"/><path d="M13.5 10.5a1.5 1.5 0 0 1 3 0V12a1.5 1.5 0 0 1 3 0v2.5A6.5 6.5 0 0 1 13 21h-1a6 6 0 0 1-5.3-3.2L5 14.5a1.5 1.5 0 0 1 2.5-1.6l3 2.6"/></svg>',
+    meme: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>',
+  };
+  const FEED_ICONS = {
+    comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>',
+    like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 21a5.5 5.5 0 0 1-5.5-5.5V10a1.4 1.4 0 0 1 2.8 0v2.5"/><path d="M6.8 10V6.5a1.4 1.4 0 0 1 2.8 0V11"/><path d="M9.6 9.5V5a1.4 1.4 0 0 1 2.8 0v6"/><path d="M12.4 8.5a1.4 1.4 0 0 1 2.8 0V15a6 6 0 0 1-5.7 6"/><path d="M17 3.5l.8-1.3M19.6 6.2l1.4-.6M19.5 9.8h1.5"/></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  };
+  const PROMPTS = ['Who’s your player of the match?', 'Best spell you’ve seen this week?', 'Your XI for the next Test?', 'Which chase will you remember?', 'Hot take on the impact-player rule?'];
+  const posts = [
+    { id: 'impact-player', initials: 'RM', tone: 'a2', author: 'Riya M.', handle: 'riya_bowls', minutes: 18, type: 'discussion', title: 'Has the impact-player rule changed the soul of the IPL?', text: 'Teams are more flexible and chases feel open till the last over — but are we losing the genuine all-rounder? Where do you stand?', likes: 128, comments: 47 },
+    { id: 'spell', initials: 'AK', tone: 'a1', author: 'Arjun K.', handle: 'arjun_k_42', minutes: 52, type: 'performance', title: 'The spell that turned the match.', text: '4-0-19-3 through the middle overs. Set the batter up with two outswingers, then the yorker. Masterclass.', likes: 86, comments: 21, image: '/assets/stadium.webp', alt: 'A floodlit cricket ground at night' },
+    { id: 'meme-dls', initials: 'NK', tone: 'a3', author: 'Nikhil K.', handle: 'nikhil_cover', minutes: 95, type: 'meme', title: 'Me explaining DLS to my family', text: 'Every single rain delay.', meme: ['Target revised to 147', 'from 31 balls. Trust me.'], likes: 642, comments: 58 },
+    { id: 'fielding', initials: 'DS', tone: 'a4', author: 'Dev S.', handle: 'devsays', minutes: 140, type: 'opinion', title: 'Fielding is still the most underrated skill.', text: 'We celebrate big scores and five-fors, but a direct hit from deep midwicket changes games just as often. Saving 15 runs is a fifty.', likes: 72, comments: 29 },
+    { id: 'openers', initials: 'PP', tone: 'a5', author: 'Priya P.', handle: 'priya_pitchside', minutes: 210, type: 'discussion', title: 'Will India’s new opening pair work long term?', text: 'One aggressive, one anchor. Powerplay numbers look great but I want to see them against quality swing in England.', likes: 214, comments: 312 },
+    { id: 'keeper', initials: 'AS', tone: 'a3', author: 'Anish S.', handle: 'anish_stumped', minutes: 320, type: 'performance', title: 'That stumping was 0.08 seconds.', text: 'Ball hit the gloves, bails were off before the batter even turned. Best hands in world cricket right now.', likes: 391, comments: 44 },
+    { id: 'test-cricket', initials: 'SG', tone: 'a2', author: 'Sneha G.', handle: 'sneha_slip', minutes: 460, type: 'opinion', title: 'Test cricket is having its best era.', text: 'Results in almost every match, aggressive declarations, and fourth-innings chases that actually go down to the wire.', likes: 157, comments: 63 },
+    { id: 'meme-nets', initials: 'VK', tone: 'a4', author: 'Vikram K.', handle: 'vik_yorker', minutes: 600, type: 'meme', title: 'Net bowlers be like', text: 'One good ball and you start practising your celebration.', meme: ['Bowled him once', 'in nets. Selection pending.'], likes: 523, comments: 37 },
+  ];
+  const timeAgo = (m) => (m < 1 ? 'now' : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`);
+
+  function postMarkup(p) {
+    const media = p.image
+      ? `<img class="post-image" src="${p.image}" alt="${esc(p.alt || '')}" loading="lazy" decoding="async">`
+      : p.meme ? `<div class="post-meme" role="img" aria-label="Meme: ${esc(p.meme.join(' '))}">${esc(p.meme[0])}<span>${esc(p.meme[1])}</span></div>` : '';
+    return `<article class="post" id="${p.id}" data-post-id="${p.id}" aria-labelledby="t-${p.id}">
+      <div class="post-head">
+        <span class="avatar ${p.tone}" aria-hidden="true">${esc(p.initials)}</span>
+        <span class="post-who"><strong>${esc(p.author)}</strong><span>@${esc(p.handle)} · ${timeAgo(p.minutes)}</span></span>
+        <span class="type-pill type-${p.type}">${TYPE_ICONS[p.type]}${TYPE_LABELS[p.type]}</span>
+        <button class="post-menu" type="button" data-report aria-label="Report post by ${esc(p.author)}">${FEED_ICONS.more}</button>
+      </div>
+      <h3 class="post-title" id="t-${p.id}">${esc(p.title)}</h3>
+      ${p.text && p.text !== p.title ? `<p class="post-text">${esc(p.text)}</p>` : ''}
+      ${media}
+      <div class="post-actions">
+        <button type="button" data-like aria-pressed="${p.liked ? 'true' : 'false'}" aria-label="Applaud, ${p.likes} applause">${FEED_ICONS.like}<span>${fmtCount(p.likes)}</span></button>
+        <button type="button" data-comments aria-expanded="false" aria-label="${p.comments} replies">${FEED_ICONS.comment}<span>${fmtCount(p.comments)}</span></button>
+        <button type="button" data-share aria-label="Share post">${FEED_ICONS.share}<span class="share-label">Share</span></button>
+      </div>
+      <div class="comments" data-comments-panel hidden>
+        <form class="reply-form" data-reply><label class="sr-only" for="c-${p.id}">Write a reply</label><input class="input" id="c-${p.id}" maxlength="500" placeholder="Add a reply" autocomplete="off"><button class="btn btn-primary btn-sm">Reply</button></form>
+        <div class="comment"><span class="avatar a4" aria-hidden="true">DS</span><p><strong>Dev S.</strong> <span class="muted">12m</span><br>The planning was spot on. Pressure built over several overs.</p></div>
+        <div class="comment"><span class="avatar a2" aria-hidden="true">NM</span><p><strong>Neha M.</strong> <span class="muted">9m</span><br>That was the moment the game turned for me.</p></div>
+      </div>
+    </article>`;
+  }
+
+  const promoDaily = `<aside class="promo" aria-label="Daily Monster"><span class="eyebrow">Daily Monster · Today</span><h3>Five questions. Ninety seconds.</h3><div class="row"><span>Closes in <span class="num" data-closes>${hms(secsToIstMidnight())}</span></span><a class="btn btn-sm" href="/daily-monster/">Play</a></div></aside>`;
+  const welcome = `<div class="welcome"><span class="eyebrow">Welcome to Cricket Monster</span><h2>Every fan has a take. What’s yours?</h2><p class="muted">Reading is free. Sign in with your email to post, applaud and reply, and to play Daily Monster and Match Monster.</p><div class="actions"><a class="btn btn-primary" href="/sign-in/">Join free</a><a class="btn" href="/daily-monster/">Try today’s quiz</a></div></div>`;
+  const skeletons = Array.from({ length: 3 }, () => '<div class="skeleton" aria-hidden="true"><div class="sk-row"><span class="sk sk-a"></span><span class="sk" style="width:40%"></span></div><span class="sk" style="width:90%;height:16px"></span><span class="sk" style="width:70%"></span></div>').join('');
+  const EMPTY = { all: 'No posts yet. Open the batting.', discussion: 'No discussions yet. Start one.', performance: 'Seen a special innings or spell? Be the first to post it.', opinion: 'No hot takes yet. Got one?', meme: 'No memes yet. The dressing room is waiting.' };
+
+  let filter = 'all', sort = 'newest', feedBox = null, feedLimit = 0;
+
+  function renderFeed({ loading = false } = {}) {
+    if (!feedBox) return;
+    feedBox.setAttribute('aria-busy', String(loading));
+    if (loading) { feedBox.innerHTML = skeletons; return; }
+    if (params.get('state') === 'error') {
+      feedBox.innerHTML = `<div class="state" role="alert"><span class="state-ball">${ICON.ball}</span><h2>Rain delay</h2><p>We couldn’t load the feed. Check your connection and try again.</p><div class="actions"><button class="btn btn-primary" type="button" data-retry>Try again</button></div></div>`;
+      $('[data-retry]', feedBox).addEventListener('click', () => { params.delete('state'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); renderFeed({ loading: true }); setTimeout(renderFeed, 450); });
+      return;
+    }
+    let list = filter === 'all' ? [...posts] : posts.filter((p) => p.type === filter);
+    if (params.get('state') === 'empty') list = [];
+    list.sort(sort === 'liked' ? (a, b) => b.likes - a.likes : (a, b) => a.minutes - b.minutes);
+    if (!list.length) {
+      feedBox.innerHTML = `<div class="state"><span class="state-ball">${ICON.ball}</span><h2>Bad light</h2><p>${EMPTY[filter]}</p><div class="actions"><button class="btn btn-primary" type="button" data-open-composer>Write a post</button>${filter === 'all' ? '' : '<button class="btn" type="button" data-filter-reset>Show all posts</button>'}</div></div>`;
+    } else {
+      if (feedLimit) list = list.slice(0, feedLimit);
+      const parts = list.map(postMarkup);
+      if (filter === 'all' && !feedLimit && parts.length > 2) parts.splice(2, 0, promoDaily);
+      feedBox.innerHTML = (isGuest && !feedLimit ? welcome : '') + parts.join('') + (feedLimit ? '' : '<p class="end-of-feed">You’re all caught up</p>');
+    }
+    bindFeed(feedBox);
+  }
+  const requireSignIn = () => { if (!isGuest) return false; location.href = '/sign-in/'; return true; };
+
+  function bindFeed(box) {
+    $$('[data-like]', box).forEach((b) => b.addEventListener('click', () => {
+      if (requireSignIn()) return;
+      const p = posts.find((x) => x.id === b.closest('.post').dataset.postId);
+      p.liked = !p.liked; p.likes += p.liked ? 1 : -1;
+      b.setAttribute('aria-pressed', String(p.liked));
+      b.setAttribute('aria-label', `Applaud, ${p.likes} applause`);
+      $('span', b).textContent = fmtCount(p.likes);
+      if (p.liked) haptic(10);
+    }));
+    $$('[data-comments]', box).forEach((b) => b.addEventListener('click', () => {
+      const panel = $('[data-comments-panel]', b.closest('.post'));
+      panel.hidden = !panel.hidden;
+      b.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden && matchMedia('(hover: hover)').matches) $('input', panel)?.focus();
+    }));
+    $$('[data-reply]', box).forEach((f) => f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (requireSignIn()) return;
+      const input = $('input', f), v = input.value.trim();
+      if (!v) return;
+      f.insertAdjacentHTML('afterend', `<div class="comment"><span class="avatar a1" aria-hidden="true">AK</span><p><strong>Arjun K.</strong> <span class="muted">now</span><br>${esc(v)}</p></div>`);
+      input.value = '';
+      const p = posts.find((x) => x.id === f.closest('.post').dataset.postId);
+      p.comments += 1;
+      $('[data-comments] span', f.closest('.post')).textContent = fmtCount(p.comments);
+    }));
+    $$('[data-share]', box).forEach((b) => b.addEventListener('click', async () => {
+      const a = b.closest('.post');
+      const title = $('.post-title', a)?.textContent || 'Cricket Monster';
+      const url = location.origin + '/feed/#' + a.dataset.postId;
+      try {
+        if (navigator.share) await navigator.share({ title, url });
+        else { await navigator.clipboard.writeText(url); toast('Link copied'); }
+      } catch {}
+    }));
+    $$('[data-report]', box).forEach((b) => b.addEventListener('click', () => { if (!requireSignIn()) openSheet($('#reportSheet')); }));
+    $$('[data-open-composer]', box).forEach((b) => b.addEventListener('click', openComposer));
+    $('[data-filter-reset]', box)?.addEventListener('click', () => setFilter('all'));
+  }
+
+  function setFilter(f) {
+    filter = f;
+    $$('[data-filter]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === f)));
+    renderFeed();
+  }
+
+  function initFeed(selector) {
+    feedBox = $(selector);
+    if (!feedBox) return;
+    if (isGuest) $$('.composer').forEach((n) => { n.hidden = true; });
+    $$('[data-filter]').forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter)));
+    const prompt = $('[data-prompt]');
+    if (prompt && !reduceMotion) {
+      let i = 0;
+      setInterval(() => { i = (i + 1) % PROMPTS.length; prompt.textContent = PROMPTS[i]; $('#postText')?.setAttribute('placeholder', PROMPTS[i]); }, 4000);
+    }
+    $$('[data-sort]').forEach((b) => b.addEventListener('click', () => {
+      sort = sort === 'newest' ? 'liked' : 'newest';
+      const label = sort === 'newest' ? 'Newest' : 'Top';
+      $('span', b).textContent = label;
+      b.setAttribute('aria-label', `Sort posts: ${sort === 'newest' ? 'Newest' : 'Most applauded'}`);
+      renderFeed();
+    }));
+    renderFeed({ loading: true });
+    setTimeout(renderFeed, 450);
+  }
+
+  function openComposer() { if (!requireSignIn()) openSheet($('#composerSheet')); }
+  function initComposer() {
+    const sheet = $('#composerSheet');
+    if (!sheet) return;
+    $$('[data-open-composer]').forEach((b) => b.addEventListener('click', openComposer));
+    const ta = $('#postText', sheet), count = $('[data-char-count]', sheet);
+    ta.addEventListener('input', () => { count.textContent = `${ta.value.length} / 1000`; ta.setCustomValidity(''); });
+    $$('[data-type]', sheet).forEach((c) => c.addEventListener('click', () => $$('[data-type]', sheet).forEach((x) => x.setAttribute('aria-pressed', String(x === c)))));
+    $('#publishPost', sheet).addEventListener('click', () => {
+      const v = ta.value.trim();
+      if (!v) { ta.setCustomValidity('Write something before posting.'); ta.reportValidity(); return; }
+      const type = $('[data-type][aria-pressed="true"]', sheet)?.dataset.type || 'discussion';
+      const lines = v.split(/\n/);
+      posts.unshift({ id: 'local-' + Date.now(), initials: 'AK', tone: 'a1', author: 'Arjun K.', handle: 'arjun_k_42', minutes: 0, type, title: lines[0].slice(0, 120), text: lines.slice(1).join(' ').trim(), likes: 0, comments: 0 });
+      ta.value = ''; count.textContent = '0 / 1000';
+      closeSheet(sheet);
+      sort = 'newest';
+      $$('[data-sort] span').forEach((s) => { s.textContent = 'Newest'; });
+      setFilter('all');
+      toast('Posted to the feed');
+      feedBox?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+  }
+
+  /* =========================================================
+     Leaderboard helpers (shared by Daily and Match)
+     ========================================================= */
+  // Rows from 4th place down. "You" sits at its real rank: inside the list when it falls there, otherwise after a gap row.
+  function boardHTML(board, unit) {
+    const pts = (n) => `${n}<small>${unit}</small>`;
+    const [rank, score, time] = board.me;
+    const rows = board.rows.map(([n, s, t]) => [n, s, t, false]);
+    const me = ['You', score, time, true];
+    const inList = rank <= rows.length + 1;
+    if (inList) rows.splice(rank - 1, 0, me);
+    const top = rows.slice(0, 3);
+    const podium = [[2, top[1]], [1, top[0]], [3, top[2]]].map(([pos, [name, s, t, isMe]]) => `<li class="p-${pos}"><span class="avatar ${isMe ? 'a1' : tone(name)}" aria-hidden="true">${isMe ? 'AK' : initials(name)}</span><span class="p-name">${esc(name)}</span><span class="p-score">${pts(s)}</span>${t ? `<span class="p-time">${t}</span>` : ''}<span class="p-step" aria-label="Rank ${pos}">${pos}</span></li>`).join('');
+    const row = (pos, name, s, t, isMe) => `<li${isMe ? ' class="me" aria-current="true"' : ''}><span class="pos">${pos}</span><span class="avatar ${isMe ? 'a1' : tone(name)}" aria-hidden="true">${isMe ? 'AK' : initials(name)}</span><span class="name">${esc(name)}${isMe ? '<small>Arjun K.</small>' : t ? `<small>${t}</small>` : ''}</span><span class="pts">${pts(s)}</span></li>`;
+    let list = rows.slice(3).map(([n, s, t, m], i) => row(i + 4, n, s, t, m)).join('');
+    if (!inList) list += '<li class="gap" aria-hidden="true"><span>···</span></li>' + row(rank, ...me);
+    return { podium, list };
+  }
+
+  /* =========================================================
+     HOME
+     ========================================================= */
+  if (page === 'home') {
+    feedLimit = 3;
+    initFeed('#homePosts');
+    const picks = store.get('cm-match-picks', {});
+    const status = $('#homePickStatus');
+    const renderPick = () => {
+      $$('[data-home-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.homePick === picks.winner)));
+      if (picks.winner) { status.textContent = `Saved: ${picks.winner} to win · ${Object.values(picks).filter(Boolean).length} of 5 picked`; status.classList.add('ok'); }
+    };
+    $$('[data-home-pick]').forEach((b) => b.addEventListener('click', () => { picks.winner = b.dataset.homePick; store.set('cm-match-picks', picks); haptic(); renderPick(); }));
+    renderPick();
+
+    const fb = $('#warmFeedback');
+    $$('[data-warmup]').forEach((b) => b.addEventListener('click', () => {
+      const opts = $$('[data-warmup]');
+      if (opts.some((o) => o.disabled)) return;
+      const right = b.hasAttribute('data-correct');
+      opts.forEach((o) => { o.disabled = true; if (o.hasAttribute('data-correct')) o.classList.add('correct'); });
+      if (!right) b.classList.add('wrong');
+      haptic(right ? 10 : [12, 40, 12]);
+      const dot = $('#warmOver span');
+      dot.className = right ? 'good' : 'bad';
+      fb.innerHTML = `<div class="feedback ${right ? 'good' : 'bad'}"><strong>${right ? 'Correct. +10' : 'Not quite.'}</strong>A bowler can bowl at most four overs in a T20 innings.</div><a class="text-link" href="/daily-monster/" style="margin-top:6px">Play today’s five ${ICON.arrow}</a>`;
+    }));
+  }
+
+  if (page === 'feed') { initFeed('#feedPosts'); initComposer(); }
+
+  /* =========================================================
+     AUTH
+     ========================================================= */
+  if (page === 'auth') {
+    const views = { form: $('#authForm'), inbox: $('#inboxView'), link: $('#linkView') };
+    const show = (v) => Object.values(views).forEach((n) => { n.hidden = n !== v; });
+    let resendTimer;
+    $('#magicLinkForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      $('#sentEmail').textContent = $('#email').value;
+      show(views.inbox);
+      let left = 50;
+      const btn = $('#resend');
+      btn.disabled = true;
+      clearInterval(resendTimer);
+      const upd = () => { btn.textContent = left > 0 ? `Resend in 0:${pad(left)}` : 'Resend link'; btn.disabled = left > 0; left--; if (left < 0) clearInterval(resendTimer); };
+      upd(); resendTimer = setInterval(upd, 1000);
+    });
+    $('#resend')?.addEventListener('click', () => toast('New link sent'));
+    $('#differentEmail')?.addEventListener('click', () => { show(views.form); $('#email').focus(); });
+    $('#newLink')?.addEventListener('click', () => show(views.form));
+    const s = params.get('state');
+    if (s === 'expired' || s === 'invalid') {
+      if (s === 'invalid') { $('#linkTitle').textContent = 'This link isn’t valid'; $('#linkText').textContent = 'It may have been used already or copied incompletely. Get a new one to continue.'; }
+      show(views.link);
+    }
+  }
+
+  /* =========================================================
+     PROFILE
+     ========================================================= */
+  if (page === 'profile') {
+    const u = $('#username');
+    u.value = store.get('cm-username', u.value);
+    $('#profileForm')?.addEventListener('submit', (e) => { e.preventDefault(); store.set('cm-username', u.value.trim()); toast('Username saved'); });
+  }
+
+  /* =========================================================
+     DAILY MONSTER
+     ========================================================= */
+  if (page === 'daily') {
+    const Q = [
+      { q: 'How many legal deliveries make up a standard over?', options: ['4', '5', '6', '8'], answer: 2, explanation: 'A standard over has six legal deliveries.' },
+      { q: 'What does LBW stand for?', options: ['Leg Before Wicket', 'Long Ball Wicket', 'Last Batter Wins', 'Leg By Wide'], answer: 0, explanation: 'LBW is short for Leg Before Wicket.' },
+      { q: 'How many overs does each side normally get in a T20 innings?', options: ['10', '20', '40', '50'], answer: 1, explanation: 'Each side normally gets 20 overs in a T20 innings.' },
+      { q: 'Which dismissal is not credited to the bowler?', options: ['Bowled', 'Caught', 'LBW', 'Run out'], answer: 3, explanation: 'A run out is a fielding dismissal, so the bowler doesn’t get the wicket.' },
+      { q: 'Which method revises a target after rain in limited-overs cricket?', options: ['Boundary count', 'DLS method', 'Net run rate', 'Super Over'], answer: 1, explanation: 'The Duckworth–Lewis–Stern (DLS) method revises targets after interruptions.' },
+    ];
+    const TOTAL = 90, KEYS = ['A', 'B', 'C', 'D'];
+    const V = { intro: $('#dailyIntro'), quiz: $('#dailyQuiz'), result: $('#dailyResult'), board: $('#dailyBoard') };
+    const show = (v) => {
+      Object.values(V).forEach((n) => { n.hidden = n !== v; });
+      document.body.classList.toggle('immersive', v === V.quiz);
+      scrollTo({ top: 0 });
+    };
+    $('#dmDate').textContent = `Daily Monster · ${istDate}`;
+
+    let index = 0, answers = [], startedAt = 0, timer = 0, reviewing = false, finished = false;
+    const body = $('#quizBody');
+
+    const renderClock = () => {
+      const remaining = Math.max(0, TOTAL - Math.floor((Date.now() - startedAt) / 1000));
+      const low = remaining <= 10;
+      $('#quizClock').innerHTML = `${ICON.clock}<span>${mmss(remaining)}</span>`;
+      $('#quizClock').classList.toggle('low', low);
+      const bar = $('#timebar');
+      bar.style.transform = `scaleX(${(Date.now() - startedAt) / 1000 >= TOTAL ? 0 : 1 - (Date.now() - startedAt) / 1000 / TOTAL})`;
+      bar.classList.toggle('low', low);
+      $('#quizClock').setAttribute('aria-label', `${remaining} seconds left`);
+      if (remaining === 0 && !finished) finish();
+    };
+    const renderDots = () => {
+      $('#quizOver').innerHTML = Q.map((_, i) => `<button type="button" class="${i === index && !reviewing ? 'now' : answers[i] !== null ? 'done' : ''}" data-jump="${i}" aria-label="Question ${i + 1}${answers[i] !== null ? ', answered' : ''}"></button>`).join('');
+      $$('[data-jump]').forEach((b) => b.addEventListener('click', () => { index = Number(b.dataset.jump); reviewing = false; renderQ(); }));
+    };
+    const allAnswered = () => answers.every((a) => a !== null);
+
+    function renderQ() {
+      renderDots();
+      if (reviewing) {
+        body.innerHTML = `<span class="eyebrow">All five answered</span><h2 class="quiz-q">Lock in your answers?</h2>
+          <div class="review-list">${Q.map((q, i) => `<button type="button" data-jump="${i}"><span class="n">Q${i + 1}</span><span><span class="muted small">${esc(q.q)}</span><br><strong>${esc(q.options[answers[i]])}</strong></span><span class="edit">Change</span></button>`).join('')}</div>
+          <div style="margin-top:auto;padding-top:24px"><button class="btn btn-primary btn-lg btn-block" type="button" id="submitQuiz">Submit answers</button></div>`;
+        $$('[data-jump]', body).forEach((b) => b.addEventListener('click', () => { index = Number(b.dataset.jump); reviewing = false; renderQ(); }));
+        $('#submitQuiz').addEventListener('click', finish);
+        $('#quizFoot').hidden = true;
+        $('#submitQuiz').focus();
+        return;
+      }
+      $('#quizFoot').hidden = false;
+      const q = Q[index];
+      body.classList.remove('enter'); void body.offsetWidth; if (!reduceMotion) body.classList.add('enter');
+      body.innerHTML = `<span class="eyebrow">Question ${index + 1} of ${Q.length}</span>
+        <h2 class="quiz-q" id="quizQ">${esc(q.q)}</h2>
+        <div class="options" role="group" aria-labelledby="quizQ">${q.options.map((o, i) => `<button class="option" type="button" data-answer="${i}" aria-pressed="${answers[index] === i}"><span class="key">${KEYS[i]}</span>${esc(o)}</button>`).join('')}</div>`;
+      $$('[data-answer]', body).forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.answer))));
+      $('#quizNote').innerHTML = allAnswered() ? '' : 'Tap an answer to move on. <span class="kbd-hint">Or press <kbd>A</kbd>–<kbd>D</kbd>.</span>';
+      $('#toReview').hidden = !allAnswered();
+    }
+
+    let advancing = false;
+    function choose(i) {
+      if (advancing || finished) return;
+      answers[index] = i;
+      haptic();
+      $$('[data-answer]', body).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.answer) === i)));
+      renderDots();
+      advancing = true;
+      setTimeout(() => {
+        advancing = false;
+        if (finished) return;
+        const next = [...Q.keys()].find((k) => k > index && answers[k] === null) ?? [...Q.keys()].find((k) => answers[k] === null);
+        if (next === undefined) reviewing = true; else index = next;
+        renderQ();
+      }, reduceMotion ? 120 : 340);
+    }
+
+    function start() {
+      index = 0; answers = Array(Q.length).fill(null); reviewing = false; finished = false;
+      const cd = $('#countdown');
+      const go = () => {
+        cd.hidden = true;
+        startedAt = Date.now();
+        show(V.quiz);
+        renderQ(); renderClock();
+        clearInterval(timer); timer = setInterval(renderClock, 250);
+      };
+      if (reduceMotion) { go(); return; }
+      cd.hidden = false;
+      const steps = ['3', '2', '1', 'Play'];
+      let k = 0;
+      const step = () => {
+        if (k === steps.length) { go(); return; }
+        cd.querySelector('.n').outerHTML = `<span class="n${steps[k] === 'Play' ? ' go' : ''}">${steps[k]}</span>`;
+        haptic(steps[k] === 'Play' ? 18 : 6);
+        k++;
+        setTimeout(step, k === steps.length ? 520 : 620);
+      };
+      step();
+    }
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearInterval(timer);
+      const res = Q.map((q, i) => answers[i] === q.answer);
+      const correct = res.filter(Boolean).length, score = correct * 10;
+      const elapsed = Math.min(TOTAL, Math.round((Date.now() - startedAt) / 1000));
+      const VERDICT = ['Tough day at the crease.', 'Off the mark.', 'A bit of a collapse.', 'Solid knock.', 'Brilliant over.', 'Maximum. Out of the ground.'];
+      const RANK = [1980, 1610, 1120, 540, 18, 4];
+      $('#resVerdict').textContent = VERDICT[correct];
+      $('#resMeta').textContent = `${correct} of 5 correct · ${mmss(elapsed)}`;
+      $('#resOver').innerHTML = res.map((g) => `<span class="${g ? 'good' : 'bad'}"></span>`).join('');
+      $('#resOver').setAttribute('aria-label', res.map((g, i) => `Q${i + 1} ${g ? 'right' : 'wrong'}`).join(', '));
+      $('#resRank').textContent = `#${RANK[correct]}`;
+      $('#resTime').textContent = mmss(elapsed);
+      $('#resAnswers').innerHTML = Q.map((q, i) => {
+        const g = res[i], yours = answers[i] === null ? 'No answer' : q.options[answers[i]];
+        return `<details class="${g ? 'good' : 'bad'}"><summary><span class="dot" aria-label="${g ? 'Right' : 'Wrong'}"></span><span>${esc(q.q)}</span>${ICON.chevron}</summary><div class="body">${g ? '' : `<p>You said <strong>${esc(yours)}</strong></p>`}<p>Answer: <strong>${esc(q.options[q.answer])}</strong></p><p class="muted">${esc(q.explanation)}</p></div></details>`;
+      }).join('');
+      show(V.result);
+      const el = $('#resScore');
+      if (reduceMotion || score === 0) el.textContent = String(score);
+      else { const t0 = performance.now(); const stepf = (now) => { const p = Math.min(1, (now - t0) / 900); el.textContent = String(Math.round(score * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(stepf); }; requestAnimationFrame(stepf); }
+      if (correct === 5 && !reduceMotion) confetti($('.score-hero'));
+      $('#shareDaily').dataset.share = `Daily Monster ${istDate}: ${score}/50 in ${mmss(elapsed)}\n${res.map((g) => (g ? '🟢' : '🔴')).join('')}`;
+    }
+
+    function confetti(host) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.innerHTML = Array.from({ length: 22 }, (_, i) => {
+        const x = Math.random() * 100, d = 600 + Math.random() * 900, s = 6 + Math.random() * 8, col = ['#d93f3f', '#127a52', '#c99a2e'][i % 3];
+        return `<span style="position:absolute;left:${x}%;top:-12px;width:${s}px;height:${s}px;border-radius:50%;background:${col};animation:fall ${d}ms ${Math.random() * 300}ms cubic-bezier(.2,.6,.4,1) forwards"></span>`;
+      }).join('') + '<style>@keyframes fall{to{transform:translateY(340px) rotate(360deg);opacity:0}}</style>';
+      host.appendChild(c);
+      setTimeout(() => c.remove(), 2200);
+    }
+
+    // Keyboard: A–D or 1–4 to answer, Enter to submit on review
+    document.addEventListener('keydown', (e) => {
+      if (V.quiz.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ($('#exitSheet') && !$('#exitSheet').hidden) return;
+      const k = e.key.toLowerCase();
+      const i = 'abcd'.indexOf(k) !== -1 ? 'abcd'.indexOf(k) : '1234'.indexOf(k);
+      if (!reviewing && i !== -1 && Q[index].options[i] !== undefined) { e.preventDefault(); choose(i); }
+    });
+
+    $('#startDaily').addEventListener('click', start);
+    $('#toReview').addEventListener('click', () => { reviewing = true; renderQ(); });
+    $('#exitQuiz').addEventListener('click', () => openSheet($('#exitSheet')));
+    $('#confirmExit').addEventListener('click', () => { closeSheet($('#exitSheet')); finish(); });
+    $('#dailyAgain').addEventListener('click', () => show(V.intro));
+    $('#shareDaily').addEventListener('click', async (e) => {
+      const text = e.currentTarget.dataset.share || 'Daily Monster';
+      try {
+        if (navigator.share) await navigator.share({ title: 'Daily Monster', text, url: location.origin + '/daily-monster/' });
+        else { await navigator.clipboard.writeText(`${text}\n${location.origin}/daily-monster/`); toast('Score copied. Paste it anywhere.'); }
+      } catch {}
+    });
+
+    const BOARDS = {
+      day: { unit: '/50', note: 'Ties go to the faster time.', rows: [['Riya M.', 50, '01:03'], ['Dev S.', 50, '01:07'], ['Nikhil K.', 50, '01:09'], ['Anish S.', 50, '01:12'], ['Priya P.', 50, '01:14'], ['Sneha G.', 50, '01:19'], ['Vikram K.', 50, '01:22'], ['Neha M.', 40, '00:58']], me: [18, 40, '01:27'] },
+      week: { unit: ' pts', note: 'Monday to Sunday. Ties go to the faster total time.', rows: [['Dev S.', 340, '07:41'], ['Riya M.', 330, '07:12'], ['Priya P.', 320, '08:03'], ['Nikhil K.', 310, '07:55'], ['Anish S.', 300, '08:20'], ['Sneha G.', 300, '08:41'], ['Vikram K.', 290, '08:02'], ['Neha M.', 280, '07:30']], me: [24, 250, '08:44'] },
+      month: { unit: ' pts', note: 'This calendar month (IST).', rows: [['Riya M.', 1180, ''], ['Dev S.', 1160, ''], ['Priya P.', 1110, ''], ['Anish S.', 1090, ''], ['Nikhil K.', 1070, ''], ['Neha M.', 1040, ''], ['Sneha G.', 1020, ''], ['Vikram K.', 990, '']], me: [31, 860, ''] },
+      all: { unit: ' pts', note: 'Every Daily Monster you’ve played.', rows: [['Dev S.', 8420, ''], ['Riya M.', 8310, ''], ['Priya P.', 7980, ''], ['Nikhil K.', 7720, ''], ['Anish S.', 7650, ''], ['Sneha G.', 7400, ''], ['Neha M.', 7210, ''], ['Vikram K.', 7090, '']], me: [112, 3940, ''] },
+    };
+    const renderBoard = (period) => {
+      const b = BOARDS[period], h = boardHTML(b, b.unit);
+      $('#dmPodium').innerHTML = h.podium;
+      $('#dmList').innerHTML = h.list;
+      $('#dmNote').textContent = b.note;
+    };
+    $$('[data-period]').forEach((c) => c.addEventListener('click', () => { $$('[data-period]').forEach((x) => x.setAttribute('aria-pressed', String(x === c))); renderBoard(c.dataset.period); }));
+    renderBoard('day');
+    const openBoard = () => show(V.board);
+    $('#showBoard').addEventListener('click', openBoard);
+    $('#resBoard').addEventListener('click', openBoard);
+    $('#boardBack').addEventListener('click', () => show(V.intro));
+    if (params.get('view') === 'leaderboard') openBoard();
+  }
+
+  /* =========================================================
+     MATCH MONSTER
+     ========================================================= */
+  if (page === 'match') {
+    const MATCHES = {
+      brc: { format: 'T20', a: { code: 'BRC', name: 'Bengaluru', color: '#c8102e' }, b: { code: 'CSK', name: 'Chennai', color: '#e0a800' }, when: 'Today · 7:30 PM IST', venue: 'Bengaluru', status: 'upcoming', lockIn: 4356,
+        questions: [
+          { key: 'winner', q: 'Who will win?', short: 'Winner', options: ['Bengaluru', 'Chennai'] },
+          { key: 'team-total', q: 'How many runs will Bengaluru score?', short: 'Bengaluru total', options: ['<140', '140–164', '165–189', '190–214', '215+'] },
+          { key: 'wickets', q: 'How many wickets will fall in the match?', short: 'Total wickets', options: ['0–9', '10–12', '13–15', '16+'] },
+          { key: 'top-scorer', q: 'Who will be the top run scorer?', short: 'Top run scorer', options: ['Virat Kohli', 'Rajat Patidar', 'Ruturaj Gaikwad', 'Shivam Dube', 'Someone else'] },
+          { key: 'player-runs', q: 'How many runs will Virat Kohli score?', short: 'Kohli’s runs', options: ['0–9', '10–29', '30–49', '50–74', '75+'] },
+        ] },
+      ind: { format: 'ODI', a: { code: 'IND', name: 'India', color: '#1f6fd1' }, b: { code: 'SA', name: 'South Africa', color: '#2f8a4f' }, when: 'Started 1:30 PM IST', venue: 'Ranchi', status: 'live',
+        questions: [
+          { key: 'winner', q: 'Who will win?', short: 'Winner', options: ['India', 'South Africa'] },
+          { key: 'team-total', q: 'How many runs will India score?', short: 'India total', options: ['<240', '240–269', '270–299', '300–329', '330+'] },
+          { key: 'wickets', q: 'How many wickets will fall in the match?', short: 'Total wickets', options: ['0–9', '10–12', '13–15', '16+'] },
+          { key: 'top-scorer', q: 'Who will be the top run scorer?', short: 'Top run scorer', options: ['Shubman Gill', 'Rohit Sharma', 'Aiden Markram', 'Quinton de Kock', 'Someone else'] },
+          { key: 'player-runs', q: 'How many runs will Shubman Gill score?', short: 'Gill’s runs', options: ['0–9', '10–29', '30–49', '50–74', '75+'] },
+        ],
+        picks: { winner: 'India', 'team-total': '300–329', wickets: '13–15', 'top-scorer': 'Shubman Gill', 'player-runs': '50–74' } },
+      mi: { format: 'T20', a: { code: 'MI', name: 'Mumbai', color: '#2a6fd6' }, b: { code: 'KKR', name: 'Kolkata', color: '#6b3fa0' }, when: 'Yesterday', venue: 'Mumbai', status: 'result', score: 'MI 186/6 · KKR 172/8', points: 30, available: 40,
+        results: [
+          ['Who will win?', 'Mumbai', 'Mumbai', 'correct'],
+          ['How many runs will Mumbai score?', '165–189', '186', 'correct'],
+          ['How many wickets will fall in the match?', '10–12', '14', 'wrong'],
+          ['Who will be the top run scorer?', 'Someone else', 'Someone else', 'correct'],
+          ['How many runs will the selected batter score?', '30–49', 'Did not bat', 'void'],
+        ] },
+    };
+    const STATUS = { upcoming: '<span class="tag tag-open">Picks open</span>', live: '<span class="tag tag-live">Live</span>', result: '<span class="tag">Result</span>' };
+    const picks = store.get('cm-match-picks', {});
+    const save = () => store.set('cm-match-picks', picks);
+    const valid = (m) => { const out = {}; m.questions.forEach((q) => { const v = (m.picks || picks)[q.key]; if (q.options.includes(v)) out[q.key] = v; }); return out; };
+    const lockLeft = (m) => hms(Math.max(0, m.lockIn - Math.floor((Date.now() - opened) / 1000)));
+    const S = { matches: $('#mmMatches'), picks: $('#mmPicks'), match: $('#mmMatch'), results: $('#mmResults'), leaderboard: $('#mmBoard') };
+    const show = (name, tab = name) => {
+      Object.entries(S).forEach(([k, s]) => { s.hidden = k !== name; });
+      $$('[data-match-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.matchView === tab)));
+      const flow = name === 'match';
+      $('#mmWrap').hidden = flow;
+      document.body.classList.toggle('immersive', flow);
+      scrollTo({ top: 0 });
+    };
+    const over = (n) => `<span class="over" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<span class="${i < n ? 'good' : ''}"></span>`).join('')}</span>`;
+
+    const fixtureCard = (key) => {
+      const m = MATCHES[key];
+      let meta, progress, action;
+      if (m.status === 'upcoming') {
+        const n = Object.keys(valid(m)).length;
+        meta = `<span>${m.when}</span><span>Locks in <strong data-countdown="${m.lockIn}">${lockLeft(m)}</strong></span>`;
+        progress = `${over(n)}<span>${n} of 5 picked</span>`;
+        action = `<button class="btn ${n === 5 ? '' : 'btn-primary'} btn-lg btn-block" type="button" data-open-match="${key}">${n === 0 ? 'Make your picks' : n === 5 ? 'Review picks' : `Finish your picks · ${5 - n} left`}</button>`;
+      } else if (m.status === 'live') {
+        meta = `<span>${m.when}</span><span>${ICON.lock}Picks locked</span>`;
+        progress = `${over(5)}<span>5 of 5 picked</span>`;
+        action = `<button class="btn btn-block" type="button" data-open-match="${key}">View my picks</button>`;
+      } else {
+        meta = `<span class="num">${m.score}</span>`;
+        progress = `<span class="fx-points">+${m.points}</span><span>points of ${m.available} available</span>`;
+        action = `<button class="btn btn-block" type="button" data-open-results="${key}">See how you did</button>`;
+      }
+      return `<article class="fixture" style="--a:${m.a.color};--b:${m.b.color}">
+        <div class="fx-top"><span class="eyebrow">${m.format} · ${m.venue}</span>${STATUS[m.status]}</div>
+        <div class="fx-teams"><div class="fx-team"><span class="code">${m.a.code}</span><span>${m.a.name}</span></div><span class="fx-vs">vs</span><div class="fx-team right"><span class="code">${m.b.code}</span><span>${m.b.name}</span></div></div>
+        <div class="fx-progress">${progress}</div>
+        ${action}
+        <div class="fx-meta">${meta}</div>
+      </article>`;
+    };
+    const bindCards = (r) => {
+      $$('[data-open-match]', r).forEach((b) => b.addEventListener('click', () => openMatch(b.dataset.openMatch)));
+      $$('[data-open-results]', r).forEach((b) => b.addEventListener('click', () => { renderResults(); show('results'); }));
+    };
+    const renderLists = () => {
+      $('#mmList').innerHTML = ['brc', 'ind', 'mi'].map(fixtureCard).join('');
+      bindCards($('#mmList'));
+      $('#mmPickList').innerHTML = ['brc', 'ind'].map((key) => {
+        const m = MATCHES[key], p = valid(m), locked = m.status !== 'upcoming';
+        return `<article class="fixture" style="--a:${m.a.color};--b:${m.b.color}">
+          <div class="fx-top"><span><span class="team" style="--team:${m.a.color}">${m.a.code}</span> <span class="vs">vs</span> <span class="team" style="--team:${m.b.color}">${m.b.code}</span></span>${locked ? `<span class="tag">${ICON.lock}Locked</span>` : STATUS[m.status]}</div>
+          <ol class="sheet-rows">${m.questions.map((q) => `<li><span>${q.short}</span><strong>${p[q.key] ? esc(p[q.key]) : '<span class="muted">Not picked</span>'}</strong></li>`).join('')}</ol>
+          <button class="btn btn-block" type="button" data-open-match="${key}">${locked ? 'View' : 'Edit picks'}</button>
+        </article>`;
+      }).join('') + fixtureCard('mi');
+      bindCards($('#mmPickList'));
+    };
+
+    let current = 'brc', step = 0, showDone = false;
+    const openMatch = (key) => { current = key; const m = MATCHES[key]; const p = valid(m); const first = m.questions.findIndex((q) => !p[q.key]); step = m.status === 'upcoming' && first !== -1 ? first : 0; showDone = false; renderMatch(); show('match', 'matches'); };
+
+    function renderMatch() {
+      const m = MATCHES[current], locked = m.status !== 'upcoming', p = valid(m), q = m.questions[step];
+      const count = Object.keys(p).length;
+      const two = q.options.length === 2;
+      const teamColor = (o) => (o === m.a.name ? m.a.color : o === m.b.name ? m.b.color : '');
+      const teamCode = (o) => (o === m.a.name ? m.a.code : o === m.b.name ? m.b.code : '');
+      const top = `<div class="pick-top">
+          <button class="icon-btn" type="button" data-back aria-label="Back to all matches">${ICON.back}</button>
+          <span class="bug"><span><span class="team" style="--team:${m.a.color}">${m.a.code}</span> <span class="vs">vs</span> <span class="team" style="--team:${m.b.color}">${m.b.code}</span></span>${locked ? `<span>${ICON.lock}Locked</span>` : `<span>Locks <span class="lock-time" data-countdown="${m.lockIn}">${lockLeft(m)}</span></span>`}</span>
+        </div>
+        <div class="steps" role="group" aria-label="Questions">${m.questions.map((qq, i) => `<button type="button" class="${i === step && !showDone ? 'now' : p[qq.key] ? 'done' : ''}" data-step="${i}" aria-label="Question ${i + 1}${p[qq.key] ? ', picked' : ''}"${i === step && !showDone ? ' aria-current="step"' : ''}></button>`).join('')}</div>`;
+
+      if (showDone) {
+        S.match.innerHTML = `<div class="wrap wrap-narrow pick">${top}
+          <div class="pick-body">
+            <div class="done-card"><span class="ball-check">${ICON.ball}</span><span class="eyebrow">All five in</span><h2 class="quiz-q" style="margin:0">Your team sheet</h2><p class="muted">Change any pick until the first ball.</p></div>
+            <ol class="sheet-rows card" style="padding:4px 16px">${m.questions.map((qq, i) => `<li><button type="button" data-step="${i}"><span>${qq.short}</span><strong>${esc(p[qq.key] || '—')}</strong></button></li>`).join('')}</ol>
+            <div style="margin-top:auto;padding-top:24px"><button class="btn btn-primary btn-lg btn-block" type="button" data-back>Done</button></div>
+          </div></div>`;
+      } else {
+        S.match.innerHTML = `<div class="wrap wrap-narrow pick">${top}
+          <div class="pick-body">
+            <span class="eyebrow">Question ${step + 1} of 5 · ${count} picked</span>
+            <h2 class="quiz-q" id="pickQ">${esc(q.q)}</h2>
+            ${locked ? `<div class="locked-note">${ICON.lock}<span><strong>Picks are locked.</strong> They closed at the first ball. Results arrive after the match.</span></div>` : ''}
+            <div class="pick-opts ${two ? 'two' : ''}" role="group" aria-labelledby="pickQ">
+              ${q.options.map((o, i) => `<button class="option" type="button" data-value="${esc(o)}" aria-pressed="${p[q.key] === o}" ${locked ? 'disabled' : ''} ${two && teamColor(o) ? `style="--team:${teamColor(o)}"` : ''}><span class="key">${two && teamCode(o) ? teamCode(o) : 'ABCDE'[i]}</span>${esc(o)}</button>`).join('')}
+            </div>
+            <p class="saved ${p[q.key] && !locked ? 'ok' : ''}" aria-live="polite">${p[q.key] ? (locked ? 'Your pick: ' : 'Saved: ') + esc(p[q.key]) : locked ? 'No pick' : 'Tap an option. It saves straight away.'}</p>
+            <div class="quiz-foot"><button class="btn btn-ghost" type="button" data-prev ${step === 0 ? 'disabled' : ''}>${ICON.back}Back</button><button class="btn" type="button" data-next>${step === 4 ? (locked ? 'Close' : 'Review') : 'Next'}</button></div>
+          </div></div>`;
+      }
+      const r = S.match;
+      $$('[data-back]', r).forEach((b) => b.addEventListener('click', () => { renderLists(); show('matches'); }));
+      $$('[data-step]', r).forEach((b) => b.addEventListener('click', () => { step = Number(b.dataset.step); showDone = false; renderMatch(); }));
+      $('[data-prev]', r)?.addEventListener('click', () => { if (step > 0) { step--; renderMatch(); } });
+      $('[data-next]', r)?.addEventListener('click', () => {
+        if (step < 4) { step++; renderMatch(); return; }
+        if (locked) { renderLists(); show('matches'); return; }
+        showDone = true; renderMatch();
+      });
+      if (!locked) $$('.pick-opts .option', r).forEach((b) => b.addEventListener('click', () => {
+        picks[q.key] = b.dataset.value; save(); haptic();
+        $$('.pick-opts .option', r).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        const sv = $('.saved', r); sv.textContent = `Saved: ${b.dataset.value}`; sv.classList.add('ok');
+        const pp = valid(m);
+        const next = m.questions.findIndex((qq, i) => i > step && !pp[qq.key]);
+        const anyLeft = m.questions.findIndex((qq) => !pp[qq.key]);
+        setTimeout(() => {
+          if (S.match.hidden) return;
+          if (next !== -1) step = next; else if (anyLeft !== -1) step = anyLeft; else showDone = true;
+          renderMatch();
+        }, reduceMotion ? 120 : 380);
+      }));
+    }
+
+    const renderResults = () => {
+      const m = MATCHES.mi;
+      const BADGE = { correct: 'Correct', wrong: 'Wrong', void: 'Void' };
+      S.results.innerHTML = `
+        <div class="score-hero" style="margin-bottom:14px">
+          <span class="eyebrow">${m.format} · ${m.venue} · ${m.when}</span>
+          <div style="display:flex;justify-content:center;gap:14px;align-items:center;margin-top:14px"><span class="team" style="--team:${m.a.color}">${m.a.code}</span><span class="vs">vs</span><span class="team" style="--team:${m.b.color}">${m.b.code}</span></div>
+          <p class="meta num">${m.score} · Mumbai won by 14 runs</p>
+          <div class="score-big"><strong>${m.points}</strong><span>/${m.available}</span></div>
+          <p class="meta">One question was voided, so 40 points were available instead of 50.</p>
+        </div>
+        <ol class="res-list">${m.results.map(([q, yours, actual, st]) => `<li class="res ${st}"><span class="q">${q}</span><span class="pts">${st === 'correct' ? '+10' : st === 'void' ? '—' : '0'}</span><span class="line">You: <strong>${esc(yours)}</strong> · Result: <strong>${esc(actual)}</strong> · <span class="sr-only">${BADGE[st]}</span>${BADGE[st]}</span>${st === 'void' ? '<span class="why">The selected batter didn’t bat, so this question doesn’t count.</span>' : ''}</li>`).join('')}</ol>`;
+    };
+
+    const BOARDS = {
+      overall: { note: 'All featured matches this season.', rows: [['Riya M.', 440], ['Dev S.', 420], ['Priya S.', 400], ['Vikram K.', 390], ['Sneha G.', 380], ['Nikhil K.', 370], ['Neha M.', 360], ['Anish S.', 350]], me: [17, 320] },
+      mi: { note: 'MI v KKR only. 40 points were available after one void.', rows: [['Dev S.', 40], ['Neha M.', 40], ['Riya M.', 30], ['Priya S.', 30], ['Anish S.', 30], ['Sneha G.', 20], ['Vikram K.', 20], ['Nikhil K.', 20]], me: [5, 30] },
+    };
+    const renderBoard = (scope) => { const b = BOARDS[scope], h = boardHTML(b, ' pts'); $('#mmPodium').innerHTML = h.podium; $('#mmRankList').innerHTML = h.list; $('#mmBoardNote').textContent = b.note; };
+    $$('[data-scope]').forEach((c) => c.addEventListener('click', () => { $$('[data-scope]').forEach((x) => x.setAttribute('aria-pressed', String(x === c))); renderBoard(c.dataset.scope); }));
+    $$('[data-match-view]').forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.matchView;
+      if (v === 'results') renderResults();
+      if (v === 'matches' || v === 'picks') renderLists();
+      show(v);
+    }));
+    renderLists();
+    renderBoard('overall');
+    const view = params.get('view');
+    if (view === 'match') openMatch(MATCHES[params.get('m')] ? params.get('m') : 'brc');
+    else if (view === 'results') { renderResults(); show('results'); }
+    else if (view === 'leaderboard' || view === 'picks') show(view);
+  }
+
+  /* =========================================================
+     ADMIN
+     ========================================================= */
+  if (page === 'admin') {
+    const S = { questions: $('#adminQuestions'), preview: $('#adminPreview'), attention: $('#adminAttention'), moderation: $('#adminModeration') };
+    $$('[data-admin-tab]').forEach((t) => t.addEventListener('click', (e) => {
+      e.preventDefault();
+      Object.entries(S).forEach(([k, s]) => { s.hidden = k !== t.dataset.adminTab; });
+      $$('[data-admin-tab]').forEach((x) => { x.classList.toggle('active', x === t); x.toggleAttribute('aria-current', x === t); });
+    }));
+    $('#regenerateQuiz')?.addEventListener('click', () => openSheet($('#regenSheet')));
+    $('#confirmRegen')?.addEventListener('click', () => { closeSheet($('#regenSheet')); toast('Quiz regenerated'); });
+  }
+})();

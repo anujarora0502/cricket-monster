@@ -4,7 +4,7 @@ Static HTML, CSS and JavaScript with no build step. Live at https://cricket-mons
 
 | Page | What it shows |
 |---|---|
-| `/` | Real-footage hero, live product cards (match pick, warm-up question, leaderboard), points rules, fan posts, sign-up band |
+| `/` | Batter-and-ball hero, today's quiz and match cards, warm-up question, scoring rules, weekly leaderboard, fan posts, sign-up band |
 | `/feed/` | "From the stands": today's matches strip, posts with cricket type labels, applause, replies, share, report |
 | `/daily-monster/` | Intro with closing countdown, 90-second quiz with ball-dot progress, result with over summary and shareable score, podium leaderboard |
 | `/match-monster/` | Fixture cards, one-question-at-a-time picks with a team sheet, locked state, results breakdown, leaderboard |
@@ -33,35 +33,22 @@ States for review:
 - Sign-in link expired: `/sign-in/?state=expired`
 - Sign-in link invalid: `/sign-in/?state=invalid`
 
-## Design
+## Design: "Whites"
 
-Mobile first: designed at 375px, with layouts added at 768px and 1024px. A bottom tab bar on phones, top navigation on desktop. Touch targets are at least 44px, with visible focus outlines and reduced-motion support.
+Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom tab bar on phones, top navigation on desktop. Touch targets are at least 44px, with visible focus outlines, light/dark themes and reduced-motion support.
 
-- **Colours ("Floodlit night"):** near-black green background, floodlight-white text, ball red only for main buttons and live labels, pitch tan as an accent. Tokens are at the top of `styles/v3.css`.
-- **Fonts: one family (Barlow), one width per role,** self-hosted in `assets/fonts/`:
+- **Brand (from the Cricket Monster docs):** the red ball mark (`assets/ball-mark.svg`), **Inter** for text and **JetBrains Mono** for numbers, scores, timers and labels.
+- **Colours:** warm ivory "whites" with deep pitch-green ink in light mode; "floodlights" in dark mode. Pitch green is the accent. Ball red is reserved for the ball, live labels and a low clock. Tokens are at the top of `styles/app.css`.
+- **Hero:** no video. A pictogram batter hits the ball, which flies out of the scene, lands on the hero marker, then travels down the page as you scroll, lighting each section's marker (`scripts/ball.js`). Tap the batter to replay. Reduced motion gets a still frame.
+- **Quiz UX:** immersive full-screen mode, 3-2-1 start, answers in the thumb zone, auto-advance with haptics, A–D keyboard shortcuts, review-and-submit step, shareable over (🟢🔴), podium leaderboards with your real rank.
+- **Match picks:** one question per screen, team-coloured choices, auto-advance to the next unpicked question, team-sheet summary.
 
-  | Role | Font | Token |
-  |---|---|---|
-  | Display (headlines) | Barlow Condensed | `--font-display` |
-  | UI and body | Barlow | `--font-ui` |
-  | Numbers (scores, timers, ranks) | Barlow Semi Condensed, tabular figures | `--font-num` |
-
-- **Footage:** real Pexels recordings only. Credits are in the homepage footer; licence notes are in `tools/hero-motion/FOOTAGE-LICENSES.md`.
-
-## Reusing the assets
-
-| What | Files |
+| File | What |
 |---|---|
-| Hero video, desktop | `assets/hero-shot.mp4`, `assets/hero-shot-poster.webp` |
-| Hero video, mobile | `assets/hero-shot-mobile.mp4`, `assets/hero-shot-mobile-poster.webp` |
-| Night-ground loop | `assets/stadium-hero.mp4`, `assets/stadium-hero-poster.webp` |
-| Stadium photo | `assets/stadium.webp` |
-| Logo and share image | `assets/ball-mark.svg`, `assets/cricket-monster-og.png` |
-| Fonts and licences | `assets/fonts/` |
-| Design tokens and components | `styles/v3.css`, `styles/fonts.css` |
-
-To rebuild the hero videos from the original Pexels clips, see [tools/hero-motion/README.md](tools/hero-motion/README.md) (`npm install && npm run fetch && npm run encode`).
+| `styles/app.css` | Design tokens and every component |
+| `scripts/app.js` | Theme, sheets, feed, Daily Monster, Match Monster, auth, profile, admin |
+| `scripts/ball.js` | Home hero animation and the scroll-linked ball journey |
 
 ## Deploy
 
-Vercel builds from GitHub. Pushing to `main` deploys to production; `tools/` is excluded through `.vercelignore`. Headers and clean URLs are in `vercel.json`.
+Vercel builds from GitHub. Pushing to `main` deploys to production; Headers and clean URLs are in `vercel.json`.

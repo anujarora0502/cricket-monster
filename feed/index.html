@@ -1,53 +1,114 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1113"><meta name="description" content="Cricket Monster Feed: discussions, player performances, opinions and memes from cricket fans."><title>Feed — Cricket Monster</title><link rel="icon" href="/assets/ball-mark.svg"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles/v3.css"></head>
-<body data-page="feed"><a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header"><div class="wrap header-inner"><a class="brand" href="/"><img src="/assets/ball-mark.svg" alt=""><span>cricket.monster</span></a><nav class="nav" aria-label="Main navigation"><a href="/">Home</a><a aria-current="page" href="/feed/">Feed</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav><a class="account-link" href="/profile/" aria-label="Open profile"><span class="avatar a1">AK</span><span class="chev" aria-hidden="true">⌄</span></a></div></header>
-<main id="main"><section class="feed-section"><div class="wrap"><div class="feed-layout">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0f0c" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Cricket Monster Feed: discussions, player performances, opinions and memes from cricket fans.">
+<meta property="og:image" content="/assets/cricket-monster-og.png">
+<title>Feed — Cricket Monster</title>
+<link rel="icon" href="/assets/ball-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400..800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/styles/app.css">
+</head>
+<body data-page="feed">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header"><div class="wrap header-inner">
+  <a class="brand" href="/" aria-label="Cricket Monster home"><svg class="brand-ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/></svg><b>Cricket Monster</b></a>
+  <nav class="nav" aria-label="Main"><a href="/">Home</a><a href="/feed/" aria-current="page">Feed</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav>
+  <div class="header-actions">
+    <a class="points-chip" href="/daily-monster/?view=leaderboard" aria-label="Your points this week: 320"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="2.4 2"/></svg>320</a>
+    <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <a class="account-link" href="/profile/" aria-label="Your profile"><span class="avatar a1">AK</span></a>
+  </div>
+</div></header>
+
+<main id="main">
+<div class="wrap feed-layout">
   <div>
-    <div class="feed-head"><span class="label">Feed</span><h1>From the stands</h1></div>
+    <div class="feed-title"><div><span class="eyebrow">Feed</span><h1 class="h1" style="margin-top:8px">From the stands</h1></div></div>
 
     <nav class="matchday" aria-label="Today’s featured matches">
-      <a class="md-chip" href="/match-monster/"><span class="md-status">7:30 PM</span><span class="md-teams"><span class="team-code" style="--team:#c8102e">BRC</span><span class="bug-vs">v</span><span class="team-code" style="--team:#f2c230">CSK</span></span><span class="md-note">Picks open</span></a>
-      <a class="md-chip" href="/match-monster/"><span class="md-status live">Live</span><span class="md-teams"><span class="team-code" style="--team:#1f6fd1">IND</span><span class="bug-vs">v</span><span class="team-code" style="--team:#2f8a4f">SA</span></span><span class="md-note">Picks locked</span></a>
-      <a class="md-chip" href="/match-monster/"><span class="md-status done">Result</span><span class="md-teams"><span class="team-code" style="--team:#2a6fd6">MI</span><span class="bug-vs">v</span><span class="team-code" style="--team:#6b3fa0">KKR</span></span><span class="md-note">You +30</span></a>
+      <a class="md-card" href="/match-monster/?view=match&amp;m=brc"><span class="row"><span class="tag tag-open">7:30 PM</span><span class="note">Picks open</span></span><span><span class="team" style="--team:#c8102e">BRC</span> <span class="vs">vs</span> <span class="team" style="--team:#e0a800">CSK</span></span></a>
+      <a class="md-card" href="/match-monster/?view=match&amp;m=ind"><span class="row"><span class="tag tag-live">Live</span><span class="note">Picks locked</span></span><span><span class="team" style="--team:#1f6fd1">IND</span> <span class="vs">vs</span> <span class="team" style="--team:#2f8a4f">SA</span></span></a>
+      <a class="md-card" href="/match-monster/?view=results"><span class="row"><span class="tag">Result</span><span class="note" style="color:var(--green);font-weight:600">You +30</span></span><span><span class="team" style="--team:#2a6fd6">MI</span> <span class="vs">vs</span> <span class="team" style="--team:#6b3fa0">KKR</span></span></a>
     </nav>
 
-    <div class="timeline">
-      <div class="composer">
-        <span class="avatar a1" aria-hidden="true">AK</span>
-        <button type="button" class="composer-prompt" data-open-composer data-prompt>Who’s your player of the match?</button>
-        <div class="composer-tools">
-          <button type="button" class="tool-btn" data-open-composer aria-label="Add image"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
-          <button type="button" class="btn btn-primary btn-small" data-open-composer>Post</button>
-        </div>
-      </div>
-      <div class="filter-bar">
-        <div class="chips" role="group" aria-label="Filter posts"><button class="chip active" aria-pressed="true" data-filter="all">All</button><button class="chip" aria-pressed="false" data-filter="discussion">Discussion</button><button class="chip" aria-pressed="false" data-filter="performance">Performances</button><button class="chip" aria-pressed="false" data-filter="opinion">Opinions</button><button class="chip" aria-pressed="false" data-filter="meme">Memes</button></div>
-        <button type="button" class="sort-toggle" data-sort aria-label="Sort posts: Newest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span>Newest</span></button>
-      </div>
-      <div id="feedPosts" aria-live="polite"></div>
+    <div class="composer">
+      <span class="avatar a1" aria-hidden="true">AK</span>
+      <button type="button" class="composer-prompt" data-open-composer data-prompt>Who’s your player of the match?</button>
+      <button type="button" class="btn btn-primary btn-sm" data-open-composer>Post</button>
     </div>
-    <section class="rail-card standards-mobile" id="standards" aria-labelledby="standardsTitle"><h2 class="rail-title" id="standardsTitle">Community standards</h2><div class="standards"><p><strong>Respect the game. Respect each other.</strong></p><p class="muted">Report spam, abuse, hate or misinformation. Posts reported by five people are hidden until a moderator checks them.</p></div></section>
-  </div>
-  <aside class="feed-rail" aria-label="Today on Cricket Monster">
-    <section class="rail-card"><h2 class="rail-title">Today’s quiz</h2>
-      <div class="rail-promo"><a class="promo-card" href="/daily-monster/"><span class="label">Daily Monster</span><h3>Five questions. Ninety seconds.</h3><div class="promo-meta"><span>Closes 23:59 IST</span><span>You were #18</span></div></a></div>
+
+    <div class="feed-bar">
+      <div class="chips" role="group" aria-label="Filter posts">
+        <button class="chip" type="button" aria-pressed="true" data-filter="all">All</button>
+        <button class="chip" type="button" aria-pressed="false" data-filter="discussion">Discussion</button>
+        <button class="chip" type="button" aria-pressed="false" data-filter="performance">Performances</button>
+        <button class="chip" type="button" aria-pressed="false" data-filter="opinion">Opinions</button>
+        <button class="chip" type="button" aria-pressed="false" data-filter="meme">Memes</button>
+      </div>
+      <button type="button" class="sort-btn" data-sort aria-label="Sort posts: Newest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span>Newest</span></button>
+    </div>
+
+    <div class="posts" id="feedPosts" aria-live="polite"></div>
+
+    <section class="card rail-card" id="standards" aria-labelledby="standardsTitle" style="margin-top:20px">
+      <h2 id="standardsTitle">Community standards</h2>
+      <p><strong>Respect the game. Respect each other.</strong></p>
+      <p class="note" style="margin-top:4px">Report spam, abuse, hate or misinformation. Posts reported by five people are hidden until a moderator checks them.</p>
     </section>
-    <section class="rail-card"><h2 class="rail-title">Popular this week</h2><div class="trend"><span class="trend-num">1</span><div><strong>Will India’s new opening pair work long term?</strong><small>312 replies</small></div></div><div class="trend"><span class="trend-num">2</span><div><strong>Has the impact-player rule changed the soul of the IPL?</strong><small>198 replies</small></div></div><div class="trend"><span class="trend-num">3</span><div><strong>Is fielding finally getting the respect it deserves?</strong><small>146 replies</small></div></div></section>
+  </div>
+
+  <aside class="rail" aria-label="Today on Cricket Monster">
+    <div class="promo"><span class="eyebrow">Daily Monster · Today</span><h3>Five questions. Ninety seconds.</h3><div class="row"><span>Closes in <span class="num" data-closes>--:--:--</span></span><a class="btn btn-sm" href="/daily-monster/">Play</a></div></div>
+    <section class="card rail-card"><h2>Popular this week</h2>
+      <a class="trend" href="/feed/#openers"><span class="n">1</span><span><strong>Will India’s new opening pair work long term?</strong><small>312 replies</small></span></a>
+      <a class="trend" href="/feed/#impact-player"><span class="n">2</span><span><strong>Has the impact-player rule changed the soul of the IPL?</strong><small>47 replies</small></span></a>
+      <a class="trend" href="/feed/#test-cricket"><span class="n">3</span><span><strong>Test cricket is having its best era.</strong><small>63 replies</small></span></a>
+    </section>
   </aside>
-</div></div></section></main>
-
+</div>
 <button class="fab" type="button" data-open-composer aria-label="Write a post"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+</main>
 
-<footer class="page-footer"><div class="wrap footer-inner"><a class="brand" href="/"><img src="/assets/ball-mark.svg" alt=""><span>cricket.monster</span></a><nav aria-label="Footer"><a href="/">Home</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav></div></footer>
-
-<nav class="tabbar" aria-label="Primary">
-  <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="/feed/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Feed</a>
-  <a href="/daily-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5 20 5"/></svg>Daily</a>
-  <a href="/match-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 4.2c2.5 2.3 2.5 13.3 0 15.6M16 4.2c-2.5 2.3-2.5 13.3 0 15.6"/></svg>Match</a>
-  <a href="/profile/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</a>
-</nav>
-
-<div class="modal" id="composerModal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="composerTitle"><div class="modal-head"><h2 id="composerTitle">New post</h2><button class="icon-button" data-close-modal aria-label="Close">×</button></div><div class="field"><label id="postTypeLabel">Type</label><div class="chips" id="postTypes" role="group" aria-labelledby="postTypeLabel"><button class="chip active" aria-pressed="true" data-type="discussion">Discussion</button><button class="chip" aria-pressed="false" data-type="performance">Performance</button><button class="chip" aria-pressed="false" data-type="opinion">Opinion</button><button class="chip" aria-pressed="false" data-type="meme">Meme</button></div></div><div class="field"><label for="postText">Your post</label><textarea class="input" id="postText" maxlength="1000" placeholder="Who’s your player of the match?"></textarea><span class="form-note"><span class="num" data-char-count>0</span> / 1000</span></div><div class="field"><label for="postImage">Image (optional)</label><input class="input" id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><span class="form-note">JPEG, PNG, WebP or GIF, up to 5 MB</span></div><div class="modal-head"><button class="btn" data-close-modal>Cancel</button><button class="btn btn-primary" id="publishPost">Post</button></div></section></div>
-<div class="modal" id="reportModal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle"><div class="modal-head"><h2 id="reportTitle">Report this post</h2><button class="icon-button" data-close-modal aria-label="Close">×</button></div><div class="report-options"><label><input type="radio" name="report" checked> <span><strong>Spam</strong><br><small>Irrelevant, repetitive or promotional.</small></span></label><label><input type="radio" name="report"> <span><strong>Abuse</strong><br><small>Harassment, personal attacks or bullying.</small></span></label><label><input type="radio" name="report"> <span><strong>Hate</strong><br><small>Hateful or discriminatory language.</small></span></label><label><input type="radio" name="report"> <span><strong>Misinformation</strong><br><small>Clearly false or misleading.</small></span></label><label><input type="radio" name="report"> <span><strong>Other</strong><br><small>Something else that breaks the community standards.</small></span></label></div><div class="modal-head"><button class="btn" data-close-modal>Cancel</button><button class="btn btn-primary" id="submitReport">Submit report</button></div></section></div>
-<script src="/scripts/v3.js" defer></script></body></html>
+<footer class="page-footer"><div class="wrap footer-inner">
+  <a class="brand" href="/"><svg class="brand-ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/></svg><b>Cricket Monster</b></a>
+  <nav aria-label="Footer"><a href="/feed/">Feed</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a><a href="/feed/#standards">Community standards</a></nav>
+  <small>© 2026 Cricket Monster</small>
+</div></footer>
+<nav class="tabbar" aria-label="Primary"><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a><a href="/feed/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Feed</a><a href="/daily-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5 20 5"/></svg>Daily</a><a href="/match-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 4.2c2.5 2.3 2.5 13.3 0 15.6M16 4.2c-2.5 2.3-2.5 13.3 0 15.6"/></svg>Match</a><a href="/profile/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>You</a></nav>
+<div class="sheet" id="composerSheet" hidden>
+  <section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="composerSheetTitle">
+    <div class="sheet-head"><h2 id="composerSheetTitle">New post</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="field"><span class="label" id="typeLabel">Type</span>
+      <div class="chips" role="group" aria-labelledby="typeLabel" style="margin:0;padding:2px 0">
+        <button class="chip" type="button" aria-pressed="true" data-type="discussion">Discussion</button>
+        <button class="chip" type="button" aria-pressed="false" data-type="performance">Performance</button>
+        <button class="chip" type="button" aria-pressed="false" data-type="opinion">Opinion</button>
+        <button class="chip" type="button" aria-pressed="false" data-type="meme">Meme</button>
+      </div></div>
+    <div class="field"><label for="postText">Your post</label><textarea class="input" id="postText" maxlength="1000" placeholder="Who’s your player of the match?"></textarea><span class="counter" data-char-count>0 / 1000</span></div>
+    <div class="field" style="margin-bottom:0"><label for="postImage">Image <span class="muted" style="font-weight:400">(optional)</span></label><input class="input" id="postImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="padding:12px"><span class="note">JPEG, PNG, WebP or GIF, up to 5 MB.</span></div>
+    <div class="sheet-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="publishPost">Post</button></div>
+  </section>
+</div><div class="sheet" id="reportSheet" hidden>
+  <section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="reportSheetTitle">
+    <div class="sheet-head"><h2 id="reportSheetTitle">Report this post</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="radio-list">
+      <label><input type="radio" name="report" checked><span><strong>Spam</strong><small>Irrelevant, repetitive or promotional.</small></span></label>
+      <label><input type="radio" name="report"><span><strong>Abuse</strong><small>Harassment, personal attacks or bullying.</small></span></label>
+      <label><input type="radio" name="report"><span><strong>Hate</strong><small>Hateful or discriminatory language.</small></span></label>
+      <label><input type="radio" name="report"><span><strong>Misinformation</strong><small>Clearly false or misleading.</small></span></label>
+      <label><input type="radio" name="report"><span><strong>Other</strong><small>Something else that breaks the community standards.</small></span></label>
+    </div>
+    <div class="sheet-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-submit-report>Submit report</button></div>
+  </section>
+</div>
+<script src="/scripts/app.js" defer></script>
+</body>
+</html>

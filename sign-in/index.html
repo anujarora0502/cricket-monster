@@ -1,14 +1,62 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1113"><title>Sign in — Cricket Monster</title><link rel="icon" href="/assets/ball-mark.svg"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles/v3.css"></head>
-<body data-page="auth"><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-inner"><a class="brand" href="/"><img src="/assets/ball-mark.svg" alt=""><span>cricket.monster</span></a><nav class="nav" aria-label="Main navigation"><a href="/feed/">Feed</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav></div></header>
-<main class="auth-shell" id="main"><section class="auth-visual"><div><h1>Back in <em>the game.</em></h1><p>Sign in to post, play the daily quiz and make your match picks.</p></div></section><section class="auth-card">
-  <div class="auth-card-inner" id="authForm"><div class="eyebrow">Sign in</div><h1>Sign in with email</h1><p>We’ll email you a link. No password needed.</p><form id="magicLinkForm"><div class="field"><label for="email">Email address</label><input class="input" id="email" type="email" required placeholder="you@example.com"></div><button class="btn btn-primary" style="width:100%">Send sign-in link</button></form></div>
-  <div class="auth-card-inner success-view" id="inboxView" hidden><div class="state-icon">✉</div><h2>Check your inbox</h2><p>We sent a sign-in link to <strong id="sentEmail">you@example.com</strong>.</p><p>It works once and expires in <strong>15 minutes</strong>.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px"><button class="btn" id="differentEmail">Use a different email</button><button class="btn" disabled>Resend in 00:50</button></div></div>
-  <div class="auth-card-inner error-view" id="expiredView" hidden><div class="state-icon">!</div><h2 id="linkTitle">This link has expired</h2><p id="linkText">Sign-in links last 15 minutes. Get a new one to continue.</p><button class="btn btn-primary" id="newLink" style="width:100%;margin-top:20px">Send a new link</button><a class="btn btn-ghost" href="/feed/" style="width:100%;margin-top:10px">Back to the Feed</a></div>
-</section></main><nav class="tabbar" aria-label="Primary">
-  <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="/feed/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Feed</a>
-  <a href="/daily-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5 20 5"/></svg>Daily</a>
-  <a href="/match-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 4.2c2.5 2.3 2.5 13.3 0 15.6M16 4.2c-2.5 2.3-2.5 13.3 0 15.6"/></svg>Match</a>
-  <a href="/sign-in/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sign in</a>
-</nav>
-<script src="/scripts/v3.js" defer></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0f0c" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Sign in to Cricket Monster with a link sent to your email.">
+<meta property="og:image" content="/assets/cricket-monster-og.png">
+<title>Sign in — Cricket Monster</title>
+<link rel="icon" href="/assets/ball-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400..800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/styles/app.css">
+</head>
+<body data-page="auth">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header"><div class="wrap header-inner">
+  <a class="brand" href="/" aria-label="Cricket Monster home"><svg class="brand-ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/></svg><b>Cricket Monster</b></a>
+  <nav class="nav" aria-label="Main"><a href="/">Home</a><a href="/feed/">Feed</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav>
+  <div class="header-actions">
+    <a class="points-chip" href="/daily-monster/?view=leaderboard" aria-label="Your points this week: 320"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="2.4 2"/></svg>320</a>
+    <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <a class="account-link" href="/profile/" aria-label="Your profile"><span class="avatar a1">AK</span></a>
+  </div>
+</div></header>
+
+<main id="main">
+<div class="wrap auth">
+  <div class="auth-card" id="authForm">
+    <span class="ball-hero"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/></svg></span>
+    <h1 class="h1">Back in the game.</h1>
+    <p>Sign in to post, play the daily quiz and make your match picks. We’ll email you a link. No password needed.</p>
+    <form id="magicLinkForm" style="margin-top:8px">
+      <div class="field"><label for="email">Email address</label><input class="input" id="email" type="email" required placeholder="you@example.com" autocomplete="email" inputmode="email"></div>
+      <button class="btn btn-primary btn-lg btn-block">Email me a sign-in link</button>
+    </form>
+    <p class="note">New here? The same link creates your account.</p>
+  </div>
+  <div class="auth-card" id="inboxView" hidden>
+    <span class="state-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+    <h1 class="h1">Check your inbox</h1>
+    <p>We sent a sign-in link to <strong id="sentEmail" style="color:var(--ink)">you@example.com</strong>. It works once and expires in 15 minutes.</p>
+    <div style="display:grid;gap:8px;margin-top:8px"><button class="btn btn-block" type="button" id="resend" disabled>Resend in 0:50</button><button class="btn btn-ghost btn-block" type="button" id="differentEmail">Use a different email</button></div>
+  </div>
+  <div class="auth-card" id="linkView" hidden>
+    <span class="state-ico bad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></span>
+    <h1 class="h1" id="linkTitle">This link has expired</h1>
+    <p id="linkText">Sign-in links last 15 minutes. Get a new one to continue.</p>
+    <div style="display:grid;gap:8px;margin-top:8px"><button class="btn btn-primary btn-lg btn-block" type="button" id="newLink">Send a new link</button><a class="btn btn-ghost btn-block" href="/feed/">Back to the feed</a></div>
+  </div>
+</div>
+</main>
+
+
+<nav class="tabbar" aria-label="Primary"><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a><a href="/feed/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Feed</a><a href="/daily-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5 20 5"/></svg>Daily</a><a href="/match-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 4.2c2.5 2.3 2.5 13.3 0 15.6M16 4.2c-2.5 2.3-2.5 13.3 0 15.6"/></svg>Match</a><a href="/profile/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>You</a></nav>
+
+<script src="/scripts/app.js" defer></script>
+</body>
+</html>
