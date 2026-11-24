@@ -23,7 +23,7 @@
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
-    ball: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#d93f3f"/><path d="M9 5.5c3.5 6 3.5 15 0 21M23 5.5c-3.5 6-3.5 15 0 21" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/></svg>',
+    ball: '<img src="/assets/ball.svg" alt="" width="44" height="44">',
   };
   const initials = (name) => name.replace(/^You · /, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const tone = (name) => 'a' + ((name.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 5) + 1);
