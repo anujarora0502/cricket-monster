@@ -14,6 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400..800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="preload" href="/assets/3d/batter.glb" as="fetch" crossorigin>
 <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body data-page="home">
@@ -33,9 +36,9 @@
   <!-- Hero: a pitch on the page. The batter steps out and hits a six straight back at you. -->
   <section class="hero" aria-labelledby="heroTitle" data-ball-section="left">
     <div class="wrap hero-grid">
-      <div class="hero-scene" id="heroScene" role="img" aria-label="From behind the bowler: the bowler runs in, the batter strides out and hits a straight six into the sky">
+      <div class="hero-scene" id="heroScene" role="img" aria-label="A batter comes down the pitch and drives the ball straight back at you">
         <div class="six-pop" aria-hidden="true"><b>6</b><span>SIX!</span></div>
-        <span class="replay-hint" aria-hidden="true">Tap the pitch to bowl again</span>
+        <span class="replay-hint" aria-hidden="true">Tap to replay the shot</span>
       </div>
       <div class="hero-copy">
         <span class="eyebrow" id="heroEyebrow"><span class="pip" id="landingPip"></span>Cricket, every single day</span>
