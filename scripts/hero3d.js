@@ -42,12 +42,25 @@ if (host && renderer) {
   const rim = new THREE.DirectionalLight(0xdfe9ff, .9); rim.position.set(5, 4, -6); scene.add(rim);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const spotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
+  const spot = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), new THREE.MeshBasicMaterial({ map: spotTex, transparent: true, depthWrite: false, opacity: 0 }));
+  spot.rotation.x = -Math.PI / 2; spot.position.y = .002; scene.add(spot);
+  const themeSpot = () => { const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
+    spot.material.color.set(dark ? 0x3fcf8e : 0x127a52); spot.userData.max = dark ? .2 : .13; floor.material.opacity = dark ? .55 : .2; };
+  themeSpot(); new MutationObserver(themeSpot).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', themeSpot);
 
   // Camera where the source footage was filmed from: in front of the batter, who faces you
   const camera = new THREE.PerspectiveCamera(24, 1, .05, 100);
   // Side-on, square of the wicket on the off side (the classic cover-drive photo angle)
   const CAM_LOOK = V(.012, .95, .44), CAM_POS = CAM_LOOK.clone().add(V(-.87 * 6.6, .25, .493 * 6.6));
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
+  let CAM_LOOK_END = CAM_LOOK.clone(), CAM_POS_END = CAM_POS.clone();
+  const camLook = CAM_LOOK.clone();
+  // After the shot the camera eases in on the held finish
+  function setCam(k) { const e = k * k * (3 - 2 * k); camLook.lerpVectors(CAM_LOOK, CAM_LOOK_END, e); camera.position.lerpVectors(CAM_POS, CAM_POS_END, e); camera.lookAt(camLook); spot.material.opacity = (spot.userData.max || .13) * e; }
 
   // The one ball (same look as /assets/ball.svg)
   const ballTex = (() => {
@@ -192,7 +205,8 @@ if (host && renderer) {
   }
   function onScreen(p) {
     const v = p.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
-    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, rect: r };
+    return { x: r.right - (v.x + 1) / 2 * r.width,   // canvas is mirrored so he drives to the left
+      y: r.top + (1 - v.y) / 2 * r.height, rect: r };
   }
 
   // The ball comes back out of the sky toward you and lands on the page
@@ -230,6 +244,7 @@ if (host && renderer) {
         }
       }
     }
+    setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1));
     renderer.render(scene, camera);
     if (animT < duration) raf = requestAnimationFrame(frame);
     else { running = false; host.classList.add('done'); }
@@ -240,7 +255,7 @@ if (host && renderer) {
     lastNow = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
-  function stillFrame() { setTime(TC + .9); ball.visible = false; renderer.render(scene, camera); host.classList.add('done'); }
+  function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
   loader.load('/assets/3d/batter.glb', (gltf) => {
@@ -249,6 +264,7 @@ if (host && renderer) {
       if (o.isMesh) {
         o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
         const m = o.material; if (m) m.envMapIntensity = .8;
+        if (/crest/.test(o.name)) o.visible = false;
       }
     });
     scene.add(root);
@@ -271,6 +287,16 @@ if (host && renderer) {
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
     launch = COVER.clone().multiplyScalar(26).add(V(0, 1.6, 0)); // driven along the ground through cover
+    // Final framing: centred on the finish pose, closer in
+    setTime(duration - .01);
+    const box = new THREE.Box3();
+    root.traverse((o) => { if (o.isSkinnedMesh || (o.isMesh && /pad|helmet|bat_blade/.test(o.name))) box.expandByObject(o); });
+    const ctr = box.getCenter(V());
+    const pelvis = root.getObjectByName('pelvis').getWorldPosition(V());
+    CAM_LOOK_END = V(pelvis.x, .82, pelvis.z);
+    CAM_POS_END = CAM_LOOK_END.clone().add(CAM_POS.clone().sub(CAM_LOOK).multiplyScalar(.8));
+    spot.position.x = pelvis.x; spot.position.z = pelvis.z;
+    void ctr;
     setTime(0);
     renderer.render(scene, camera);
     host.classList.add('ready');
