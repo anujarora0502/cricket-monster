@@ -45,7 +45,8 @@ if (host && renderer) {
 
   // Camera where the source footage was filmed from: in front of the batter, who faces you
   const camera = new THREE.PerspectiveCamera(24, 1, .05, 100);
-  const CAM_POS = V(.3, 1.3, 6.4), CAM_LOOK = V(.1, 1.02, 0);
+  // Side-on, square of the wicket on the off side (the classic cover-drive photo angle)
+  const CAM_LOOK = V(.012, .95, .44), CAM_POS = CAM_LOOK.clone().add(V(-.87 * 6.6, .25, .493 * 6.6));
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
 
   // The one ball (same look as /assets/ball.svg)
@@ -64,7 +65,7 @@ if (host && renderer) {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = camera.aspect < .9 ? 27 : camera.aspect < 1.3 ? 24 : 22;
+    camera.fov = camera.aspect < .9 ? 26 : camera.aspect < 1.3 ? 23 : 21;
     camera.updateProjectionMatrix();
   }
   resize();
@@ -171,20 +172,23 @@ if (host && renderer) {
      Run
      ========================================================= */
   // The motion is real: captured from footage of a real batter (see tools/blender/README.md).
-  const TC = 1.568;          // contact, seconds into the animation
+  const TC = 1.72;           // contact, seconds into the animation
+  const BOWLER = V(.493, 0, .87), COVER = V(-.453, 0, .891); // pitch line and cover, from the Blender build
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let mixer, sweet, contactPos, bowlDir, duration = 3;
   let animT = 0, lastNow = 0, running = false, raf = 0, exited = false;
   const G = 9.81;
   const arc = (a, b, dur) => { const vy = (b.y - a.y + .5 * G * dur * dur) / dur; return (tt) => V(lerp(a.x, b.x, tt / dur), a.y + vy * tt - .5 * G * tt * tt, lerp(a.z, b.z, tt / dur)); };
   let leg1, leg2, launch;
-  const T_REL = TC - .62, T_BOUNCE = TC - .18;
+  const T_REL = TC - .6, T_BOUNCE = TC - .16;
   function setTime(t) { mixer.setTime(Math.min(t, duration - .001)); scene.updateMatrixWorld(true); }
   function ballAt(t) {
     if (t < T_REL) return null;
     if (t < T_BOUNCE) return leg1(t - T_REL);
     if (t < TC) return leg2(t - T_BOUNCE);
-    const tt = t - TC; return contactPos.clone().addScaledVector(launch, tt).add(V(0, -.5 * G * tt * tt, 0));
+    const tt = t - TC; const p = contactPos.clone().addScaledVector(launch, tt).add(V(0, -.5 * G * tt * tt, 0));
+    if (p.y < .036) p.y = .036 + Math.abs(p.y - .036) * .3;   // skims off the turf
+    return p;
   }
   function onScreen(p) {
     const v = p.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
@@ -192,12 +196,12 @@ if (host && renderer) {
   }
 
   // The ball comes back out of the sky toward you and lands on the page
-  function returnToPage(exitX) {
+  function returnToPage(exitX, exitY) {
     buildPath();
     jsvg.classList.add('flying');
     jBall.setAttribute('opacity', '1');
     const to = { x: table[0].x, y: table[0].y };
-    const from = { x: clamp(exitX, 40, innerWidth - 40) + scrollX, y: scrollY - 60 };
+    const from = { x: clamp(exitX, 30, innerWidth - 30) + scrollX, y: clamp(exitY, 20, innerHeight - 20) + scrollY };
     const big = Math.min(46, innerWidth * .11), start = performance.now();
     const step = (now) => {
       const k = clamp((now - start) / 1100, 0, 1), e = k * k;
@@ -222,7 +226,7 @@ if (host && renderer) {
         if (s.y < s.rect.top - 10 || s.x < s.rect.left - 10 || s.x > s.rect.right + 10) {
           exited = true; ball.visible = false;
           host.classList.add('six');
-          setTimeout(() => returnToPage(s.x), 650);
+          setTimeout(() => returnToPage(s.x, s.y), 420);
         }
       }
     }
@@ -258,14 +262,15 @@ if (host && renderer) {
     // The bowler is where the front shoulder points
     setTime(0);
     const ls = root.getObjectByName('upperarm_l').getWorldPosition(V()), rs = root.getObjectByName('upperarm_r').getWorldPosition(V());
-    bowlDir = ls.sub(rs).setY(0).normalize();
+    bowlDir = BOWLER.clone();
     setTime(TC);
     contactPos = sweet.getWorldPosition(V());
-    const release = contactPos.clone().addScaledVector(bowlDir, 16).add(V(0, 1.7, 0));
-    const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.4).setY(.036);
+    // Along the pitch line: released 17 m away, pitched up 2.6 m short, rising onto the middle of the bat
+    const release = contactPos.clone().addScaledVector(bowlDir, 17).setY(2.0);
+    const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.6).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
-    launch = bowlDir.clone().multiplyScalar(17).add(V(0, 16, 1.5)); // lofted straight back past the bowler
+    launch = COVER.clone().multiplyScalar(26).add(V(0, 1.6, 0)); // driven along the ground through cover
     setTime(0);
     renderer.render(scene, camera);
     host.classList.add('ready');

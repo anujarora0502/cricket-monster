@@ -5,7 +5,7 @@ The home-page batter is a realistic human (MPFB, MakeHuman for Blender) in crick
 1. **Footage:** "Dynamic Cricket Practice Session Outdoors" by Gokuldham Nar on Pexels (https://www.pexels.com/video/dynamic-cricket-practice-session-outdoors-32928952/), Pexels License. Not committed; download it to `netswing.mp4`.
 2. **Body tracking:** `tools/mocap/track.py` runs MediaPipe Pose (heavy model) on every frame and writes 3D joint positions.
 3. **Bat tracking:** `tools/mocap/bat_track.py` segments the bat with YOLO and adds a bat direction per frame.
-4. **Retarget:** `tools/blender/build_mocap.py` builds the batter and drives his skeleton from the tracked joints, with both gloves locked on the tracked bat. Contact is frame 107 of the clip, checked by eye.
+4. **Retarget:** `tools/blender/build_cover.py` builds the batter and drives his skeleton from the tracked joints, with both gloves locked on the tracked bat. Contact is frame 107 of the clip, checked by eye.
 5. **Export:** `export.py`, then gltf-transform.
 
 ```bash
@@ -14,10 +14,10 @@ curl -L -o pose_heavy.task https://storage.googleapis.com/mediapipe-models/pose_
 mpenv/bin/python tools/mocap/track.py netswing.mp4 pose_heavy.task netswing.json
 mpenv/bin/python tools/mocap/bat_track.py netswing.mp4 netswing.json
 B=/Applications/Blender.app/Contents/MacOS/Blender
-$B -b --python tools/blender/build_mocap.py -- out netswing.json --previews
+$B -b --python tools/blender/build_cover.py -- out netswing.json --previews
 $B -b out/batter.blend --python tools/blender/export.py -- out/batter_raw.glb
 npx @gltf-transform/cli optimize out/batter_raw.glb assets/3d/batter.glb \
   --compress meshopt --texture-compress webp --texture-size 1024 --simplify false --flatten false --join false --prune false
 ```
 
-Keep `--prune false`: the web scene reads the `SweetSpot` node to land the ball on the bat at contact (`TC = 1.568` s in `scripts/hero3d.js`).
+Keep `--prune false`: the web scene reads the `SweetSpot` node to land the ball on the bat at contact (`TC = 1.72` s in `scripts/hero3d.js`).

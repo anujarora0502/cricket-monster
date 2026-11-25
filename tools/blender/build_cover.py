@@ -39,37 +39,6 @@ for o in list(bpy.data.objects):
         if m.type == "SUBSURF":
             o.modifiers.remove(m)
 
-# ---------------------------------------------------------------- whites (baked into a new texture so it exports)
-def whiten_object(obj, tint=(0.95, 0.93, 0.87)):
-    for slot in obj.material_slots:
-        m = slot.material
-        if not m or not m.use_nodes:
-            continue
-        nt = m.node_tree
-        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image and "diffuse" in n.image.name.lower()), None)
-        if not (bsdf and tex):
-            continue
-        img = tex.image
-        w, h = img.size
-        px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
-        lum = px[:, 0] * .3 + px[:, 1] * .59 + px[:, 2] * .11
-        v = np.clip((lum - 0.05) / 0.5, 0, 1) * 0.36 + 0.64
-        out = np.empty_like(px)
-        out[:, 0], out[:, 1], out[:, 2], out[:, 3] = v * tint[0], v * tint[1], v * tint[2], 1
-        new = bpy.data.images.new(obj.name + "_whites", w, h)
-        new.pixels = out.ravel().tolist()
-        new.file_format = "PNG"
-        new.filepath_raw = os.path.join(OUT, obj.name.replace(".", "_") + "_whites.png")
-        new.save()
-        tex.image = new
-        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-        bsdf.inputs["Roughness"].default_value = 0.85
-
-for o in bpy.data.objects:
-    if "casualsuit" in o.name.lower():
-        whiten_object(o)
-
 # ---------------------------------------------------------------- materials for kit
 def mat(name, color, rough=0.6, metal=0.0):
     m = bpy.data.materials.new(name)
@@ -157,11 +126,6 @@ for side in ("l", "r"):
         align(rid, ankle + Vector((dx, 0, 0.07)), top - Vector((0, 0, 0.05)) + Vector((dx, 0, 0)), FWD)
         rid.location += FWD * 0.097 + Vector((dx, 0, 0))
         parts.append(rid)
-    for zf in (0.3, 0.65):
-        st = box(f"strap_{side}{zf}", (0.155, 0.105, 0.03), M_STRAP)
-        p = ankle.lerp(top, zf)
-        st.matrix_world = pad.matrix_world.copy(); st.location = p + FWD * 0.047
-        parts.append(st)
     for p in parts:
         parent_to_bone(p, f"calf_{side}")
 
@@ -205,6 +169,59 @@ blade = box("bat_blade", (0.108, 0.045, 0.56), M_WILLOW, bevel=0.012); blade.par
 spine_ = box("bat_spine", (0.04, 0.03, 0.42), M_WILLOW, bevel=0.012); spine_.parent = bat; spine_.location = (0, 0.03, -0.52)
 sticker = box("bat_sticker", (0.11, 0.047, 0.07), M_STICKER); sticker.parent = bat; sticker.location = (0, 0, -0.3)
 sweet = bpy.data.objects.new("SweetSpot", None); scene.collection.objects.link(sweet); sweet.parent = bat; sweet.location = (0, -0.04, -0.62)
+# ---------------------------------------------------------------- coloured kit
+# Royal-blue jersey with ball-red shoulders and upper sleeves, navy trousers. Folds come from the
+# garment's own texture; colours are baked into new textures so they export.
+SH_Z = (B["upperarm_l"].head_local.z + B["upperarm_r"].head_local.z) / 2
+WRIST_X = abs(B["hand_l"].head_local.x)
+HIP_Z = B["thigh_l"].head_local.z
+def tinted(src, rgb, tag):
+    w, h = src.size
+    px = np.array(src.pixels[:], dtype=np.float32).reshape(-1, 4)
+    lum = px[:, 0] * .3 + px[:, 1] * .59 + px[:, 2] * .11
+    v = np.full_like(lum, 0.93)   # solid colour; folds come from the normal map (also hides the base tee's print)
+    out = np.ones_like(px)
+    for c in range(3): out[:, c] = np.clip(v * rgb[c], 0, 1)
+    img = bpy.data.images.new(f"kit_{tag}", w, h)
+    img.pixels = out.ravel().tolist(); img.file_format = "PNG"
+    img.filepath_raw = os.path.join(OUT, f"kit_{tag}.png"); img.save()
+    return img
+
+def colour_kit(obj):
+    base = obj.material_slots[0].material
+    tex = next(n for n in base.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and "diffuse" in n.image.name.lower())
+    src = tex.image
+    mats = {}
+    for tag, rgb in (("jersey", (0.13, 0.33, 0.78)), ("accent", (0.86, 0.22, 0.2)), ("trousers", (0.11, 0.15, 0.3))):
+        m = base.copy(); m.name = f"kit_{tag}"
+        t = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and "diffuse" in n.image.name.lower())
+        t.image = tinted(src, rgb, tag)
+        bs = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        m.node_tree.links.new(t.outputs["Color"], bs.inputs["Base Color"]); bs.inputs["Roughness"].default_value = .72
+        mats[tag] = m
+    obj.data.materials.clear()
+    for tag in ("jersey", "accent", "trousers"): obj.data.materials.append(mats[tag])
+    for p in obj.data.polygons:
+        c = p.center
+        if c.z < HIP_Z + 0.07: p.material_index = 2
+        else: p.material_index = 0
+
+for o in bpy.data.objects:
+    if "casualsuit" in o.name.lower():
+        colour_kit(o); SUIT = o
+
+# Chest crest: the red ball
+sv = np.array([list(v.co) for v in SUIT.data.vertices])
+cx, cz = 0.085, SH_Z - 0.13
+near = sv[(np.abs(sv[:, 0] - cx) < .03) & (np.abs(sv[:, 2] - cz) < .03)]
+cy = near[:, 1].min() - 0.004 if len(near) else -0.14
+M_CREST = mat("crest", (0.85, 0.2, 0.18), 0.4)
+M_SEAM = mat("crest_seam", (0.97, 0.93, 0.85), 0.5)
+crest = cyl("crest", 0.03, 0.004, M_CREST, 24)
+crest.matrix_world = Matrix.Translation(Vector((cx, cy, cz))) @ Matrix.Rotation(math.pi / 2, 4, "X")
+bpy.ops.mesh.primitive_torus_add(major_radius=0.031, minor_radius=0.0025, location=(cx, cy - 0.001, cz), rotation=(math.pi / 2, 0, 0))
+ring = bpy.context.active_object; ring.name = "crest_ring"; ring.data.materials.append(M_SEAM)
+for o in (crest, ring): parent_to_bone(o, "spine_03")
 
 # ---------------------------------------------------------------- animation (real motion capture)
 # Joint positions come from MediaPipe pose tracking of a real batter (Pexels clip, see tools/blender/README).
@@ -260,7 +277,10 @@ batv /= np.linalg.norm(batv, axis=1, keepdims=True)
 # Contact frame, checked by eye against the source footage (bat vertical at the front pad)
 contact_f = int(ARGS[ARGS.index("--contact") + 1]) if "--contact" in ARGS else 107
 print("CONTACT", contact_f)
-
+# ---------------------------------------------------------------- cover drive
+# Stance, trigger and backlift are the real captured motion. From the top of the backlift the cover
+# drive is authored from reference: stride to the pitch of the ball, bat lagging behind the hands,
+# contact under the head beside the front pad, extension toward cover, held high finish.
 FINGERS = [f"{f}_{i}_{s}" for s in ("l", "r") for f in ("index", "middle", "ring", "pinky") for i in ("01", "02", "03")]
 THUMBS = [f"thumb_{i}_{s}" for s in ("l", "r") for i in ("01", "02", "03")]
 pb = rig.pose.bones
@@ -272,57 +292,165 @@ def set_bone(name, ydir, zref, head=None):
     z.normalize(); x = y.cross(z)
     m = Matrix((x, y, z)).transposed().to_4x4(); m.translation = head if head is not None else b.head
     b.matrix = m; upd()
-
 UPV = Vector((0, 0, 1))
-def body_frame(t):
-    lh, rh, ls, rs = J(t, 23), J(t, 24), J(t, 11), J(t, 12)
-    hip_side, sh_side = (lh - rh), (ls - rs)         # points to the person's left
-    up = ((ls + rs) / 2 - (lh + rh) / 2).normalized()
-    f_hip = hip_side.cross(UPV).normalized()          # forward = left x up
-    f_sh = sh_side.cross(up).normalized()
-    return lh, rh, ls, rs, up, f_hip, f_sh
+def nz(v): return v.normalized() if v.length > 1e-9 else v
 
-def apply_frame(t):
-    lh, rh, ls, rs, up, f_hip, f_sh = body_frame(t)
-    hip_mid = (lh + rh) / 2
-    sh_mid = (ls + rs) / 2
-    rest_off = B["pelvis"].head_local - (B["thigh_l"].head_local + B["thigh_r"].head_local) / 2
+def mocap_P(t):
+    P = dict(lh=J(t, 23), rh=J(t, 24), ls=J(t, 11), rs=J(t, 12), lk=J(t, 25), rk=J(t, 26), la=J(t, 27), ra=J(t, 28),
+             lt=J(t, 31), rt=J(t, 32), le=J(t, 13), re=J(t, 14))
+    ears = (J(t, 7) + J(t, 8)) / 2; shm = (P["ls"] + P["rs"]) / 2
+    P["head"] = ears + (ears - shm).normalized() * .02
+    P["look"] = J(t, 0) + (J(t, 0) - ears).normalized() * 3
+    P["grip"] = (J(t, 15) + J(t, 19) + J(t, 17)) / 3
+    P["bd"] = Vector(batv[t]).normalized()
+    return P
+
+# Model dimensions
+TH_L, CA_L = B["thigh_l"].length, B["calf_l"].length
+HW = (B["thigh_l"].head_local - B["thigh_r"].head_local).length / 2
+SW = (B["upperarm_l"].head_local - B["upperarm_r"].head_local).length / 2
+REST_HIP = (B["thigh_l"].head_local + B["thigh_r"].head_local) / 2
+REST_SH = (B["upperarm_l"].head_local + B["upperarm_r"].head_local) / 2
+SPINE_L = (REST_SH - REST_HIP).length
+HEAD_L = (B["head"].head_local - REST_SH).length + 0.07
+AH = B["calf_l"].tail_local.z
+
+K0 = int(ARGS[ARGS.index("--k0") + 1]) if "--k0" in ARGS else 97
+F_START = K0 - int(round(1.3 * FPS_SRC))
+P0 = mocap_P(K0)
+side = sum(((J(t, 23) - J(t, 24)) for t in range(F_START, F_START + 12)), Vector()); side.z = 0
+BW = side.normalized()                       # toward the bowler (his front side)
+FW = BW.cross(UPV).normalized()              # the way his chest faces (off side, toward the camera)
+S = nz(BW * .92 + FW * .3)                   # stride: to the pitch of the ball, slightly across
+C = nz(BW * .55 + FW * .83)                  # cover
+hip0 = (P0["lh"] + P0["rh"]) / 2
+O = Vector((hip0.x, hip0.y, 0))
+print("FRAME_AXES bowler", tuple(round(v, 3) for v in BW), "facing", tuple(round(v, 3) for v in FW), "O", tuple(round(v, 3) for v in O))
+la0, ra0 = P0["la"].copy(), P0["ra"].copy()
+la0.z = ra0.z = AH
+FA = la0 + S * .62; FA.z = AH                # where the front foot lands
+CONTACT_PT = FA + FW * .33 + BW * .03 + UPV * (0.19 - AH)
+
+def facing(w):                               # 0 = side-on (chest to off side), 1 = chest to the bowler
+    return nz(FW * math.cos(w * math.pi / 2) + BW * math.sin(w * math.pi / 2))
+def left_of(f): return UPV.cross(f).normalized()
+
+def ik_knee(hip, ank, pole):
+    ax = ank - hip; d = max(1e-4, min(ax.length, TH_L + CA_L - 1e-3)); ax.normalize()
+    x = (TH_L ** 2 - CA_L ** 2 + d * d) / (2 * d); h = math.sqrt(max(0.0, TH_L ** 2 - x * x))
+    p = pole - ax * pole.dot(ax); p = p.normalized() if p.length > 1e-6 else Vector((0, 0, 1))
+    return hip + ax * x + p * h
+
+def auth_P(hip_off, hip_h, hip_face, lean, sh_face, head_lean, look, la, ra, ltoe, rtoe, kpl, kpr, grip, bd, pl, pr):
+    hip = O + hip_off; hip.z = REST_HIP.z * hip_h
+    lh_dir = left_of(facing(hip_face))
+    lh, rh = hip + lh_dir * HW, hip - lh_dir * HW
+    shm = hip + nz(lean) * SPINE_L
+    sl = left_of(facing(sh_face))
+    ls, rs = shm + sl * SW, shm - sl * SW
+    head = shm + nz(head_lean) * HEAD_L
+    P = dict(lh=lh, rh=rh, ls=ls, rs=rs, la=la.copy(), ra=ra.copy(), head=head, look=look.copy(), grip=grip(shm, hip) if callable(grip) else grip.copy(), bd=nz(bd))
+    for s, ank, toe, kp in (("l", P["la"], ltoe, kpl), ("r", P["ra"], rtoe, kpr)):
+        hp = P[f"{s}h"]
+        P[f"{s}k"] = ik_knee(hp, ank, kp)
+        P[f"{s}t"] = ank + nz(toe) * .14 + UPV * (-(ank.z - AH) - .05)
+    P["le"], P["re"] = ls + nz(pl) * .25, rs + nz(pr) * .25
+    return P
+
+ball_far = CONTACT_PT + BW * 3.0 + UPV * 0.1
+KEYS = []
+def key(t, P, ease="io"): KEYS.append((t, P, ease))
+key(0.0, P0)
+key(0.14, auth_P((hip0 - O) + S * .14, .95, .1, UPV + S * .12, .05, UPV + S * .3, ball_far,
+                 la0 + S * .3 + UPV * .1, ra0, nz(S * .8 + FW * .4), FW * .7 + BW * .3, S + UPV * .2, FW - UPV * .2,
+                 P0["grip"] + UPV * .04 + S * .1, P0["bd"], P0["le"] - P0["ls"], P0["re"] - P0["rs"]))
+key(0.27, auth_P(S * .42, .9, .15, UPV + S * .4, .08, UPV + S * .45, ball_far,
+                 FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
+                 lambda shm, hip: shm - BW * .1 + FW * .1 + UPV * .02, UPV * .55 - BW * .8 + FW * .1,
+                 -UPV * .6 + BW * .5 + FW * .3, -UPV * .8 - BW * .3 + FW * .2))
+key(0.36, auth_P(S * .5, .875, .22, UPV + S * .5, .14, UPV + S * .5, CONTACT_PT + BW * .8,
+                 FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
+                 lambda shm, hip: hip + S * .12 + FW * .28 + UPV * .12, -BW * .75 - UPV * .6 + FW * .1,
+                 BW * .6 + UPV * .2 + FW * .3, -UPV + FW * .2))
+TCA = 0.42
+key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CONTACT_PT,
+                FA, ra0 + UPV * .03, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
+                FA + BW * .1 + FW * .3 + UPV * (.72 - AH), -BW * .15 + FW * .03 - UPV,
+                BW * .4 + FW * .5 + UPV * .5, -UPV * .9 + FW * .3), "lin")
+key(0.52, auth_P(S * .58, .84, .45, UPV + S * .55, .55, UPV + S * .55, CONTACT_PT + C * 1.5,
+                 FA, ra0 + UPV * .06 + S * .04, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .3,
+                 FA + C * .4 - BW * .1 + UPV * (1.0 - AH), C * .85 + UPV * .5,
+                 C * .6 + UPV * .6, -UPV * .6 + C * .5), "out")
+FIN = dict()
+def fin_grip(w, up_extra):
+    return lambda shm, hip: shm + UPV * (.27 + up_extra) + left_of(facing(w)) * .17 + FW * .09
+FIN_BD = UPV * .75 - BW * .5 - FW * .2
+key(0.8, auth_P(S * .6, .83, .42, UPV + S * .5 - FW * .03, .5, UPV + S * .38, CONTACT_PT + C * 3 + UPV * -.1,
+                FA, ra0 + UPV * .1 + S * .1, nz(BW * .55 + FW * .7), FW * .85 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .35,
+                fin_grip(.5, 0), FIN_BD, C * .8 + UPV * .6, -UPV * .5 + C * .5 + FW * .2), "out")
+key(1.15, auth_P(S * .6, .825, .43, UPV + S * .5 - FW * .03, .52, UPV + S * .38, CONTACT_PT + C * 3.5,
+                 FA, ra0 + UPV * .1 + S * .1, nz(BW * .55 + FW * .7), FW * .85 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .35,
+                 fin_grip(.52, .02), FIN_BD + UPV * .05, C * .8 + UPV * .6, -UPV * .5 + C * .5 + FW * .2))
+key(2.6, auth_P(S * .6, .83, .43, UPV + S * .48 - FW * .03, .52, UPV + S * .36, CONTACT_PT + C * 3.5,
+                FA, ra0 + UPV * .1 + S * .1, nz(BW * .55 + FW * .7), FW * .85 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .35,
+                fin_grip(.52, .025), FIN_BD + UPV * .05, C * .8 + UPV * .6, -UPV * .5 + C * .5 + FW * .2))
+
+EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
+def lerp_P(a, b, k):
+    out = {}
+    for n in a:
+        out[n] = a[n].lerp(b[n], k)
+    out["bd"] = nz(out["bd"])
+    return out
+def auth_at(tau):
+    for i in range(1, len(KEYS)):
+        t1, p1, e = KEYS[i]; t0, p0, _ = KEYS[i - 1]
+        if tau <= t1:
+            P = lerp_P(p0, p1, EASE[e]((tau - t0) / (t1 - t0)))
+            break
+    else:
+        P = dict(KEYS[-1][1])
+    # Keep the legs the right length: knees re-solved, poles from the interpolated knees
+    for s in ("l", "r"):
+        hp, ank, kn = P[f"{s}h"], P[f"{s}a"], P[f"{s}k"]
+        P[f"{s}k"] = ik_knee(hp, ank, kn - (hp + ank) / 2)
+    return P
+
+def apply_P(P):
+    lh, rh, ls, rs = P["lh"], P["rh"], P["ls"], P["rs"]
+    up = ((ls + rs) / 2 - (lh + rh) / 2).normalized()
+    f_hip = (lh - rh).cross(UPV).normalized()
+    f_sh = (ls - rs).cross(up).normalized()
+    hip_mid, sh_mid = (lh + rh) / 2, (ls + rs) / 2
+    rest_off = B["pelvis"].head_local - REST_HIP
     set_bone("pelvis", UPV * .94 - f_hip * .35, f_hip, head=hip_mid + rest_off)
     for i, n in enumerate(("spine_01", "spine_02", "spine_03")):
         k = (i + 1) / 3
-        fw = (f_hip * (1 - k) + f_sh * k).normalized()
-        set_bone(n, sh_mid - pb["spine_01"].head, fw)
-    ears = (J(t, 7) + J(t, 8)) / 2; nose = J(t, 0)
-    head_c = ears + (ears - sh_mid).normalized() * .02
-    set_bone("neck_01", head_c - pb["neck_01"].head, f_sh)
-    face = (nose - ears); face.z *= .3
-    set_bone("head", (head_c - sh_mid).normalized() * .4 + UPV * .6, face)
-    # Arms: both gloves locked on the handle (tracked bat), elbows where the real elbows were
-    bd = Vector(batv[t])
-    grip_top = (J(t, 15) + J(t, 19) + J(t, 17)) / 3
+        set_bone(n, sh_mid - pb["spine_01"].head, (f_hip * (1 - k) + f_sh * k).normalized())
+    set_bone("neck_01", P["head"] - pb["neck_01"].head, f_sh)
+    face = P["look"] - P["head"]
+    set_bone("head", (P["head"] - sh_mid).normalized() * .45 + UPV * .55, face)
+    bd = P["bd"]
     face_n = bd.cross(f_sh).normalized()
     if face_n.length < 1e-3: face_n = f_sh
-    targets = {"l": grip_top, "r": grip_top + bd * .11}
-    for s, (S_, E_) in (("l", (11, 13)), ("r", (12, 14))):
+    targets = {"l": P["grip"], "r": P["grip"] + bd * .11}
+    for s, el_pt in (("l", P["le"]), ("r", P["re"])):
         sh = pb[f"upperarm_{s}"].head.copy()
         l1, l2 = B[f"upperarm_{s}"].length, B[f"lowerarm_{s}"].length
         tgt = targets[s]
         ax = tgt - sh; d = max(1e-4, min(ax.length, l1 + l2 - 1e-3)); ax.normalize()
         x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0.0, l1 * l1 - x * x))
-        real_el = J(t, E_) - (J(t, S_) - sh)          # tracked elbow, re-based on our shoulder
-        pole = real_el - sh; pole = pole - ax * pole.dot(ax)
+        pole = el_pt - (P["ls"] if s == "l" else P["rs"]); pole = pole - ax * pole.dot(ax)
         if pole.length < 1e-4: pole = -UPV - ax * (-UPV).dot(ax)
         pole.normalize()
         el = sh + ax * x + pole * h; wr = sh + ax * d
         set_bone(f"upperarm_{s}", el - sh, f_sh)
         set_bone(f"lowerarm_{s}", wr - el, f_sh)
         set_bone(f"hand_{s}", face_n * .8 + bd * .2, -bd if s == "l" else bd)
-    for s, (H_, K_, A_, T_, He_) in (("l", (23, 25, 27, 31, 29)), ("r", (24, 26, 28, 32, 30))):
-        set_bone(f"thigh_{s}", J(t, K_) - J(t, H_), -f_hip)
-        set_bone(f"calf_{s}", J(t, A_) - J(t, K_), -f_hip)
-        toe = J(t, T_) - J(t, A_)
-        set_bone(f"foot_{s}", toe, -UPV)
-    # Bat: the handle runs through both gloves
+    for s in ("l", "r"):
+        set_bone(f"thigh_{s}", P[f"{s}k"] - P[f"{s}h"], -f_hip)
+        set_bone(f"calf_{s}", P[f"{s}a"] - P[f"{s}k"], -f_hip)
+        set_bone(f"foot_{s}", P[f"{s}t"] - P[f"{s}a"], -UPV)
     zb = -bd; yb = -face_n; xb = yb.cross(zb)
     m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = pb["hand_l"].head - bd * .02
     bat.matrix_world = m
@@ -333,52 +461,58 @@ def apply_frame(t):
     upd()
 
 KEYED = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
-# Use the source frames from ~1.6 s before contact to ~1.4 s after
-f0 = max(0, contact_f - int(FPS_SRC * 1.6)); f1 = min(len(FR) - 1, contact_f + int(FPS_SRC * 1.4))
-scene.render.fps = int(round(FPS_SRC)); scene.render.fps_base = scene.render.fps / FPS_SRC
-scene.frame_start, scene.frame_end = 0, f1 - f0
+FPS_OUT = 30
+scene.render.fps, scene.render.fps_base = FPS_OUT, 1
+n_cap = K0 - F_START                         # captured frames before the authored part
+n_auth = int(round(2.6 * FPS_OUT))
+scene.frame_start, scene.frame_end = 0, n_cap + n_auth
 bat.rotation_mode = "QUATERNION"
-for f in range(f0, f1 + 1):
-    fr = f - f0
-    scene.frame_set(fr)
-    for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
-    upd(); apply_frame(f)
+def key_all(fr):
     for n in KEYED + [x for x in FINGERS + THUMBS if x in pb]:
         pb[n].keyframe_insert("rotation_quaternion", frame=fr)
     pb["pelvis"].keyframe_insert("location", frame=fr)
     bat.keyframe_insert("location", frame=fr); bat.keyframe_insert("rotation_quaternion", frame=fr)
-TC = (contact_f - f0) / FPS_SRC
-n_frames = f1 - f0 + 1
-print("ANIM_DONE", n_frames, "TC", round(TC, 3))
-# Which way he strides (toward the bowler), for the web scene
-stride = J(contact_f, 27) - J(f0, 27)
-print("STRIDE_DIR", tuple(round(v, 3) for v in stride))
+for fr in range(0, n_cap + n_auth + 1):
+    scene.frame_set(fr)
+    for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
+    upd()
+    P = mocap_P(F_START + fr) if fr < n_cap else auth_at((fr - n_cap) / FPS_OUT)
+    apply_P(P); key_all(fr)
+TC = n_cap / FPS_OUT + TCA
+FPS_SRC = FPS_OUT
+print("ANIM_DONE", n_cap + n_auth + 1, "TC", round(TC, 4))
+CAM_TGT = O + S * .45 + UPV * .95
+print("CAM_TARGET", tuple(round(v, 3) for v in CAM_TGT), "BOWLER", tuple(round(v, 3) for v in BW), "COVER", tuple(round(v, 3) for v in C), "FACING", tuple(round(v, 3) for v in FW))
 
-# Contact info for the web: sweet spot at contact (Blender coords)
-scene.frame_set(round(TC * FPS_SRC)); upd()
+
+scene.frame_set(round(TC * FPS_OUT)); upd()
 sw = sweet.matrix_world.translation
-print("SWEET_AT_CONTACT", tuple(round(v, 3) for v in sw), "TC", TC)
-
+print("SWEET_AT_CONTACT", tuple(round(v, 3) for v in sw), "TC", round(TC, 4))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "batter.blend"))
 
-# ---------------------------------------------------------------- previews
 if "--previews" in ARGS:
-    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(55), 0, math.radians(-35)))
-    bpy.context.active_object.data.energy = 3.5
+    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), 0, math.radians(-30)))
+    bpy.context.active_object.data.energy = 3.2
     world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (0.96, 0.95, 0.92, 1)
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.9
     bpy.ops.mesh.primitive_plane_add(size=30); gp = bpy.context.active_object
     gp.data.materials.append(mat("floor", (0.96, 0.95, 0.92), 0.9))
-    bpy.ops.object.camera_add(location=(0.3, -6.2, 1.3))
-    cam = bpy.context.active_object; cam.data.lens = 85
-    tr = cam.constraints.new("TRACK_TO"); tgt = bpy.data.objects.new("camtgt", None); scene.collection.objects.link(tgt)
-    tgt.location = (0.15, 0, 1.0); tr.target = tgt; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"
+    tgt = bpy.data.objects.new("camtgt", None); scene.collection.objects.link(tgt); tgt.location = CAM_TGT
+    bpy.ops.object.camera_add(location=CAM_TGT + FW * 6.6 + UPV * .25)
+    cam = bpy.context.active_object; cam.data.lens = 70
+    tr = cam.constraints.new("TRACK_TO"); tr.target = tgt; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"
     scene.camera = cam
     scene.render.engine = "BLENDER_EEVEE"
-    scene.render.resolution_x, scene.render.resolution_y = 640, 800
-    for t in (TC - 1.2, TC - .6, TC - .3, TC - .12, TC, TC + .15, TC + .4, TC + 1.0):
-        scene.frame_set(round(t * FPS_SRC))
-        scene.render.filepath = os.path.join(OUT, f"pv_{t:.2f}.png")
+    scene.render.resolution_x, scene.render.resolution_y = 560, 700
+    k0t = n_cap / FPS_OUT
+    times = [0.2, k0t, k0t + .14, k0t + .27, k0t + .36, TC - .033, TC, TC + .1, TC + .38, TC + 1.2]
+    for i, t in enumerate(times):
+        scene.frame_set(round(t * FPS_OUT))
+        scene.render.filepath = os.path.join(OUT, f"cv_{i:02d}.png")
         bpy.ops.render.render(write_still=True)
+    # Close-up of the held finish
+    cam.data.lens = 105; scene.render.resolution_x, scene.render.resolution_y = 800, 1000
+    scene.frame_set(round((TC + 1.2) * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_finish.png")
+    bpy.ops.render.render(write_still=True)
     print("PREVIEWS_DONE")
