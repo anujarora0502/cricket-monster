@@ -138,12 +138,27 @@ shell.scale = (1.0, 1.12, 1.0)
 peak = box("helmet_peak", (0.2, 0.08, 0.012), M_HELMET, bevel=0.004)
 peak.location = hc + Vector((0, -0.14, 0.06)); peak.rotation_euler = (math.radians(-14), 0, 0)
 parts = [shell, peak]
-for i, dz in enumerate((0.0, -0.035, -0.07, -0.1)):
-    g = cyl(f"grille_{i}", 0.0035, 0.17 - i * 0.012, M_GRILLE, 8)
-    g.matrix_world = Matrix.Translation(hc + Vector((0, -0.138 + i * 0.006, dz))) @ Matrix.Rotation(math.pi / 2, 4, "Y")
-    parts.append(g)
-for dx in (-0.035, 0.035):
-    g = cyl("grille_v", 0.0035, 0.12, M_GRILLE, 8); g.location = hc + Vector((dx, -0.138, -0.05)); parts.append(g)
+def gpt(ang, dz, r=0.142):                 # point on the grille's curved surface (angle 0 = straight ahead)
+    return hc + Vector((math.sin(ang) * r, -math.cos(ang) * r * 1.02, dz))
+def bar(p0, p1, name):
+    g = cyl(name, 0.0032, (p1 - p0).length + 0.004, M_GRILLE, 8); align(g, p0, p1, FWD); return g
+ANGS = [math.radians(a) for a in range(-78, 79, 13)]
+for i, dz in enumerate((0.012, -0.018, -0.046, -0.072, -0.096, -0.118)):
+    for j in range(len(ANGS) - 1):
+        parts.append(bar(gpt(ANGS[j], dz, 0.142 - i * .002), gpt(ANGS[j + 1], dz, 0.142 - i * .002), f"grille_h{i}_{j}"))
+for k, a_ in enumerate((-0.42, 0.0, 0.42)):
+    parts.append(bar(gpt(a_, 0.02), gpt(a_, -0.124), f"grille_v{k}"))
+# shadowed visor zone behind the grille (real helmets read dark through the bars)
+M_SHADE = mat("visor_shade", (0.015, 0.02, 0.03), 0.9)
+bmv = bmesh.new()
+for i in range(len(ANGS)):
+    for dz in (0.03, -0.13):
+        bmv.verts.new(gpt(ANGS[i], dz, 0.132))
+bmv.verts.ensure_lookup_table()
+for i in range(len(ANGS) - 1):
+    a0, b0, a1, b1 = bmv.verts[2 * i], bmv.verts[2 * i + 1], bmv.verts[2 * i + 2], bmv.verts[2 * i + 3]
+    bmv.faces.new((a0, a1, b1, b0))
+shade = obj_from_bm("visor_shade", bmv, M_SHADE); parts.append(shade)
 for dx in (-0.115, 0.115):
     e = box("earflap", (0.035, 0.09, 0.1), M_HELMET, bevel=0.01); e.location = hc + Vector((dx, -0.03, -0.045)); parts.append(e)
 guard = box("neckguard", (0.17, 0.05, 0.05), M_HELMET, bevel=0.01); guard.location = hc + Vector((0, 0.12, -0.05)); parts.append(guard)
@@ -155,7 +170,7 @@ for side in ("l", "r"):
     hb = B[f"hand_{side}"]
     d = (hb.tail_local - hb.head_local).normalized()
     c = hb.head_local + d * 0.07
-    gl = box(f"glove_{side}", (0.1, 0.085, 0.13), M_GLOVE, bevel=0.03)
+    gl = box(f"glove_{side}", (0.13, 0.115, 0.165), M_GLOVE, bevel=0.04)
     align(gl, c - d * 0.065, c + d * 0.065, FWD)
     cuff = box(f"cuff_{side}", (0.105, 0.09, 0.045), M_GLOVE2, bevel=0.012)
     align(cuff, hb.head_local - d * 0.03, hb.head_local + d * 0.015, FWD)
@@ -485,17 +500,23 @@ key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CO
 # After contact: bat goes through toward cover, then is checked high (Kohli's finish)
 FRONT_TOE = nz(BW * .7 + FW * .55)
 def kohli(hip_h, back_lift, grip_up, look_dn):
-    return auth_P(S * .64, hip_h, .38, UPV + S * .42, .46, UPV * .9 + S * .3, FA + S * 1.0 + FW * 1.4 + UPV * (look_dn - AH),
-                  FA, ra0 + S * .12 + UPV * back_lift, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .35,
-                  lambda shm, hip: shm + UPV * grip_up + S * .44 + FW * .16, -UPV * .8 + S * .52 + FW * .14,
-                  S * .75 + UPV * .75 - FW * .2, -UPV * .6 + FW * .7 + S * .25)
+    # Measured from the reference photo: compact lunge, front shin vertical, back knee by the turf with the shin
+    # trailing and the toe dragging; chest three-quarters to camera; head over the front knee; hands by the helmet
+    # toward the bowler, top elbow high, bottom elbow down; bat hanging toward the bowler, face to cover.
+    hip_off = BW * .24 + S * .4
+    hip_w = O + hip_off; hip_w.z = 0
+    back_ank = hip_w - S * .7 + UPV * (back_lift + .1)
+    return auth_P(hip_off, hip_h, .3, UPV + S * .52, .28, UPV * .6 + S * .55, FA + S * .6 + FW * .25 + UPV * (look_dn - AH),
+                  FA, back_ank, FRONT_TOE, -S, FRONT_TOE + UPV * .1, -UPV - S * .12,
+                  lambda shm, hip: shm + UPV * grip_up + S * .3 + FW * .22, -UPV * .85 + S * .5 + FW * .05,
+                  UPV * .8 - S * .4 - FW * .1, -UPV * .4 + FW * .8 + S * .2)
 key(0.54, auth_P(S * .62, .76, .32, UPV + S * .85, .32, UPV * .6 + S * .75, CONTACT_PT + C * 2,
                  FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
                  lambda shm, hip: shm + UPV * .05 + S * .45 + FW * .3, S * .8 - UPV * .25 + FW * .2,
                  S * .7 + UPV * .3, -UPV * .5 + FW * .5), "out")
-key(0.82, kohli(.69, .09, .4, .4), "out")
-key(1.2, kohli(.675, .1, .42, .36))
-key(2.6, kohli(.68, .1, .43, .36))
+key(0.82, kohli(.65, .06, .38, .2), "out")
+key(1.2, kohli(.635, .06, .4, .15))
+key(2.6, kohli(.64, .06, .41, .15))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -541,8 +562,10 @@ def apply_P(P):
     set_bone("neck_01", P["head"] - pb["neck_01"].head, (fh + fflat).normalized() if (fh + fflat).length > 1e-3 else fh)
     set_bone("head", (P["head"] - sh_mid).normalized() * .45 + UPV * .55, face)
     bd = P["bd"]
-    face_n = bd.cross(f_sh).normalized()
-    if face_n.length < 1e-3: face_n = f_sh
+    def bat_face(v):                           # the hitting face looks toward cover, where the ball is going
+        f = C - v * C.dot(v)
+        return f.normalized() if f.length > 1e-3 else FW.copy()
+    face_n = bat_face(bd)
     targets = {"l": P["grip"], "r": P["grip"] + bd * .11}
     for s, el_pt in (("l", P["le"]), ("r", P["re"])):
         sh = pb[f"upperarm_{s}"].head.copy()
@@ -564,7 +587,7 @@ def apply_P(P):
     wl, wr_ = pb["hand_l"].head.copy(), pb["hand_r"].head.copy()
     hd = wr_ - wl
     if hd.length > .04: bd = (bd + hd.normalized() * .33 * max(0.0, hd.normalized().dot(bd))).normalized()
-    face_n = bd.cross(f_sh).normalized() if bd.cross(f_sh).length > 1e-3 else face_n
+    face_n = bat_face(bd)
     global PREV_FACE
     if PREV_FACE is not None and face_n.dot(PREV_FACE) < 0: face_n = -face_n   # never flip the bat face between frames
     PREV_FACE = face_n.copy()
@@ -572,9 +595,9 @@ def apply_P(P):
     m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = (wl + wr_) / 2 - bd * .08
     bat.matrix_world = m
     for n in FINGERS:
-        if n in pb: pb[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(75))
+        if n in pb: pb[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(80)); pb[n].scale = (.3, .3, .3)
     for n in THUMBS:
-        if n in pb: pb[n].rotation_quaternion = Quaternion((0, 0, 1), math.radians(-30))
+        if n in pb: pb[n].rotation_quaternion = Quaternion((0, 0, 1), math.radians(-35)); pb[n].scale = (.3, .3, .3)
     upd()
 
 KEYED = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
@@ -588,6 +611,8 @@ def key_all(fr):
     for n in KEYED + [x for x in FINGERS + THUMBS if x in pb]:
         pb[n].keyframe_insert("rotation_quaternion", frame=fr)
     pb["pelvis"].keyframe_insert("location", frame=fr)
+    for n in FINGERS + THUMBS:
+        if n in pb: pb[n].keyframe_insert("scale", frame=fr)
     bat.keyframe_insert("location", frame=fr); bat.keyframe_insert("rotation_quaternion", frame=fr)
 TC = TCA + 1.3
 def ball_watch(tt):
@@ -596,10 +621,13 @@ def ball_watch(tt):
         d = min(18.0, (TC - tt) * 22.0)
         return CONTACT_PT + BW * d + UPV * min(1.6, d * .09)
     k = min(1.6, (tt - TC) * 6.0)
-    return CONTACT_PT + C * k - UPV * .2
+    follow = CONTACT_PT + C * k - UPV * .2
+    settle = FA + S * .6 + FW * .25 + UPV * (.1 - AH)
+    w = min(1.0, max(0.0, (tt - TC - .25) / .5))
+    return follow.lerp(settle, w * w * (3 - 2 * w))
 for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
-    for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
+    for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
     upd()
     P = mocap_P(F_START + fr) if fr < n_cap else auth_at((fr - n_cap) / FPS_OUT)
     P["look"] = ball_watch(fr / FPS_OUT)
