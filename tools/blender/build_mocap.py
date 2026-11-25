@@ -10,6 +10,7 @@ from bl_ext.blender_org.mpfb.services.targetservice import TargetService as T
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = ARGS[0]
+MOCAP_PATH = ARGS[1]
 os.makedirs(OUT, exist_ok=True)
 U = "/Users/anuj/Library/Application Support/Blender/5.2/extensions/.user/blender_org/mpfb/data"
 FPS = 30
@@ -205,163 +206,156 @@ spine_ = box("bat_spine", (0.04, 0.03, 0.42), M_WILLOW, bevel=0.012); spine_.par
 sticker = box("bat_sticker", (0.11, 0.047, 0.07), M_STICKER); sticker.parent = bat; sticker.location = (0, 0, -0.3)
 sweet = bpy.data.objects.new("SweetSpot", None); scene.collection.objects.link(sweet); sweet.parent = bat; sweet.location = (0, -0.04, -0.62)
 
-# ---------------------------------------------------------------- animation
-# Pose keys in the batter's local frame: x toward the bowler (camera), y up, z off side.
-# Upper-body points are given relative to the pelvis x.
-S = dict(pelvis=(.02, .92, -.04), chest=(.03, 1.38, .06), head=(.1, 1.62, .1), grip=(.04, .88, .26), batDir=(-.22, -.97, .04),
-         footL=(.24, .08, .02), footR=(-.2, .08, 0), toeL=.25, toeR=.1, phi=.15, psi=.1, look=(9, 1.5, 0))
-def K(base, **kw):
-    d = dict(base); d.update(kw); return d
-F = []
-def key(t, pose, ease="io"):
-    F.append((t, pose, ease))
-key(0.0, S)
-key(0.9, S)
-p = K(S, pelvis=(0, .92, -.03), footR=(-.27, .08, .07), footL=(.22, .08, .05), grip=(.02, .98, .24), batDir=(-.5, -.85, 0)); key(1.05, p)
-p = K(p, footL=(.5, .22, .04), toeL=.5, pelvis=(.2, .94, -.02), chest=(.04, 1.39, .05), head=(.1, 1.63, .09), grip=(-.08, 1.22, .2), batDir=(-.55, .45, -.2)); key(1.25, p)
-p = K(p, footL=(.78, .08, .03), pelvis=(.42, .9, -.02), grip=(-.12, 1.36, .18), batDir=(-.45, .8, -.25)); key(1.38, p)
-p = K(p, footR=(.3, .2, -.06), toeR=.3, pelvis=(.62, .93, -.03)); key(1.52, p)
-p = K(p, footR=(.6, .08, -.04), pelvis=(.78, .9, -.03), grip=(-.14, 1.42, .16), batDir=(-.45, .85, -.25), phi=.1); key(1.64, p)
-p = K(p, footL=(1.05, .22, .03), pelvis=(.92, .92, -.02)); key(1.78, p)
-p = K(p, footL=(1.38, .08, 0), toeL=.7, pelvis=(1.02, .85, 0), chest=(.12, 1.3, .07), head=(.18, 1.53, .09), grip=(-.08, 1.38, .18), batDir=(-.6, .75, -.2), psi=.2, phi=.2); key(1.92, p)
-p = K(p, grip=(0, 1.12, .24), batDir=(-.95, -.25, 0), phi=.35, psi=.28); key(2.03, p, "in")
-TC = 2.12
-p = K(p, grip=(.2, .86, .26), batDir=(.42, -.9, .02), phi=.5, psi=.35, chest=(.14, 1.27, .07), head=(.22, 1.49, .1)); key(TC, p, "lin")
-p = K(p, grip=(.34, 1.25, .2), batDir=(.9, .42, 0), phi=.95, psi=.6, chest=(.1, 1.31, .06), look=(9, 4, 0)); key(2.24, p, "out")
-p = K(p, grip=(.04, 1.78, .08), batDir=(-.5, .55, -.65), phi=1.3, psi=.9, footR=(.7, .15, .0), toeR=.9, pelvis=(1.02, .9, 0), chest=(.06, 1.38, .02), head=(.12, 1.62, .04), look=(9, 3, 0)); key(2.62, p, "out")
-key(3.4, p)
+# ---------------------------------------------------------------- animation (real motion capture)
+# Joint positions come from MediaPipe pose tracking of a real batter (Pexels clip, see tools/blender/README).
+import json
+MOCAP = json.load(open(MOCAP_PATH))
+FPS_SRC = MOCAP["fps"]
+FR = MOCAP["frames"]
+IMG_W, IMG_H = MOCAP["w"], MOCAP["h"]
+NJ = 33
+Wraw = np.array([[p[:3] for p in f["w"]] for f in FR], dtype=np.float64)       # (T,33,3) metres, hip-centred, y down
+Nraw = np.array([[p[:3] for p in f["n"]] for f in FR], dtype=np.float64)       # normalised image coords
 
-EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
-def lerpv(a, b, k):
-    return tuple(x + (y - x) * k for x, y in zip(a, b)) if isinstance(a, tuple) else a + (b - a) * k
-def pose_at(t):
-    if t <= F[0][0]:
-        return dict(F[0][1])
-    for i in range(1, len(F)):
-        t1, p1, e = F[i]; t0, p0, _ = F[i - 1]
-        if t <= t1:
-            k = EASE[e]((t - t0) / (t1 - t0))
-            out = {k_: lerpv(p0[k_], p1[k_], k) for k_ in p0}
-            if t < 0.9:  # bat taps while waiting
-                tap = max(0.0, math.sin(((t % 0.45) / 0.45) * math.pi * 2)) * 0.05
-                out["batDir"] = (out["batDir"][0] - tap, out["batDir"][1], out["batDir"][2])
-            return out
-    return dict(F[-1][1])
+def gsmooth(a, sigma):
+    if sigma <= 0: return a
+    r = int(math.ceil(sigma * 3)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    pad = np.concatenate([np.repeat(a[:1], r, 0), a, np.repeat(a[-1:], r, 0)], 0)
+    out = np.zeros_like(a)
+    for i, w in enumerate(k): out += w * pad[i:i + len(a)]
+    return out
 
-rest_pelvis_z = B["pelvis"].head_local.z
-SC = rest_pelvis_z / 0.92
-def L2B(v, rel_x=0.0):
-    x, y, z = v
-    return Vector((-z * SC, -(x + rel_x) * SC, y * SC))
-def L2Bd(v):
-    x, y, z = v
-    return Vector((-z, -x, y)).normalized()
-def fwd(a):  return L2Bd((math.sin(a), 0, math.cos(a)))
-def left(a): return L2Bd((math.cos(a), 0, -math.sin(a)))
-UP = Vector((0, 0, 1))
+# MediaPipe world -> Blender: x right, y down, z depth(+ away) -> (x, z, -y)
+Wb = np.stack([Wraw[..., 0], Wraw[..., 2], -Wraw[..., 1]], -1)
+Wb = gsmooth(Wb, 1.1)
+# Global translation across the frame (world landmarks are hip-centred): use image-space hip motion
+hipN = (Nraw[:, 23, :2] + Nraw[:, 24, :2]) / 2
+src_h_m = np.median(np.linalg.norm(Wb[:, 0] - (Wb[:, 27] + Wb[:, 28]) / 2, axis=-1)[:30])
+src_h_px = np.median(np.abs(Nraw[:30, 0, 1] - (Nraw[:30, 27, 1] + Nraw[:30, 28, 1]) / 2)) * IMG_H
+m_per_px = src_h_m / max(src_h_px, 1)
+tx = gsmooth((hipN[:, 0] - hipN[0, 0]) * IMG_W * m_per_px, 2.0)
+# Ground: lowest foot point sits on the floor
+feet = Wb[:, [27, 28, 29, 30, 31, 32], 2].min(axis=1)
+root_z = gsmooth(-feet, 1.5)
 
-def ik(a, t, l1, l2, pole):
-    ax = t - a; d = max(1e-4, min(ax.length, l1 + l2 - 1e-4)); ax.normalize()
-    x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0.0, l1 * l1 - x * x))
-    p = (pole - ax * pole.dot(ax)).normalized()
-    return a + ax * x + p * h, a + ax * d
+# Scale the source body to our model (leg length ratio)
+src_leg = np.median(np.linalg.norm(Wb[:, 23] - Wb[:, 25], axis=-1) + np.linalg.norm(Wb[:, 25] - Wb[:, 27], axis=-1))
+model_leg = B["thigh_l"].length + B["calf_l"].length
+SCALE = model_leg / src_leg
+print("MOCAP", len(FR), "fps", FPS_SRC, "src_leg", round(src_leg, 3), "scale", round(SCALE, 3))
 
-pb = rig.pose.bones
-for b in pb:
-    b.rotation_mode = "QUATERNION"
-def upd():
-    bpy.context.view_layer.update()
-def set_bone(name, ydir, zref, head=None):
-    b = pb[name]
-    y = ydir.normalized()
-    z = (zref - y * zref.dot(y))
-    if z.length < 1e-5:
-        z = Vector((0, 0, 1)) - y * y.z
-    z.normalize()
-    x = y.cross(z)
-    m = Matrix((x, y, z)).transposed().to_4x4()
-    m.translation = head if head is not None else b.head
-    b.matrix = m
-    upd()
+def J(t, i):
+    p = Wb[t, i]
+    return Vector((p[0] * SCALE + tx[t] * SCALE, p[1] * SCALE, (p[2] + root_z[t]) * SCALE))
+
+# Bat axis from the two gloves (top hand = left for a right-hander), smoothed harder
+def hand_centre(t, s):
+    ids = (15, 17, 19) if s == "l" else (16, 18, 20)
+    return sum((Vector(Wb[t, i]) for i in ids), Vector()) / 3
+# Bat direction tracked from the footage itself (YOLO segmentation of the bat, see bat_track.py)
+batv = np.array(MOCAP["bat"], dtype=np.float64)
+batv /= np.linalg.norm(batv, axis=1, keepdims=True)
+
+# Contact: the frame in the downswing where the bat points most steeply down, after the highest backlift
+# Contact frame, checked by eye against the source footage (bat vertical at the front pad)
+contact_f = int(ARGS[ARGS.index("--contact") + 1]) if "--contact" in ARGS else 107
+print("CONTACT", contact_f)
 
 FINGERS = [f"{f}_{i}_{s}" for s in ("l", "r") for f in ("index", "middle", "ring", "pinky") for i in ("01", "02", "03")]
 THUMBS = [f"thumb_{i}_{s}" for s in ("l", "r") for i in ("01", "02", "03")]
-LEN = {n: B[n].length for n in ("upperarm_l", "lowerarm_l", "upperarm_r", "lowerarm_r", "thigh_l", "calf_l", "thigh_r", "calf_r")}
-ANKLE_H = B["calf_l"].tail_local.z
+pb = rig.pose.bones
+for b in pb: b.rotation_mode = "QUATERNION"
+def upd(): bpy.context.view_layer.update()
+def set_bone(name, ydir, zref, head=None):
+    b = pb[name]; y = ydir.normalized(); z = zref - y * zref.dot(y)
+    if z.length < 1e-5: z = Vector((0, 0, 1)) - y * y.z
+    z.normalize(); x = y.cross(z)
+    m = Matrix((x, y, z)).transposed().to_4x4(); m.translation = head if head is not None else b.head
+    b.matrix = m; upd()
 
-def apply_pose(P):
-    px = P["pelvis"][0]
-    pel = L2B(P["pelvis"])
-    f_ps, f_ph = fwd(P["psi"]), fwd(P["phi"])
-    set_bone("pelvis", UP * 0.94 - f_ps * 0.35, f_ps, head=pel)
-    chest = L2B(P["chest"], px)
-    sdir = chest - pb["spine_01"].head
+UPV = Vector((0, 0, 1))
+def body_frame(t):
+    lh, rh, ls, rs = J(t, 23), J(t, 24), J(t, 11), J(t, 12)
+    hip_side, sh_side = (lh - rh), (ls - rs)         # points to the person's left
+    up = ((ls + rs) / 2 - (lh + rh) / 2).normalized()
+    f_hip = hip_side.cross(UPV).normalized()          # forward = left x up
+    f_sh = sh_side.cross(up).normalized()
+    return lh, rh, ls, rs, up, f_hip, f_sh
+
+def apply_frame(t):
+    lh, rh, ls, rs, up, f_hip, f_sh = body_frame(t)
+    hip_mid = (lh + rh) / 2
+    sh_mid = (ls + rs) / 2
+    rest_off = B["pelvis"].head_local - (B["thigh_l"].head_local + B["thigh_r"].head_local) / 2
+    set_bone("pelvis", UPV * .94 - f_hip * .35, f_hip, head=hip_mid + rest_off)
     for i, n in enumerate(("spine_01", "spine_02", "spine_03")):
         k = (i + 1) / 3
-        set_bone(n, sdir, fwd(P["psi"] + (P["phi"] - P["psi"]) * k))
-    headp = L2B(P["head"], px)
-    set_bone("neck_01", headp - pb["neck_01"].head, f_ph)
-    look = L2B(P["look"]) - pb["head"].head
-    set_bone("head", (headp - pb["neck_01"].head).normalized() * 0.3 + UP * 0.7, look)
-    # Bat first, then the hands go to it
-    bd = L2Bd(P["batDir"])
-    face = L2Bd((0, 0, 1)).cross(bd).normalized()
-    if face.length < 1e-3:
-        face = L2Bd((1, 0, 0))
-    grip = L2B(P["grip"], px)
-    zb = -bd; yb = -face; xb = yb.cross(zb)
-    m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = grip
-    bat.matrix_world = m
-    hands = {"l": grip + bd * 0.02, "r": grip + bd * 0.12}
-    lf = left(P["phi"])
-    poles = {"l": -UP + lf * 0.6 + f_ph * 0.3, "r": -UP - lf * 0.5 + f_ph * 0.3}
-    for s in ("l", "r"):
+        fw = (f_hip * (1 - k) + f_sh * k).normalized()
+        set_bone(n, sh_mid - pb["spine_01"].head, fw)
+    ears = (J(t, 7) + J(t, 8)) / 2; nose = J(t, 0)
+    head_c = ears + (ears - sh_mid).normalized() * .02
+    set_bone("neck_01", head_c - pb["neck_01"].head, f_sh)
+    face = (nose - ears); face.z *= .3
+    set_bone("head", (head_c - sh_mid).normalized() * .4 + UPV * .6, face)
+    # Arms: both gloves locked on the handle (tracked bat), elbows where the real elbows were
+    bd = Vector(batv[t])
+    grip_top = (J(t, 15) + J(t, 19) + J(t, 17)) / 3
+    face_n = bd.cross(f_sh).normalized()
+    if face_n.length < 1e-3: face_n = f_sh
+    targets = {"l": grip_top, "r": grip_top + bd * .11}
+    for s, (S_, E_) in (("l", (11, 13)), ("r", (12, 14))):
         sh = pb[f"upperarm_{s}"].head.copy()
-        wrist_target = hands[s] - face * 0.03 - bd * 0.0
-        el, wr = ik(sh, wrist_target, LEN[f"upperarm_{s}"], LEN[f"lowerarm_{s}"], poles[s])
-        set_bone(f"upperarm_{s}", el - sh, f_ph)
-        set_bone(f"lowerarm_{s}", wr - el, f_ph)
-        set_bone(f"hand_{s}", face * 0.8 + bd * 0.2, -bd if s == "l" else bd)
-    # Legs
-    for s, foot, toe in (("l", P["footL"], P["toeL"]), ("r", P["footR"], P["toeR"])):
-        hip = pb[f"thigh_{s}"].head.copy()
-        ank = L2B(foot) + Vector((0, 0, ANKLE_H - 0.08 * SC))
-        tf = fwd(toe)
-        kn, an = ik(hip, ank, LEN[f"thigh_{s}"], LEN[f"calf_{s}"], tf + UP * 0.15)
-        set_bone(f"thigh_{s}", kn - hip, -tf)
-        set_bone(f"calf_{s}", an - kn, -tf)
-        lift = max(0.0, (foot[1] - 0.08)) * 3
-        set_bone(f"foot_{s}", tf * 0.9 - UP * (0.45 + lift), -UP * 0.9 - tf * 0.45)
-
-def grip_fingers():
+        l1, l2 = B[f"upperarm_{s}"].length, B[f"lowerarm_{s}"].length
+        tgt = targets[s]
+        ax = tgt - sh; d = max(1e-4, min(ax.length, l1 + l2 - 1e-3)); ax.normalize()
+        x = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0.0, l1 * l1 - x * x))
+        real_el = J(t, E_) - (J(t, S_) - sh)          # tracked elbow, re-based on our shoulder
+        pole = real_el - sh; pole = pole - ax * pole.dot(ax)
+        if pole.length < 1e-4: pole = -UPV - ax * (-UPV).dot(ax)
+        pole.normalize()
+        el = sh + ax * x + pole * h; wr = sh + ax * d
+        set_bone(f"upperarm_{s}", el - sh, f_sh)
+        set_bone(f"lowerarm_{s}", wr - el, f_sh)
+        set_bone(f"hand_{s}", face_n * .8 + bd * .2, -bd if s == "l" else bd)
+    for s, (H_, K_, A_, T_, He_) in (("l", (23, 25, 27, 31, 29)), ("r", (24, 26, 28, 32, 30))):
+        set_bone(f"thigh_{s}", J(t, K_) - J(t, H_), -f_hip)
+        set_bone(f"calf_{s}", J(t, A_) - J(t, K_), -f_hip)
+        toe = J(t, T_) - J(t, A_)
+        set_bone(f"foot_{s}", toe, -UPV)
+    # Bat: the handle runs through both gloves
+    zb = -bd; yb = -face_n; xb = yb.cross(zb)
+    m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = pb["hand_l"].head - bd * .02
+    bat.matrix_world = m
     for n in FINGERS:
-        if n in pb:
-            pb[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(75))
+        if n in pb: pb[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(75))
     for n in THUMBS:
-        if n in pb:
-            pb[n].rotation_quaternion = Quaternion((0, 0, 1), math.radians(-30))
+        if n in pb: pb[n].rotation_quaternion = Quaternion((0, 0, 1), math.radians(-30))
+    upd()
 
 KEYED = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
-END = 3.4
-n_frames = int(END * FPS) + 1
-scene.frame_start, scene.frame_end = 0, n_frames - 1
-for f in range(n_frames):
-    t = f / FPS
-    scene.frame_set(f)
-    for b in pb:
-        b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
-    upd()
-    apply_pose(pose_at(t))
-    grip_fingers(); upd()
+# Use the source frames from ~1.6 s before contact to ~1.4 s after
+f0 = max(0, contact_f - int(FPS_SRC * 1.6)); f1 = min(len(FR) - 1, contact_f + int(FPS_SRC * 1.4))
+scene.render.fps = int(round(FPS_SRC)); scene.render.fps_base = scene.render.fps / FPS_SRC
+scene.frame_start, scene.frame_end = 0, f1 - f0
+bat.rotation_mode = "QUATERNION"
+for f in range(f0, f1 + 1):
+    fr = f - f0
+    scene.frame_set(fr)
+    for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
+    upd(); apply_frame(f)
     for n in KEYED + [x for x in FINGERS + THUMBS if x in pb]:
-        pb[n].keyframe_insert("rotation_quaternion", frame=f)
-    pb["pelvis"].keyframe_insert("location", frame=f)
-    bat.rotation_mode = "QUATERNION"
-    bat.keyframe_insert("location", frame=f); bat.keyframe_insert("rotation_quaternion", frame=f)
-print("ANIM_DONE", n_frames)
+        pb[n].keyframe_insert("rotation_quaternion", frame=fr)
+    pb["pelvis"].keyframe_insert("location", frame=fr)
+    bat.keyframe_insert("location", frame=fr); bat.keyframe_insert("rotation_quaternion", frame=fr)
+TC = (contact_f - f0) / FPS_SRC
+n_frames = f1 - f0 + 1
+print("ANIM_DONE", n_frames, "TC", round(TC, 3))
+# Which way he strides (toward the bowler), for the web scene
+stride = J(contact_f, 27) - J(f0, 27)
+print("STRIDE_DIR", tuple(round(v, 3) for v in stride))
 
 # Contact info for the web: sweet spot at contact (Blender coords)
-scene.frame_set(round(TC * FPS)); upd()
+scene.frame_set(round(TC * FPS_SRC)); upd()
 sw = sweet.matrix_world.translation
 print("SWEET_AT_CONTACT", tuple(round(v, 3) for v in sw), "TC", TC)
 
@@ -376,15 +370,15 @@ if "--previews" in ARGS:
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.9
     bpy.ops.mesh.primitive_plane_add(size=30); gp = bpy.context.active_object
     gp.data.materials.append(mat("floor", (0.96, 0.95, 0.92), 0.9))
-    bpy.ops.object.camera_add(location=(-2.0, -7.5, 1.5))
+    bpy.ops.object.camera_add(location=(0.3, -6.2, 1.3))
     cam = bpy.context.active_object; cam.data.lens = 85
     tr = cam.constraints.new("TRACK_TO"); tgt = bpy.data.objects.new("camtgt", None); scene.collection.objects.link(tgt)
-    tgt.location = (0.05, -0.8, 1.05); tr.target = tgt; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"
+    tgt.location = (0.15, 0, 1.0); tr.target = tgt; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"
     scene.camera = cam
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = 640, 800
-    for t in (0.5, 1.25, 1.64, 1.92, 2.03, TC, 2.24, 2.62):
-        scene.frame_set(round(t * FPS))
+    for t in (TC - 1.2, TC - .6, TC - .3, TC - .12, TC, TC + .15, TC + .4, TC + 1.0):
+        scene.frame_set(round(t * FPS_SRC))
         scene.render.filepath = os.path.join(OUT, f"pv_{t:.2f}.png")
         bpy.ops.render.render(write_still=True)
     print("PREVIEWS_DONE")

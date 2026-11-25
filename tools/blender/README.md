@@ -1,13 +1,23 @@
-# Hero batter (Blender)
+# Hero batter: real motion on a 3D human
 
-The home-page batter is a realistic human generated with MPFB (MakeHuman for Blender), dressed in cricket kit and animated on its skeleton.
+The home-page batter is a realistic human (MPFB, MakeHuman for Blender) in cricket kit. His movement is **captured from real footage**, not hand-animated:
+
+1. **Footage:** "Dynamic Cricket Practice Session Outdoors" by Gokuldham Nar on Pexels (https://www.pexels.com/video/dynamic-cricket-practice-session-outdoors-32928952/), Pexels License. Not committed; download it to `netswing.mp4`.
+2. **Body tracking:** `tools/mocap/track.py` runs MediaPipe Pose (heavy model) on every frame and writes 3D joint positions.
+3. **Bat tracking:** `tools/mocap/bat_track.py` segments the bat with YOLO and adds a bat direction per frame.
+4. **Retarget:** `tools/blender/build_mocap.py` builds the batter and drives his skeleton from the tracked joints, with both gloves locked on the tracked bat. Contact is frame 107 of the clip, checked by eye.
+5. **Export:** `export.py`, then gltf-transform.
 
 ```bash
+python3.12 -m venv mpenv && mpenv/bin/pip install mediapipe opencv-python-headless ultralytics
+curl -L -o pose_heavy.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task
+mpenv/bin/python tools/mocap/track.py netswing.mp4 pose_heavy.task netswing.json
+mpenv/bin/python tools/mocap/bat_track.py netswing.mp4 netswing.json
 B=/Applications/Blender.app/Contents/MacOS/Blender
-$B -b --python tools/blender/build_batter.py -- out --previews   # builds out/batter.blend (+ preview renders)
+$B -b --python tools/blender/build_mocap.py -- out netswing.json --previews
 $B -b out/batter.blend --python tools/blender/export.py -- out/batter_raw.glb
 npx @gltf-transform/cli optimize out/batter_raw.glb assets/3d/batter.glb \
   --compress meshopt --texture-compress webp --texture-size 1024 --simplify false --flatten false --join false --prune false
 ```
 
-Needs Blender 5.x with the MPFB extension and its system assets (skins, clothes, eyes). Keep `--prune false`: the web scene reads the `SweetSpot` node to time the ball onto the bat. Contact is at 2.12 s (`TC` in both files).
+Keep `--prune false`: the web scene reads the `SweetSpot` node to land the ball on the bat at contact (`TC = 1.568` s in `scripts/hero3d.js`).

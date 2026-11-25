@@ -43,9 +43,9 @@ if (host && renderer) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-  // Camera stands where the bowler would: in front of the batter, a little to the off side
+  // Camera where the source footage was filmed from: in front of the batter, who faces you
   const camera = new THREE.PerspectiveCamera(24, 1, .05, 100);
-  const CAM_POS = V(-1.5, 1.4, 7.4), CAM_LOOK = V(-.05, 1.12, .75);
+  const CAM_POS = V(.3, 1.3, 6.4), CAM_LOOK = V(.1, 1.02, 0);
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
 
   // The one ball (same look as /assets/ball.svg)
@@ -64,7 +64,7 @@ if (host && renderer) {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = camera.aspect < .9 ? 23 : camera.aspect < 1.3 ? 21 : 19;
+    camera.fov = camera.aspect < .9 ? 27 : camera.aspect < 1.3 ? 24 : 22;
     camera.updateProjectionMatrix();
   }
   resize();
@@ -170,59 +170,73 @@ if (host && renderer) {
   /* =========================================================
      Run
      ========================================================= */
-  const TC = 2.12;           // contact time in the Blender animation (seconds)
-  const AT_FACE = .34;       // seconds (animation time) for the ball to reach your face
+  // The motion is real: captured from footage of a real batter (see tools/blender/README.md).
+  const TC = 1.568;          // contact, seconds into the animation
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  let mixer, clip, sweet, contactPos, releasePos, bouncePos, duration = 3.4;
-  let animT = 0, lastNow = 0, running = false, raf = 0, handedOff = false, sixed = false;
-  const timeScale = (t) => 1 - .55 * smooth(clamp((t - 1.92) / .12, 0, 1)) * (1 - smooth(clamp((t - 2.5) / .15, 0, 1)));
-
-  function setTime(t) { mixer.setTime(Math.min(t, duration - .001)); scene.updateMatrixWorld(true); }
+  let mixer, sweet, contactPos, bowlDir, duration = 3;
+  let animT = 0, lastNow = 0, running = false, raf = 0, exited = false;
   const G = 9.81;
   const arc = (a, b, dur) => { const vy = (b.y - a.y + .5 * G * dur * dur) / dur; return (tt) => V(lerp(a.x, b.x, tt / dur), a.y + vy * tt - .5 * G * tt * tt, lerp(a.z, b.z, tt / dur)); };
-  let leg1, leg2, toFace;
-  const T_REL = TC - .8, T_BOUNCE = TC - .24;
+  let leg1, leg2, launch;
+  const T_REL = TC - .62, T_BOUNCE = TC - .18;
+  function setTime(t) { mixer.setTime(Math.min(t, duration - .001)); scene.updateMatrixWorld(true); }
   function ballAt(t) {
     if (t < T_REL) return null;
     if (t < T_BOUNCE) return leg1(t - T_REL);
     if (t < TC) return leg2(t - T_BOUNCE);
-    const k = clamp((t - TC) / AT_FACE, 0, 1);
-    return toFace(k);
+    const tt = t - TC; return contactPos.clone().addScaledVector(launch, tt).add(V(0, -.5 * G * tt * tt, 0));
   }
-  function project(p) {
+  function onScreen(p) {
     const v = p.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
-    const dist = camera.position.distanceTo(p);
-    const px = (.036 / (dist * Math.tan((camera.fov * Math.PI) / 360))) * (r.height / 2);
-    return { x: r.left + (v.x + 1) / 2 * r.width + scrollX, y: r.top + (1 - v.y) / 2 * r.height + scrollY, r: Math.max(2, px) };
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, rect: r };
+  }
+
+  // The ball comes back out of the sky toward you and lands on the page
+  function returnToPage(exitX) {
+    buildPath();
+    jsvg.classList.add('flying');
+    jBall.setAttribute('opacity', '1');
+    const to = { x: table[0].x, y: table[0].y };
+    const from = { x: clamp(exitX, 40, innerWidth - 40) + scrollX, y: scrollY - 60 };
+    const big = Math.min(46, innerWidth * .11), start = performance.now();
+    const step = (now) => {
+      const k = clamp((now - start) / 1100, 0, 1), e = k * k;
+      const x = lerp(from.x, to.x, smooth(k)), y = lerp(from.y, to.y, e);
+      const r = k < .55 ? lerp(ballR * 1.5, big, k / .55) : lerp(big, ballR, (k - .55) / .45);
+      placeJ(x, y, k * 900, r);
+      if (k < 1) requestAnimationFrame(step); else bounce(to);
+    };
+    requestAnimationFrame(step);
   }
 
   function frame(now) {
     const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
-    animT += dt * timeScale(animT);
+    animT += dt;
     setTime(animT);
-    const bp = handedOff ? null : ballAt(animT);
+    const bp = exited ? null : ballAt(animT);
     ball.visible = !!bp;
-    if (bp) { ball.position.copy(bp); ball.rotation.x -= dt * 25; }
-    if (!sixed && animT > TC + .05) { sixed = true; host.classList.add('six'); }
-    if (!handedOff && animT >= TC + AT_FACE) {
-      handedOff = true;
-      const from = project(ball.position);
-      ball.visible = false;
-      host.classList.add('shake');
-      setTimeout(() => host.classList.remove('shake'), 420);
-      dropToPage(from);
+    if (bp) {
+      ball.position.copy(bp); ball.rotation.x -= dt * 30;
+      if (animT > TC) {
+        const s = onScreen(bp);
+        if (s.y < s.rect.top - 10 || s.x < s.rect.left - 10 || s.x > s.rect.right + 10) {
+          exited = true; ball.visible = false;
+          host.classList.add('six');
+          setTimeout(() => returnToPage(s.x), 650);
+        }
+      }
     }
     renderer.render(scene, camera);
     if (animT < duration) raf = requestAnimationFrame(frame);
     else { running = false; host.classList.add('done'); }
   }
   function play() {
-    animT = 0; handedOff = false; sixed = false; running = true;
+    animT = 0; exited = false; running = true;
     host.classList.remove('six', 'done');
     lastNow = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
-  function stillFrame() { setTime(2.7); ball.visible = false; renderer.render(scene, camera); host.classList.add('done'); }
+  function stillFrame() { setTime(TC + .9); ball.visible = false; renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
   loader.load('/assets/3d/batter.glb', (gltf) => {
@@ -230,9 +244,7 @@ if (host && renderer) {
     root.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
-        const m = o.material; if (!m) return; m.envMapIntensity = .8;
-        if (/helmet/.test(m.name)) { m.color.set(0x13254f); m.roughness = .25; m.metalness = .15; }
-        if (/strap|glove_trim|sticker/.test(m.name)) m.color.set(0x16306b);
+        const m = o.material; if (m) m.envMapIntensity = .8;
       }
     });
     scene.add(root);
@@ -240,19 +252,20 @@ if (host && renderer) {
     duration = 0;
     for (const c of gltf.animations) { // body and bat are separate clips; play them together
       duration = Math.max(duration, c.duration);
-      const action = mixer.clipAction(c); action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true; action.play();
+      const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play();
     }
     sweet = root.getObjectByName('SweetSpot');
-    // Work out the delivery so the ball meets the middle of the bat exactly at contact
+    // The bowler is where the front shoulder points
+    setTime(0);
+    const ls = root.getObjectByName('upperarm_l').getWorldPosition(V()), rs = root.getObjectByName('upperarm_r').getWorldPosition(V());
+    bowlDir = ls.sub(rs).setY(0).normalize();
     setTime(TC);
     contactPos = sweet.getWorldPosition(V());
-    releasePos = camera.position.clone().add(V(.25, -.35, -.6));
-    bouncePos = V(contactPos.x + .05, .036, contactPos.z + 2.6);
-    leg1 = arc(releasePos, bouncePos, T_BOUNCE - T_REL);
-    leg2 = arc(bouncePos, contactPos, TC - T_BOUNCE);
-    const face = camera.position.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(.42)).add(V(0, .03, 0));
-    const ctrl = contactPos.clone().lerp(face, .5).add(V(0, .9, 0));
-    toFace = (k) => { const e = easeIn(k) * .35 + k * .65; const a = contactPos.clone().lerp(ctrl, e), b = ctrl.clone().lerp(face, e); return a.lerp(b, e); };
+    const release = contactPos.clone().addScaledVector(bowlDir, 16).add(V(0, 1.7, 0));
+    const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.4).setY(.036);
+    leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
+    leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
+    launch = bowlDir.clone().multiplyScalar(17).add(V(0, 16, 1.5)); // lofted straight back past the bowler
     setTime(0);
     renderer.render(scene, camera);
     host.classList.add('ready');
@@ -260,21 +273,14 @@ if (host && renderer) {
     ready.then(() => {
       if (reduce) { stillFrame(); buildPath(); placeJ(table[0].x, table[0].y, 0, ballR); jBall.setAttribute('opacity', '1'); $('landingPip').style.visibility = 'hidden'; document.querySelectorAll('.eyebrow').forEach((n) => n.classList.add('reached')); return; }
       if (scrollY > 120) { skipToJourney(); return; }
-      setTimeout(play, 500);
+      setTimeout(play, 600);
     });
   }, undefined, (e) => { console.error('hero model failed', e); host.classList.add('no-3d'); });
 
-  addEventListener('scroll', () => { if (running && !handedOff && scrollY > 80) skipToJourney(); }, { passive: true });
-  host.addEventListener('click', () => {
-    if (running || !mixer || scrollY > 40) return;
-    cancelAnimationFrame(jRaf); journeyOn = false;
-    trailRect.setAttribute('height', 0); jBall.setAttribute('opacity', '0');
-    $('landingPip').style.visibility = ''; $('heroEyebrow').classList.remove('reached');
-    play();
-  });
+  addEventListener('scroll', () => { if (running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
   const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
   addEventListener('resize', rebuild);
   if ('ResizeObserver' in window) new ResizeObserver(rebuild).observe(document.getElementById('main'));
-  window.__cmHero = { seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); const bp = ballAt(t); ball.visible = !!bp && t < TC + AT_FACE; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
+  window.__cmHero = { seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
 }
