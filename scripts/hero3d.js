@@ -24,7 +24,7 @@ if (host && renderer) {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.prepend(renderer.domElement);
@@ -34,12 +34,14 @@ if (host && renderer) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9cfb8, .55));
   const key = new THREE.DirectionalLight(0xfff2dc, 2.2);
-  key.position.set(-4, 7, 6); key.castShadow = true;
+  key.position.set(-3.2, 9, 1.8); key.castShadow = true;   // front-side key, from the camera's side
   key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2, near: .5, far: 25 });
   key.shadow.bias = -.0005; key.shadow.normalBias = .02;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xdfe9ff, .9); rim.position.set(5, 4, -6); scene.add(rim);
+  // Strong cool rim from behind the batter: outlines the silhouette against the page
+  const rim = new THREE.DirectionalLight(0xe4eeff, 2.6); rim.position.set(6, 5, -3.5); scene.add(rim);
+  const kick = new THREE.DirectionalLight(0xffe6c4, .9); kick.position.set(1.5, 2, 6); scene.add(kick);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const spotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -266,7 +268,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-b0b6d5e7.glb', (gltf) => {
+  loader.load('/assets/3d/batter-3cee8ccc.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {

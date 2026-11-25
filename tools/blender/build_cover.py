@@ -21,7 +21,7 @@ scene.render.fps = FPS
 
 # ---------------------------------------------------------------- body
 macro = T.get_default_macro_info_dict()
-macro.update(gender=1.0, age=0.5, muscle=0.7, weight=0.55, height=0.5, proportions=0.6)
+macro.update(gender=1.0, age=0.45, muscle=0.62, weight=0.42, height=0.58, proportions=0.75)
 macro["race"] = {"african": 0.75, "asian": 0.1, "caucasian": 0.15}
 human = H.create_human(macro_detail_dict=macro)
 try:
@@ -52,7 +52,7 @@ def mat(name, color, rough=0.6, metal=0.0):
 M_PAD = mat("pad", (0.93, 0.92, 0.88), 0.55)
 M_STRAP = mat("strap", (0.01, 0.03, 0.12), 0.6)
 M_HELMET = mat("helmet", (0.008, 0.018, 0.07), 0.22, 0.1)
-M_GRILLE = mat("grille", (0.62, 0.65, 0.7), 0.3, 0.9)
+M_GRILLE = mat("grille", (0.07, 0.08, 0.1), 0.35, 0.7)
 M_GLOVE = mat("glove", (0.94, 0.93, 0.9), 0.6)
 M_GLOVE2 = mat("glove_trim", (0.01, 0.03, 0.12), 0.6)
 M_WILLOW = mat("willow", (0.86, 0.72, 0.48), 0.5)
@@ -211,10 +211,79 @@ for o in bpy.data.objects:
     if "casualsuit" in o.name.lower():
         colour_kit(o); SUIT = o
 
+# ---------------------------------------------------------------- jersey design painted into the shirt's UV texture
+# Every texel is coloured from where it sits on the rest-pose body, so the graphics follow the garment.
+ROYAL, DEEP, NAVY, SAFFRON, WHITE = np.array((.07, .27, .78)), np.array((.03, .13, .45)), np.array((.02, .05, .18)), np.array((1.0, .5, .06)), np.array((.95, .95, .95))
+
+def jersey_colour(P):
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    ax = np.abs(x)
+    t = np.clip((SH_Z - z) / max(SH_Z - HIP_Z, .1), 0, 1)
+    col = ROYAL[None] * (1 - t[:, None] * .55) + DEEP[None] * (t[:, None] * .55)
+    sleeve = ax > 0.2
+    torso = ~sleeve
+    # navy side panels with saffron piping (they face the camera in the side-on view)
+    side = torso & (ax > 0.125)
+    col[side] = NAVY * .9 + DEEP * .1
+    pip = torso & (ax > 0.118) & (ax <= 0.125)
+    col[pip] = SAFFRON
+    # diagonal saffron sash across the chest, edged in white
+    d = z - SH_Z + 0.42 * x
+    sash = torso & ~side & (d > -.19) & (d < -.145)
+    edge = torso & ~side & (((d > -.2) & (d <= -.19)) | ((d >= -.145) & (d < -.135)))
+    col[edge] = WHITE
+    col[sash] = SAFFRON
+    # sleeves: two saffron stripes on the upper arm, navy cuff with a saffron line
+    u = ax - 0.2
+    col[sleeve & (((u > .05) & (u < .072)) | ((u > .086) & (u < .097)))] = SAFFRON
+    cuff = sleeve & (ax > WRIST_X - 0.075)
+    col[cuff] = NAVY
+    col[sleeve & (ax > WRIST_X - 0.085) & (ax <= WRIST_X - 0.075)] = SAFFRON
+    # navy collar with a saffron edge
+    col[torso & (z > NECK_Z0 - 0.055)] = NAVY
+    col[torso & (z > NECK_Z0 - 0.068) & (z <= NECK_Z0 - 0.055)] = SAFFRON
+    return col
+
+def paint_jersey(obj, size=1024):
+    me = obj.data
+    uv = me.uv_layers.active.data
+    img = np.zeros((size, size, 3), np.float32); img[:] = ROYAL
+    co = np.array([v.co[:] for v in me.vertices])
+    for poly in me.polygons:
+        li = list(poly.loop_indices)
+        for k in range(1, len(li) - 1):
+            tri = (li[0], li[k], li[k + 1])
+            uvs = np.array([uv[l].uv[:] for l in tri]) * (size - 1)
+            pos = co[[me.loops[l].vertex_index for l in tri]]
+            x0, y0 = np.floor(uvs.min(0)).astype(int); x1, y1 = np.ceil(uvs.max(0)).astype(int)
+            x0, y0 = max(x0 - 1, 0), max(y0 - 1, 0); x1, y1 = min(x1 + 1, size - 1), min(y1 + 1, size - 1)
+            gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+            px = np.stack([gx.ravel() + .5, gy.ravel() + .5], 1)
+            a, b, c = uvs
+            m = np.array([[b[0] - a[0], c[0] - a[0]], [b[1] - a[1], c[1] - a[1]]])
+            if abs(np.linalg.det(m)) < 1e-9: continue
+            l12 = np.linalg.solve(m, (px - a).T).T
+            w = np.column_stack([1 - l12.sum(1), l12])
+            ins = (w >= -.08).all(1)          # small dilation to avoid seams
+            if not ins.any(): continue
+            P = w[ins] @ pos
+            img[gy.ravel()[ins], gx.ravel()[ins]] = jersey_colour(P)
+    rgba = np.concatenate([img, np.ones((size, size, 1), np.float32)], 2)
+    im = bpy.data.images.new("kit_jersey_design", size, size)
+    im.pixels = rgba.ravel().tolist(); im.file_format = "PNG"
+    im.filepath_raw = os.path.join(OUT, "kit_jersey_design.png"); im.save()
+    m = bpy.data.materials["kit_jersey"]
+    t = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.startswith("kit_jersey"))
+    t.image = im
+    bs = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); bs.inputs["Roughness"].default_value = .55
+
+paint_jersey(SUIT)
+print("JERSEY_PAINTED")
+
 # Paint the body under the shirt so no skin shows through the neckline when he bends; red collar band
 NECK_Z = B["neck_01"].head_local.z
 body = bpy.data.objects["Human"]
-mj, ma = bpy.data.materials["kit_jersey"], bpy.data.materials["kit_accent"]
+mj, ma = mat("kit_under", (0.02, 0.05, 0.18), .7), bpy.data.materials["kit_accent"]
 body.data.materials.append(mj); body.data.materials.append(ma)
 ij, ia = len(body.data.materials) - 2, len(body.data.materials) - 1
 for p in body.data.polygons:
@@ -391,10 +460,10 @@ key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CO
 # After contact: bat goes through toward cover, then is checked high (Kohli's finish)
 FRONT_TOE = nz(BW * .7 + FW * .55)
 def kohli(hip_h, back_lift, grip_up, look_dn):
-    return auth_P(S * .64, hip_h, .32, UPV + S * .5, .3, UPV * .9 + S * .32, FA + S * 1.0 + FW * 1.4 + UPV * (look_dn - AH),
+    return auth_P(S * .64, hip_h, .38, UPV + S * .42, .46, UPV * .9 + S * .3, FA + S * 1.0 + FW * 1.4 + UPV * (look_dn - AH),
                   FA, ra0 + S * .12 + UPV * back_lift, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .35,
                   lambda shm, hip: shm + UPV * grip_up + S * .44 + FW * .16, -UPV * .8 + S * .52 + FW * .14,
-                  S * .9 + UPV * .5 - FW * .25, -UPV * .7 + FW * .6 + S * .3)
+                  S * .75 + UPV * .75 - FW * .2, -UPV * .6 + FW * .7 + S * .25)
 key(0.54, auth_P(S * .62, .76, .32, UPV + S * .85, .32, UPV * .6 + S * .75, CONTACT_PT + C * 2,
                  FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
                  lambda shm, hip: shm + UPV * .05 + S * .45 + FW * .3, S * .8 - UPV * .25 + FW * .2,
@@ -435,8 +504,15 @@ def apply_P(P):
     for i, n in enumerate(("spine_01", "spine_02", "spine_03")):
         k = (i + 1) / 3
         set_bone(n, sh_mid - pb["spine_01"].head, (f_hip * (1 - k) + f_sh * k).normalized())
-    set_bone("neck_01", P["head"] - pb["neck_01"].head, f_sh)
     face = P["look"] - P["head"]
+    fh = Vector((f_sh.x, f_sh.y, 0)).normalized()
+    for _ in range(12):                      # a human neck turns ~75 degrees, not more
+        flat = Vector((face.x, face.y, 0))
+        if flat.length < 1e-6 or flat.normalized().dot(fh) >= math.cos(math.radians(75)): break
+        face = face.lerp(fh * face.length, .15)
+    # the neck takes half the turn, the head the rest (no twisting of the face)
+    fflat = Vector((face.x, face.y, 0)).normalized() if Vector((face.x, face.y, 0)).length > 1e-6 else fh
+    set_bone("neck_01", P["head"] - pb["neck_01"].head, (fh + fflat).normalized() if (fh + fflat).length > 1e-3 else fh)
     set_bone("head", (P["head"] - sh_mid).normalized() * .45 + UPV * .55, face)
     bd = P["bd"]
     face_n = bd.cross(f_sh).normalized()
@@ -484,13 +560,49 @@ def key_all(fr):
         pb[n].keyframe_insert("rotation_quaternion", frame=fr)
     pb["pelvis"].keyframe_insert("location", frame=fr)
     bat.keyframe_insert("location", frame=fr); bat.keyframe_insert("rotation_quaternion", frame=fr)
+TC = n_cap / FPS_OUT + TCA
+def ball_watch(tt):
+    """Where his eyes are: on the ball as it comes down the pitch, onto the bat, then away to cover."""
+    if tt <= TC:
+        d = min(18.0, (TC - tt) * 22.0)
+        return CONTACT_PT + BW * d + UPV * min(1.6, d * .09)
+    k = min(6.0, (tt - TC) * 9.0)
+    return CONTACT_PT + C * k + UPV * .05
 for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
     for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
     upd()
     P = mocap_P(F_START + fr) if fr < n_cap else auth_at((fr - n_cap) / FPS_OUT)
+    P["look"] = ball_watch(fr / FPS_OUT)
     apply_P(P); key_all(fr)
-TC = n_cap / FPS_OUT + TCA
+
+# Temporal smoothing: no joint snaps, especially across the capture-to-keyed seam
+def smooth_curves(owner, paths, sigma, keep_frames=()):
+    ad = owner.animation_data
+    if not ad or not ad.action: return
+    from bpy_extras import anim_utils
+    cb = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot)
+    fcs = [fc for fc in cb.fcurves if any(fc.data_path == p for p in paths)]
+    groups = {}
+    for fc in fcs: groups.setdefault(fc.data_path, {})[fc.array_index] = fc
+    r = int(math.ceil(sigma * 3)); ker = np.exp(-.5 * (np.arange(-r, r + 1) / sigma) ** 2); ker /= ker.sum()
+    for path, chans in groups.items():
+        idx = sorted(chans)
+        vals = np.array([[kp.co[1] for kp in chans[i].keyframe_points] for i in idx]).T
+        if "rotation_quaternion" in path:
+            for i in range(1, len(vals)):
+                if np.dot(vals[i], vals[i - 1]) < 0: vals[i] = -vals[i]
+        pad = np.concatenate([np.repeat(vals[:1], r, 0), vals, np.repeat(vals[-1:], r, 0)])
+        sm = sum(w * pad[i:i + len(vals)] for i, w in enumerate(ker))
+        for f in keep_frames:
+            if 0 <= f < len(vals): sm[f] = vals[f]
+        if "rotation_quaternion" in path: sm /= np.linalg.norm(sm, axis=1, keepdims=True)
+        for j, i in enumerate(idx):
+            for k, kp in enumerate(chans[i].keyframe_points):
+                kp.co[1] = sm[k, j]; kp.handle_left[1] = sm[k, j]; kp.handle_right[1] = sm[k, j]
+smooth_curves(rig, [f'pose.bones["{n}"].rotation_quaternion' for n in KEYED] + ['pose.bones["pelvis"].location'], 1.3)
+fc_contact = round(TC * FPS_OUT)
+smooth_curves(bat, ["location", "rotation_quaternion"], 1.0, keep_frames=(fc_contact,))
 FPS_SRC = FPS_OUT
 print("ANIM_DONE", n_cap + n_auth + 1, "TC", round(TC, 4))
 CAM_TGT = O + S * .45 + UPV * .95
