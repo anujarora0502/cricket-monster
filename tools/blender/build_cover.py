@@ -406,7 +406,8 @@ C = nz(BW * .55 + FW * .83)                  # cover
 hip0 = (P0["lh"] + P0["rh"]) / 2
 O = Vector((hip0.x, hip0.y, 0))
 print("FRAME_AXES bowler", tuple(round(v, 3) for v in BW), "facing", tuple(round(v, 3) for v in FW), "O", tuple(round(v, 3) for v in O))
-la0, ra0 = P0["la"].copy(), P0["ra"].copy()
+# Classic side-on stance: feet either side of the hips, parallel to the crease
+la0 = O + BW * .24; ra0 = O - BW * .27
 la0.z = ra0.z = AH
 FA = la0 + S * .8; FA.z = AH                # where the front foot lands
 CONTACT_PT = FA + FW * .26 + BW * .12 + UPV * (0.2 - AH)
@@ -439,11 +440,35 @@ def auth_P(hip_off, hip_h, hip_face, lean, sh_face, head_lean, look, la, ra, lto
 
 ball_far = CONTACT_PT + BW * 3.0 + UPV * 0.1
 KEYS = []
-def key(t, P, ease="io"): KEYS.append((t, P, ease))
-key(0.0, P0)
-key(0.14, auth_P((hip0 - O) + S * .14, .95, .1, UPV + S * .12, .05, UPV + S * .3, ball_far,
+OFF = 0.0
+def key(t, P, ease="io"): KEYS.append((t + OFF, P, ease))
+BOWLER_EYE = CONTACT_PT + BW * 18 + UPV * 1.5
+Z3 = Vector((0, 0, 0))
+def stance(ra, la, grip_dz, bd, hip_h=.87, back_lift=False):
+    if back_lift:
+        g = lambda shm, hip: shm - BW * .13 + FW * .15 + UPV * .1
+        pl, pr = -UPV * .5 + BW * .4 + FW * .4, -UPV * .7 - BW * .4 + FW * .2
+    else:
+        g = lambda shm, hip: hip + FW * .25 + BW * .03 + UPV * grip_dz
+        pl, pr = BW * .5 - UPV * .5 + FW * .25, -UPV + FW * .35
+    return auth_P(Z3 - FW * .04, hip_h, 0.0, UPV + FW * .24, .07, UPV + FW * .1, BOWLER_EYE,
+                  la, ra, FW + BW * .05, FW - BW * .1, FW + UPV * .25, FW + UPV * .25, g, bd, pl, pr)
+BAT_DOWN = -UPV * .92 - BW * .34 + FW * .06
+BAT_TAP = -UPV * .8 - BW * .55 + FW * .06
+BAT_UP = UPV * .55 - BW * .75 + FW * .18
+RA_T = ra0 - BW * .05 + FW * .06            # trigger: back foot back and across
+key(0.0, stance(ra0, la0, -.12, BAT_DOWN))
+key(0.32, stance(ra0, la0, -.1, BAT_TAP))
+key(0.48, stance(ra0, la0, -.12, BAT_DOWN))
+key(0.66, stance(ra0, la0, -.1, BAT_TAP))
+key(0.82, stance(ra0, la0, -.12, BAT_DOWN))
+key(1.02, stance(RA_T, la0 + FW * .03, -.08, BAT_TAP, .86))
+key(1.3, stance(RA_T, la0 + FW * .03, 0, BAT_UP, .86, back_lift=True))
+ra0 = RA_T
+OFF = 1.3
+key(0.14, auth_P(S * .14, .92, .1, UPV + S * .12, .05, UPV + S * .3, ball_far,
                  la0 + S * .3 + UPV * .1, ra0, nz(S * .8 + FW * .4), FW * .7 + BW * .3, S + UPV * .2, FW - UPV * .2,
-                 P0["grip"] + UPV * .04 + S * .1, P0["bd"], P0["le"] - P0["ls"], P0["re"] - P0["rs"]))
+                 lambda shm, hip: shm - BW * .1 + FW * .15 + UPV * .12 + S * .05, BAT_UP, -UPV * .5 + BW * .4 + FW * .4, -UPV * .7 - BW * .4 + FW * .2))
 key(0.27, auth_P(S * .42, .9, .15, UPV + S * .4, .08, UPV + S * .45, ball_far,
                  FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
                  lambda shm, hip: shm - BW * .1 + FW * .1 + UPV * .02, UPV * .55 - BW * .8 + FW * .1,
@@ -493,6 +518,7 @@ def auth_at(tau):
         P[f"{s}k"] = ik_knee(hp, ank, kn - (hp + ank) / 2)
     return P
 
+PREV_FACE = None
 def apply_P(P):
     lh, rh, ls, rs = P["lh"], P["rh"], P["ls"], P["rs"]
     up = ((ls + rs) / 2 - (lh + rh) / 2).normalized()
@@ -537,8 +563,11 @@ def apply_P(P):
         set_bone(f"foot_{s}", P[f"{s}t"] - P[f"{s}a"], -UPV)
     wl, wr_ = pb["hand_l"].head.copy(), pb["hand_r"].head.copy()
     hd = wr_ - wl
-    if hd.length > .04 and hd.normalized().dot(bd) > .3: bd = (bd * .75 + hd.normalized() * .25).normalized()
+    if hd.length > .04: bd = (bd + hd.normalized() * .33 * max(0.0, hd.normalized().dot(bd))).normalized()
     face_n = bd.cross(f_sh).normalized() if bd.cross(f_sh).length > 1e-3 else face_n
+    global PREV_FACE
+    if PREV_FACE is not None and face_n.dot(PREV_FACE) < 0: face_n = -face_n   # never flip the bat face between frames
+    PREV_FACE = face_n.copy()
     zb = -bd; yb = -face_n; xb = yb.cross(zb)
     m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = (wl + wr_) / 2 - bd * .08
     bat.matrix_world = m
@@ -551,8 +580,8 @@ def apply_P(P):
 KEYED = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
 FPS_OUT = 30
 scene.render.fps, scene.render.fps_base = FPS_OUT, 1
-n_cap = K0 - F_START                         # captured frames before the authored part
-n_auth = int(round(2.6 * FPS_OUT))
+n_cap = 0                                    # every frame is keyed now (stance included)
+n_auth = int(round(KEYS[-1][0] * FPS_OUT))
 scene.frame_start, scene.frame_end = 0, n_cap + n_auth
 bat.rotation_mode = "QUATERNION"
 def key_all(fr):
@@ -560,14 +589,14 @@ def key_all(fr):
         pb[n].keyframe_insert("rotation_quaternion", frame=fr)
     pb["pelvis"].keyframe_insert("location", frame=fr)
     bat.keyframe_insert("location", frame=fr); bat.keyframe_insert("rotation_quaternion", frame=fr)
-TC = n_cap / FPS_OUT + TCA
+TC = TCA + 1.3
 def ball_watch(tt):
     """Where his eyes are: on the ball as it comes down the pitch, onto the bat, then away to cover."""
     if tt <= TC:
         d = min(18.0, (TC - tt) * 22.0)
         return CONTACT_PT + BW * d + UPV * min(1.6, d * .09)
-    k = min(6.0, (tt - TC) * 9.0)
-    return CONTACT_PT + C * k + UPV * .05
+    k = min(1.6, (tt - TC) * 6.0)
+    return CONTACT_PT + C * k - UPV * .2
 for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
     for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
@@ -630,7 +659,7 @@ if "--previews" in ARGS:
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = 560, 700
     k0t = n_cap / FPS_OUT
-    times = [0.2, k0t, k0t + .14, k0t + .27, k0t + .36, TC - .033, TC, TC + .1, TC + .38, TC + 1.2]
+    times = [0.1, .32, 1.02, 1.3, 1.44, 1.57, TC, TC + .1, TC + .38, TC + 1.2]
     for i, t in enumerate(times):
         scene.frame_set(round(t * FPS_OUT))
         scene.render.filepath = os.path.join(OUT, f"cv_{i:02d}.png")

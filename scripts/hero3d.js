@@ -59,7 +59,7 @@ if (host && renderer) {
   // Side-on, square of the wicket on the off side (the classic cover-drive photo angle)
   const CAM_LOOK = V(.012, .95, .44), CAM_POS = CAM_LOOK.clone().add(V(-.87 * 6.6, .25, .493 * 6.6));
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
-  let CAM_LOOK_END = CAM_LOOK.clone(), CAM_POS_END = CAM_POS.clone();
+  let CAM_LOOK_END = CAM_LOOK.clone(), CAM_POS_END = CAM_POS.clone(), FIT = null;
   const camLook = CAM_LOOK.clone();
   // After the shot the camera eases in on the held finish
   function setCam(k) { const e = k * k * (3 - 2 * k); camLook.lerpVectors(CAM_LOOK, CAM_LOOK_END, e); camera.position.lerpVectors(CAM_POS, CAM_POS_END, e); camera.lookAt(camLook); spot.material.opacity = (spot.userData.max || .13) * e; }
@@ -268,7 +268,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-3cee8ccc.glb', (gltf) => {
+  loader.load('/assets/3d/batter-cfed9a8e.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -297,14 +297,44 @@ if (host && renderer) {
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
     launch = COVER.clone().multiplyScalar(26).add(V(0, 1.6, 0)); // driven along the ground through cover
+    // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
+    const blade = root.getObjectByName('bat_blade');
+    const camDir = CAM_POS.clone().sub(CAM_LOOK).normalize();
+    const sample = (t0, t1) => {
+      const pts = [];
+      for (let t = t0; t <= t1 + 1e-6; t += .05) {
+        setTime(t);
+        root.traverse((o) => { if (o.isBone) pts.push(o.getWorldPosition(V())); });
+        const bb = new THREE.Box3().setFromObject(blade);
+        pts.push(bb.min.clone(), bb.max.clone());
+      }
+      return pts;
+    };
+    const fitFor = (pts, margin) => {
+      // Exact fit: project every sampled point into the camera's view and find the closest distance that keeps all of them in frame
+      const fwd = camDir.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
+      const vf = camera.fov * Math.PI / 180, tv = Math.tan(vf / 2) / margin, th = Math.tan(vf / 2) * camera.aspect / margin;
+      const c = new THREE.Box3().setFromPoints(pts).getCenter(V());
+      for (let it = 0; it < 2; it++) {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const q of pts) { const r = q.clone().sub(c); const x = r.dot(right), y = r.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        c.addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
+      }
+      let d = 0;
+      for (const q of pts) { const r = q.clone().sub(c); const z = r.dot(fwd); d = Math.max(d, Math.abs(r.dot(right)) / th - z, Math.abs(r.dot(up)) / tv - z); }
+      return { look: c, pos: c.clone().addScaledVector(camDir, d) };
+    };
+    FIT = () => {
+      const all = fitFor(sample(0, duration - .01), 1.06), fin = fitFor(sample(duration - .4, duration - .01), 1.14);
+      CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
+    };
+    FIT();
     // Final framing: centred on the finish pose, closer in
     setTime(duration - .01);
     const box = new THREE.Box3();
     root.traverse((o) => { if (o.isSkinnedMesh || (o.isMesh && /pad|helmet|bat_blade/.test(o.name))) box.expandByObject(o); });
     const ctr = box.getCenter(V());
     const pelvis = root.getObjectByName('pelvis').getWorldPosition(V());
-    CAM_LOOK_END = V(pelvis.x, .82, pelvis.z);
-    CAM_POS_END = CAM_LOOK_END.clone().add(CAM_POS.clone().sub(CAM_LOOK).multiplyScalar(.8));
     spot.position.x = pelvis.x; spot.position.z = pelvis.z;
     void ctr;
     setTime(0);
@@ -320,8 +350,8 @@ if (host && renderer) {
 
   addEventListener('scroll', () => { if (running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
-  const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
+  const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (FIT && mixer) { const keep = animT; FIT(); setTime(keep); } if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
   addEventListener('resize', rebuild);
   if ('ResizeObserver' in window) new ResizeObserver(rebuild).observe(document.getElementById('main'));
-  window.__cmHero = { seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
+  window.__cmHero = { seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); setCam(clamp((t - (TC + .2)) / 1.4, 0, 1)); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
 }
