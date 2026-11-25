@@ -205,7 +205,6 @@ def colour_kit(obj):
     for p in obj.data.polygons:
         c = p.center
         if c.z < HIP_Z + 0.07: p.material_index = 2
-        elif c.z > NECK_Z0 - 0.05 and abs(c.x) < 0.1: p.material_index = 1
         else: p.material_index = 0
 
 for o in bpy.data.objects:
@@ -221,8 +220,7 @@ ij, ia = len(body.data.materials) - 2, len(body.data.materials) - 1
 for p in body.data.polygons:
     c = p.center
     if abs(c.x) > WRIST_X - 0.04 or c.z < HIP_Z - 0.06: continue
-    if NECK_Z - 0.04 < c.z < NECK_Z + 0.012 and abs(c.x) < 0.085: p.material_index = ia
-    elif c.z <= NECK_Z - 0.04: p.material_index = ij
+    if c.z <= NECK_Z + 0.03: p.material_index = ij
 # Chest crest: the red ball
 sv = np.array([list(v.co) for v in SUIT.data.vertices])
 cx, cz = 0.085, SH_Z - 0.13
@@ -342,7 +340,7 @@ print("FRAME_AXES bowler", tuple(round(v, 3) for v in BW), "facing", tuple(round
 la0, ra0 = P0["la"].copy(), P0["ra"].copy()
 la0.z = ra0.z = AH
 FA = la0 + S * .8; FA.z = AH                # where the front foot lands
-CONTACT_PT = FA + FW * .33 + BW * .03 + UPV * (0.19 - AH)
+CONTACT_PT = FA + FW * .26 + BW * .12 + UPV * (0.2 - AH)
 
 def facing(w):                               # 0 = side-on (chest to off side), 1 = chest to the bowler
     return nz(FW * math.cos(w * math.pi / 2) + BW * math.sin(w * math.pi / 2))
@@ -388,22 +386,22 @@ key(0.36, auth_P(S * .5, .875, .22, UPV + S * .5, .14, UPV + S * .5, CONTACT_PT 
 TCA = 0.42
 key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CONTACT_PT,
                 FA, ra0 + UPV * .03, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
-                FA + BW * .1 + FW * .3 + UPV * (.72 - AH), -BW * .15 + FW * .03 - UPV,
+                FA + BW * .1 + FW * .24 + UPV * (.74 - AH), -BW * .1 + FW * .02 - UPV,
                 BW * .4 + FW * .5 + UPV * .5, -UPV * .9 + FW * .3), "lin")
 # After contact: bat goes through toward cover, then is checked high (Kohli's finish)
 FRONT_TOE = nz(BW * .7 + FW * .55)
 def kohli(hip_h, back_lift, grip_up, look_dn):
-    return auth_P(S * .64, hip_h, .32, UPV + S * .5, .3, UPV * .8 + S * .5, FA + S * 1.3 + UPV * (look_dn - AH),
+    return auth_P(S * .64, hip_h, .32, UPV + S * .5, .3, UPV * .9 + S * .32, FA + S * 1.0 + FW * 1.4 + UPV * (look_dn - AH),
                   FA, ra0 + S * .12 + UPV * back_lift, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .35,
-                  lambda shm, hip: shm + UPV * grip_up + S * .26 + FW * .32, -UPV * .85 + S * .45 + FW * .2,
-                  S * .7 + UPV * .6 - FW * .1, -UPV * .5 + FW * .7 + S * .2)
+                  lambda shm, hip: shm + UPV * grip_up + S * .44 + FW * .16, -UPV * .8 + S * .52 + FW * .14,
+                  S * .9 + UPV * .5 - FW * .25, -UPV * .7 + FW * .6 + S * .3)
 key(0.54, auth_P(S * .62, .76, .32, UPV + S * .85, .32, UPV * .6 + S * .75, CONTACT_PT + C * 2,
                  FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
                  lambda shm, hip: shm + UPV * .05 + S * .45 + FW * .3, S * .8 - UPV * .25 + FW * .2,
                  S * .7 + UPV * .3, -UPV * .5 + FW * .5), "out")
-key(0.82, kohli(.69, .09, .36, .05), "out")
-key(1.2, kohli(.675, .1, .38, .02))
-key(2.6, kohli(.68, .1, .39, .02))
+key(0.82, kohli(.69, .09, .4, .4), "out")
+key(1.2, kohli(.675, .1, .42, .36))
+key(2.6, kohli(.68, .1, .43, .36))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -461,8 +459,12 @@ def apply_P(P):
         set_bone(f"thigh_{s}", P[f"{s}k"] - P[f"{s}h"], -f_hip)
         set_bone(f"calf_{s}", P[f"{s}a"] - P[f"{s}k"], -f_hip)
         set_bone(f"foot_{s}", P[f"{s}t"] - P[f"{s}a"], -UPV)
+    wl, wr_ = pb["hand_l"].head.copy(), pb["hand_r"].head.copy()
+    hd = wr_ - wl
+    if hd.length > .04 and hd.normalized().dot(bd) > .3: bd = (bd * .75 + hd.normalized() * .25).normalized()
+    face_n = bd.cross(f_sh).normalized() if bd.cross(f_sh).length > 1e-3 else face_n
     zb = -bd; yb = -face_n; xb = yb.cross(zb)
-    m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = pb["hand_l"].head - bd * .02
+    m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = (wl + wr_) / 2 - bd * .08
     bat.matrix_world = m
     for n in FINGERS:
         if n in pb: pb[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(75))
@@ -524,5 +526,7 @@ if "--previews" in ARGS:
     # Close-up of the held finish
     cam.data.lens = 80; scene.render.resolution_x, scene.render.resolution_y = 800, 1000
     scene.frame_set(round((TC + 1.2) * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_finish.png")
+    bpy.ops.render.render(write_still=True)
+    scene.frame_set(round(TC * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_contact.png")
     bpy.ops.render.render(write_still=True)
     print("PREVIEWS_DONE")

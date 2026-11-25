@@ -73,6 +73,10 @@ if (host && renderer) {
   })();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(.036, 32, 20), new THREE.MeshStandardMaterial({ map: ballTex, roughness: .32, metalness: 0 }));
   ball.castShadow = true; ball.visible = false; scene.add(ball);
+  ball.scale.setScalar(1.6);
+  let flashed = false;
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(.35, 'rgba(255,230,160,.6)'); gr.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, opacity: 0 }));
+  scene.add(flash);
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -193,7 +197,9 @@ if (host && renderer) {
   const G = 9.81;
   const arc = (a, b, dur) => { const vy = (b.y - a.y + .5 * G * dur * dur) / dur; return (tt) => V(lerp(a.x, b.x, tt / dur), a.y + vy * tt - .5 * G * tt * tt, lerp(a.z, b.z, tt / dur)); };
   let leg1, leg2, launch;
-  const T_REL = TC - .6, T_BOUNCE = TC - .16;
+  const T_REL = TC - .78, T_BOUNCE = TC - .24;
+  // Slow motion through the last moments of the delivery and the contact
+  const timeScale = (t) => 1 - .68 * smooth(clamp((t - (TC - .42)) / .12, 0, 1)) * (1 - smooth(clamp((t - (TC + .1)) / .14, 0, 1)));
   function setTime(t) { mixer.setTime(Math.min(t, duration - .001)); scene.updateMatrixWorld(true); }
   function ballAt(t) {
     if (t < T_REL) return null;
@@ -229,8 +235,10 @@ if (host && renderer) {
 
   function frame(now) {
     const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
-    animT += dt;
+    animT += dt * timeScale(animT);
     setTime(animT);
+    if (animT >= TC && !flashed) { flashed = true; flash.position.copy(contactPos); flash.userData.t = 0; }
+    if (flash.userData.t !== undefined && flash.userData.t < .25) { flash.userData.t += dt; const k = flash.userData.t / .25; flash.material.opacity = .9 * (1 - k); flash.scale.setScalar(.12 + k * .35); }
     const bp = exited ? null : ballAt(animT);
     ball.visible = !!bp;
     if (bp) {
@@ -250,7 +258,7 @@ if (host && renderer) {
     else { running = false; host.classList.add('done'); }
   }
   function play() {
-    animT = 0; exited = false; running = true;
+    animT = 0; exited = false; running = true; flashed = false; flash.material.opacity = 0; flash.userData.t = undefined;
     host.classList.remove('six', 'done');
     lastNow = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -258,7 +266,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-8e98682b.glb', (gltf) => {
+  loader.load('/assets/3d/batter-b0b6d5e7.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -282,8 +290,8 @@ if (host && renderer) {
     setTime(TC);
     contactPos = sweet.getWorldPosition(V());
     // Along the pitch line: released 17 m away, pitched up 2.6 m short, rising onto the middle of the bat
-    const release = contactPos.clone().addScaledVector(bowlDir, 17).setY(2.0);
-    const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.6).setY(.036);
+    const release = contactPos.clone().addScaledVector(bowlDir, 7.5).setY(1.5);
+    const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.1).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
     launch = COVER.clone().multiplyScalar(26).add(V(0, 1.6, 0)); // driven along the ground through cover
