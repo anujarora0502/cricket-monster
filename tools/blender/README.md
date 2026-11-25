@@ -21,3 +21,5 @@ npx @gltf-transform/cli optimize out/batter_raw.glb assets/3d/batter.glb \
 ```
 
 Keep `--prune false`: the web scene reads the `SweetSpot` node to land the ball on the bat at contact (`TC = 1.72` s in `scripts/hero3d.js`).
+
+Assets are cached for 24 h, so after rebuilding rename the model to `batter-<first 8 chars of its sha1>.glb` and update `scripts/hero3d.js` and `index.html`.
