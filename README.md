@@ -39,7 +39,7 @@ Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom
 
 - **Brand (from the Cricket Monster docs):** the red ball mark (`assets/ball-mark.svg`), **Inter** for text and **JetBrains Mono** for numbers, scores, timers and labels.
 - **Colours:** warm ivory "whites" with deep pitch-green ink in light mode; "floodlights" in dark mode. Pitch green is the accent. Ball red is reserved for the ball, live labels and a low clock. Tokens are at the top of `styles/app.css`.
-- **Hero:** a pitch drawn on the page. The batter waits in his stance (bat tapping), steps down the track and lofts the ball straight back over your head for six. The ball drops onto the page and travels down every section as you scroll (`scripts/hero.js`). Tap the pitch to bowl again. Reduced motion gets a still frame.
+- **Hero (3D, three.js):** a broadcast angle from behind the bowler, after a real straight-six clip. The bowler runs in past the umpire; the batter goes through stance, trigger, high backlift, front-foot stride, straight bat and high finish (slow motion around contact); the camera tilts up past the stand into the sky following the ball, which then drops onto the page and travels down every section (`scripts/hero3d.js`). Tap the scene to replay. Reduced motion gets a still frame.
 - **One ball everywhere:** `assets/ball.svg` is the logo, favicon, points chip and empty-state mark; the hero draws the same ball.
 - **Quiz UX:** immersive full-screen mode, 3-2-1 start, answers in the thumb zone, auto-advance with haptics, A–D keyboard shortcuts, review-and-submit step, shareable over (🟢🔴), podium leaderboards with your real rank.
 - **Match picks:** one question per screen, team-coloured choices, auto-advance to the next unpicked question, team-sheet summary.
@@ -48,7 +48,7 @@ Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom
 |---|---|
 | `styles/app.css` | Design tokens and every component |
 | `scripts/app.js` | Theme, sheets, feed, Daily Monster, Match Monster, auth, profile, admin |
-| `scripts/hero.js` | Home hero animation and the scroll-linked ball journey |
+| `scripts/hero3d.js` | Home hero animation and the scroll-linked ball journey |
 
 ## Deploy
 
