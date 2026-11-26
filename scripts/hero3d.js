@@ -264,7 +264,7 @@ if (host && renderer) {
         if (s.x < m || s.x > vw - m || s.y < m || s.y > vh - m || r > 26 || bp.distanceTo(camera.position) < 2.2) {
           exited = true; ball.visible = false;
           host.classList.add('six');
-          returnToPage({ x: s.x, y: s.y, r: Math.max(r, 4), vx: s.vx || -400, vy: s.vy || -200 });
+          returnToPage({ x: s.x, y: s.y, r: Math.max(r, 4), vx: s.vx || 400, vy: s.vy || -200 });
         }
         prevS = s;
       }
@@ -283,7 +283,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-bfe0290a.glb', (gltf) => {
+  loader.load('/assets/3d/batter-cba7b5a6.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -311,7 +311,7 @@ if (host && renderer) {
     const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.1).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
-    launch = V(.18, 0, .98).multiplyScalar(19).add(V(-8.5, 9.5, 0)); // lofted six over long-on: at the screen, then away to the left
+    launch = V(.86, 0, .5).multiplyScalar(19).add(V(0, 9.5, 0)); // leg-side six over mid-wicket: up at the screen, then away to the right
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
     const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];

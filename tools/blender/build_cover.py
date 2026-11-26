@@ -419,7 +419,7 @@ BW = side.normalized()                       # toward the bowler (his front side
 FW = BW.cross(UPV).normalized()              # the way his chest faces (off side, toward the camera)
 S = nz(BW * .92 + FW * .3)                   # stride: to the pitch of the ball, slightly across
 C = nz(BW * .55 + FW * .83)                  # cover
-LO = nz(BW * .75 + FW * .66)                 # the six: lofted over long-off
+LO = nz(BW * .62 - FW * .78)                 # the six: lofted over mid-wicket / long-on (leg side)
 hip0 = (P0["lh"] + P0["rh"]) / 2
 O = Vector((hip0.x, hip0.y, 0))
 print("FRAME_AXES bowler", tuple(round(v, 3) for v in BW), "facing", tuple(round(v, 3) for v in FW), "O", tuple(round(v, 3) for v in O))
