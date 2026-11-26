@@ -419,6 +419,7 @@ BW = side.normalized()                       # toward the bowler (his front side
 FW = BW.cross(UPV).normalized()              # the way his chest faces (off side, toward the camera)
 S = nz(BW * .92 + FW * .3)                   # stride: to the pitch of the ball, slightly across
 C = nz(BW * .55 + FW * .83)                  # cover
+LO = nz(BW * .75 + FW * .66)                 # the six: lofted over long-off
 hip0 = (P0["lh"] + P0["rh"]) / 2
 O = Vector((hip0.x, hip0.y, 0))
 print("FRAME_AXES bowler", tuple(round(v, 3) for v in BW), "facing", tuple(round(v, 3) for v in FW), "O", tuple(round(v, 3) for v in O))
@@ -498,26 +499,21 @@ key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CO
                 FA, ra0 + UPV * .03, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
                 FA + BW * .1 + FW * .24 + UPV * (.74 - AH), -BW * .1 + FW * .02 - UPV,
                 BW * .4 + FW * .5 + UPV * .5, -UPV * .9 + FW * .3), "lin")
-# After contact: bat goes through toward cover, then is checked high (Kohli's finish)
+# After contact: the bat goes through along the line of the loft, then a full, high follow-through
 FRONT_TOE = nz(BW * .7 + FW * .55)
-def kohli(hip_h, back_lift, grip_up, look_dn):
-    # From the reference photo: very low lunge, front thigh near level, front shin vertical, back knee a hand
-    # off the turf with the shin trailing; torso leaning over the front knee; head over the front knee;
-    # hands by the helmet toward the bowler, top elbow high, bottom elbow tucked; bat hanging toward the bowler.
-    hip_off = BW * .2 + S * .3
-    hip_w = O + hip_off; hip_w.z = 0
-    back_ank = hip_w - S * .78 + UPV * (back_lift + .1)
-    return auth_P(hip_off, hip_h, .3, UPV + S * .72, .3, UPV * .55 + S * .7, FA + S * .6 + FW * .25 + UPV * (look_dn - AH),
-                  FA, back_ank, FRONT_TOE, -S, FRONT_TOE + UPV * .1, -UPV - S * .2,
-                  lambda shm, hip: shm + UPV * grip_up + S * .42 + FW * .22, -UPV * .82 + S * .56 + FW * .05,
-                  UPV * .85 - S * .3 + FW * .1, -UPV * .8 + FW * .45 + S * .2)
-key(0.54, auth_P(S * .62, .76, .32, UPV + S * .85, .32, UPV * .6 + S * .75, CONTACT_PT + C * 2,
-                 FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
-                 lambda shm, hip: shm + UPV * .05 + S * .45 + FW * .3, S * .8 - UPV * .25 + FW * .2,
-                 S * .7 + UPV * .3, -UPV * .5 + FW * .5), "out")
-key(0.82, kohli(.56, .04, .2, .2), "out")
-key(1.2, kohli(.54, .04, .22, .15))
-key(2.6, kohli(.545, .04, .23, .15))
+SKY = CONTACT_PT + LO * 30 + UPV * 18
+key(0.5, auth_P(S * .6, .8, .38, UPV + S * .55, .4, UPV * .8 + S * .4, SKY,
+                FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
+                lambda shm, hip: shm + LO * .42 + UPV * .02, nz(LO * .85 + UPV * .5),
+                LO * .6 + UPV * .3, -UPV * .5 + FW * .5), "out")
+def six(hip_h, grip_up, back_up):
+    return auth_P(S * .64, hip_h, .62, UPV + S * .22, .82, UPV + S * .12, SKY,
+                  FA, ra0 + S * .22 + UPV * back_up, FRONT_TOE, nz(S * .6 + FW * .4), FRONT_TOE + UPV * .1, -UPV + LO * .5,
+                  lambda shm, hip: shm + UPV * grip_up + LO * .1 - BW * .04, nz(UPV * .3 - BW * .75 - FW * .35),
+                  UPV * .7 + LO * .5, -UPV * .2 + FW * .7 + LO * .3)
+key(0.78, six(.88, .42, .08), "out")
+key(1.15, six(.9, .46, .09))
+key(2.6, six(.9, .47, .09))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -564,7 +560,7 @@ def apply_P(P, _depth=0):
     set_bone("head", (P["head"] - sh_mid).normalized() * .45 + UPV * .55, face)
     bd = P["bd"]
     def bat_face(v):                           # the hitting face looks toward cover, where the ball is going
-        f = C - v * C.dot(v)
+        f = LO - v * LO.dot(v)
         return f.normalized() if f.length > 1e-3 else FW.copy()
     face_n = bat_face(bd)
     def seg_dist(p, a, b):
@@ -649,11 +645,8 @@ def ball_watch(tt):
     if tt <= TC:
         d = min(18.0, (TC - tt) * 22.0)
         return CONTACT_PT + BW * d + UPV * min(1.6, d * .09)
-    k = min(1.6, (tt - TC) * 6.0)
-    follow = CONTACT_PT + C * k - UPV * .2
-    settle = FA + S * .6 + FW * .25 + UPV * (.1 - AH)
-    w = min(1.0, max(0.0, (tt - TC - .25) / .5))
-    return follow.lerp(settle, w * w * (3 - 2 * w))
+    k = min(30.0, (tt - TC) * 20.0)
+    return CONTACT_PT + LO * k + UPV * (k * .55)
 for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
     for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
@@ -709,7 +702,7 @@ if "--previews" in ARGS:
     bpy.ops.mesh.primitive_plane_add(size=30); gp = bpy.context.active_object
     gp.data.materials.append(mat("floor", (0.96, 0.95, 0.92), 0.9))
     tgt = bpy.data.objects.new("camtgt", None); scene.collection.objects.link(tgt); tgt.location = CAM_TGT
-    bpy.ops.object.camera_add(location=CAM_TGT + FW * 6.6 + UPV * .25)
+    bpy.ops.object.camera_add(location=CAM_TGT + nz(BW * .9 + FW * .35) * 6.6 + UPV * .6)
     cam = bpy.context.active_object; cam.data.lens = 70
     tr = cam.constraints.new("TRACK_TO"); tr.target = tgt; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"
     scene.camera = cam

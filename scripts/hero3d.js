@@ -57,7 +57,8 @@ if (host && renderer) {
   // Camera where the source footage was filmed from: in front of the batter, who faces you
   const camera = new THREE.PerspectiveCamera(24, 1, .05, 100);
   // Side-on, square of the wicket on the off side (the classic cover-drive photo angle)
-  const CAM_LOOK = V(.012, .95, .44), CAM_POS = CAM_LOOK.clone().add(V(-.87 * 6.6, .25, .493 * 6.6));
+  // TV angle from the bowler's end (slightly off side): a right-hander, front shoulder to camera
+  const CAM_LOOK = V(.012, .95, .44), CAM_POS = CAM_LOOK.clone().add(V(-.043 * 6.6, .8, .999 * 6.6));
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
   let CAM_LOOK_END = CAM_LOOK.clone(), CAM_POS_END = CAM_POS.clone(), FIT = null;
   const camLook = CAM_LOOK.clone();
@@ -213,7 +214,7 @@ if (host && renderer) {
   }
   function onScreen(p) {
     const v = p.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
-    return { x: r.right - (v.x + 1) / 2 * r.width,   // canvas is mirrored so he drives to the left
+    return { x: r.left + (v.x + 1) / 2 * r.width,
       y: r.top + (1 - v.y) / 2 * r.height, rect: r };
   }
 
@@ -247,7 +248,7 @@ if (host && renderer) {
       ball.position.copy(bp); ball.rotation.x -= dt * 30;
       if (animT > TC) {
         const s = onScreen(bp);
-        if (s.y < s.rect.top - 10 || s.x < s.rect.left - 10 || s.x > s.rect.right + 10) {
+        if (s.y < s.rect.top - 10 || s.x < s.rect.left - 10 || s.x > s.rect.right + 10 || bp.distanceTo(camera.position) < 1.4) {
           exited = true; ball.visible = false;
           host.classList.add('six');
           setTimeout(() => returnToPage(s.x, s.y), 420);
@@ -268,7 +269,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-dd373da2.glb', (gltf) => {
+  loader.load('/assets/3d/batter-696831e6.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -296,7 +297,7 @@ if (host && renderer) {
     const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.1).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
-    launch = COVER.clone().multiplyScalar(26).add(V(0, 1.6, 0)); // driven along the ground through cover
+    launch = V(.18, 0, .98).multiplyScalar(19).add(V(-8.5, 9.5, 0)); // lofted six over long-on: at the screen, then away to the left
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
     const blade = root.getObjectByName('bat_blade');
     const camDir = CAM_POS.clone().sub(CAM_LOOK).normalize();
