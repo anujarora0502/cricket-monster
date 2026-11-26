@@ -219,23 +219,32 @@ if (host && renderer) {
   }
 
   // The ball comes back out of the sky toward you and lands on the page
-  function returnToPage(exitX, exitY) {
+  // Seamless hand-off: the page ball takes over exactly where the 3D ball is (same spot, size, direction)
+  // while it is still on screen, then curves down onto the page. The ball never leaves the frame.
+  function returnToPage(h) {
     buildPath();
     jsvg.classList.add('flying');
-    jBall.setAttribute('opacity', '1');
     const to = { x: table[0].x, y: table[0].y };
-    const from = { x: clamp(exitX, 30, innerWidth - 30) + scrollX, y: clamp(exitY, 20, innerHeight - 20) + scrollY };
-    const big = Math.min(46, innerWidth * .11), start = performance.now();
+    const p0 = { x: h.x + scrollX, y: h.y + scrollY };
+    const pad = 28, minX = scrollX + pad, maxX = scrollX + innerWidth - pad, minY = scrollY + pad;
+    // keep heading the way it was travelling for a beat, but stay inside the viewport
+    const p1 = { x: clamp(p0.x + h.vx * .3, minX, maxX), y: clamp(p0.y + h.vy * .3, minY, scrollY + innerHeight - pad) };
+    const p2 = { x: clamp(lerp(p1.x, to.x, .6), minX, maxX), y: Math.max(minY, Math.min(p1.y, to.y) - 60) };
+    const big = Math.max(h.r * 1.6, Math.min(52, innerWidth * .12)), start = performance.now(), dur = 1250;
+    placeJ(p0.x, p0.y, 0, h.r); jBall.setAttribute('opacity', '1');
     const step = (now) => {
-      const k = clamp((now - start) / 1100, 0, 1), e = k * k;
-      const x = lerp(from.x, to.x, smooth(k)), y = lerp(from.y, to.y, e);
-      const r = k < .55 ? lerp(ballR * 1.5, big, k / .55) : lerp(big, ballR, (k - .55) / .45);
+      const k = clamp((now - start) / dur, 0, 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const u = 1 - e;
+      const x = u * u * u * p0.x + 3 * u * u * e * p1.x + 3 * u * e * e * p2.x + e * e * e * to.x;
+      const y = u * u * u * p0.y + 3 * u * u * e * p1.y + 3 * u * e * e * p2.y + e * e * e * to.y;
+      const r = k < .4 ? lerp(h.r, big, smooth(k / .4)) : lerp(big, ballR, smooth((k - .4) / .6));
       placeJ(x, y, k * 900, r);
       if (k < 1) requestAnimationFrame(step); else bounce(to);
     };
     requestAnimationFrame(step);
   }
 
+  let prevS = null;
   function frame(now) {
     const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
     animT += dt * timeScale(animT);
@@ -247,12 +256,17 @@ if (host && renderer) {
     if (bp) {
       ball.position.copy(bp); ball.rotation.x -= dt * 30;
       if (animT > TC) {
-        const s = onScreen(bp);
-        if (s.y < s.rect.top - 10 || s.x < s.rect.left - 10 || s.x > s.rect.right + 10 || bp.distanceTo(camera.position) < 1.4) {
+        const s = onScreen(bp), m = 70;
+        const vw = innerWidth, vh = innerHeight;
+        const r = (.036 * 1.6 / (camera.position.distanceTo(bp) * Math.tan(camera.fov * Math.PI / 360))) * (s.rect.height / 2);
+        if (prevS) { s.vx = (s.x - prevS.x) / Math.max(dt, .001); s.vy = (s.y - prevS.y) / Math.max(dt, .001); }
+        // hand over while still well inside the frame (near an edge, or once it's big and close)
+        if (s.x < m || s.x > vw - m || s.y < m || s.y > vh - m || r > 26 || bp.distanceTo(camera.position) < 2.2) {
           exited = true; ball.visible = false;
           host.classList.add('six');
-          setTimeout(() => returnToPage(s.x, s.y), 420);
+          returnToPage({ x: s.x, y: s.y, r: Math.max(r, 4), vx: s.vx || -400, vy: s.vy || -200 });
         }
+        prevS = s;
       }
     }
     setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1));
@@ -261,7 +275,7 @@ if (host && renderer) {
     else { running = false; host.classList.add('done'); }
   }
   function play() {
-    animT = 0; exited = false; running = true; flashed = false; flash.material.opacity = 0; flash.userData.t = undefined;
+    animT = 0; exited = false; running = true; prevS = null; flashed = false; flash.material.opacity = 0; flash.userData.t = undefined;
     host.classList.remove('six', 'done');
     lastNow = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -269,7 +283,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-696831e6.glb', (gltf) => {
+  loader.load('/assets/3d/batter-f74f9c58.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {

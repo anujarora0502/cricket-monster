@@ -509,11 +509,11 @@ key(0.5, auth_P(S * .6, .8, .38, UPV + S * .55, .4, UPV * .8 + S * .4, SKY,
 def six(hip_h, grip_up, back_up):
     return auth_P(S * .64, hip_h, .62, UPV + S * .22, .82, UPV + S * .12, SKY,
                   FA, ra0 + S * .22 + UPV * back_up, FRONT_TOE, nz(S * .6 + FW * .4), FRONT_TOE + UPV * .1, -UPV + LO * .5,
-                  lambda shm, hip: shm + UPV * grip_up + LO * .1 - BW * .04, nz(UPV * .3 - BW * .75 - FW * .35),
-                  UPV * .7 + LO * .5, -UPV * .2 + FW * .7 + LO * .3)
-key(0.78, six(.88, .42, .08), "out")
-key(1.15, six(.9, .46, .09))
-key(2.6, six(.9, .47, .09))
+                  lambda shm, hip: shm + UPV * grip_up + BW * .3 + FW * .1, nz(UPV * .25 - BW * .85 - FW * .25),
+                  UPV * .45 + BW * .7, -UPV * .25 + FW * .6 + BW * .35)
+key(0.78, six(.88, .34, .08), "out")
+key(1.15, six(.9, .37, .09))
+key(2.6, six(.9, .38, .09))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -717,6 +717,9 @@ if "--previews" in ARGS:
     # Close-up of the held finish
     cam.data.lens = 80; scene.render.resolution_x, scene.render.resolution_y = 800, 1000
     scene.frame_set(round((TC + 1.2) * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_finish.png")
+    bpy.ops.render.render(write_still=True)
+    cam.location = CAM_TGT + FW * 6.6 + UPV * .3
+    scene.frame_set(round((TC + 1.2) * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_finish_side.png")
     bpy.ops.render.render(write_still=True)
     scene.frame_set(round(TC * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_contact.png")
     bpy.ops.render.render(write_still=True)
