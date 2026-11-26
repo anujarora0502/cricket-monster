@@ -500,23 +500,23 @@ key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CO
 # After contact: bat goes through toward cover, then is checked high (Kohli's finish)
 FRONT_TOE = nz(BW * .7 + FW * .55)
 def kohli(hip_h, back_lift, grip_up, look_dn):
-    # Measured from the reference photo: compact lunge, front shin vertical, back knee by the turf with the shin
-    # trailing and the toe dragging; chest three-quarters to camera; head over the front knee; hands by the helmet
-    # toward the bowler, top elbow high, bottom elbow down; bat hanging toward the bowler, face to cover.
-    hip_off = BW * .24 + S * .4
+    # From the reference photo: very low lunge, front thigh near level, front shin vertical, back knee a hand
+    # off the turf with the shin trailing; torso leaning over the front knee; head over the front knee;
+    # hands by the helmet toward the bowler, top elbow high, bottom elbow tucked; bat hanging toward the bowler.
+    hip_off = BW * .2 + S * .3
     hip_w = O + hip_off; hip_w.z = 0
-    back_ank = hip_w - S * .7 + UPV * (back_lift + .1)
-    return auth_P(hip_off, hip_h, .3, UPV + S * .52, .28, UPV * .6 + S * .55, FA + S * .6 + FW * .25 + UPV * (look_dn - AH),
-                  FA, back_ank, FRONT_TOE, -S, FRONT_TOE + UPV * .1, -UPV - S * .12,
-                  lambda shm, hip: shm + UPV * grip_up + S * .3 + FW * .22, -UPV * .85 + S * .5 + FW * .05,
-                  UPV * .8 - S * .4 - FW * .1, -UPV * .4 + FW * .8 + S * .2)
+    back_ank = hip_w - S * .78 + UPV * (back_lift + .1)
+    return auth_P(hip_off, hip_h, .3, UPV + S * .72, .3, UPV * .55 + S * .7, FA + S * .6 + FW * .25 + UPV * (look_dn - AH),
+                  FA, back_ank, FRONT_TOE, -S, FRONT_TOE + UPV * .1, -UPV - S * .2,
+                  lambda shm, hip: shm + UPV * grip_up + S * .3 + FW * .2, -UPV * .85 + S * .5 + FW * .05,
+                  UPV * .85 - S * .3 + FW * .1, -UPV * .8 + FW * .45 + S * .2)
 key(0.54, auth_P(S * .62, .76, .32, UPV + S * .85, .32, UPV * .6 + S * .75, CONTACT_PT + C * 2,
                  FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
                  lambda shm, hip: shm + UPV * .05 + S * .45 + FW * .3, S * .8 - UPV * .25 + FW * .2,
                  S * .7 + UPV * .3, -UPV * .5 + FW * .5), "out")
-key(0.82, kohli(.65, .06, .38, .2), "out")
-key(1.2, kohli(.635, .06, .4, .15))
-key(2.6, kohli(.64, .06, .41, .15))
+key(0.82, kohli(.56, .04, .34, .2), "out")
+key(1.2, kohli(.54, .04, .36, .15))
+key(2.6, kohli(.545, .04, .37, .15))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -566,6 +566,19 @@ def apply_P(P):
         f = C - v * C.dot(v)
         return f.normalized() if f.length > 1e-3 else FW.copy()
     face_n = bat_face(bd)
+    def seg_dist(p, a, b):
+        ab = b - a; t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9))); return (p - (a + ab * t)).length
+    grip = P["grip"].copy()
+    for _ in range(6):                        # keep the blade clear of both pads and thighs
+        need = 0.0
+        for l in (0.18, 0.35, 0.5, 0.65, 0.8, 0.92):
+            q = grip + bd * l
+            for leg in ("l", "r"):
+                for a_, b_, rad in ((P[f"{leg}k"] + UPV * .08, P[f"{leg}a"], .155), (P[f"{leg}h"], P[f"{leg}k"], .13)):
+                    need = max(need, rad - seg_dist(q, a_, b_))
+        if need <= 0: break
+        grip += FW * (need + .01)
+    P["grip"] = grip
     targets = {"l": P["grip"], "r": P["grip"] + bd * .11}
     for s, el_pt in (("l", P["le"]), ("r", P["re"])):
         sh = pb[f"upperarm_{s}"].head.copy()
@@ -579,7 +592,8 @@ def apply_P(P):
         el = sh + ax * x + pole * h; wr = sh + ax * d
         set_bone(f"upperarm_{s}", el - sh, f_sh)
         set_bone(f"lowerarm_{s}", wr - el, f_sh)
-        set_bone(f"hand_{s}", face_n * .8 + bd * .2, -bd if s == "l" else bd)
+        fore = (wr - el).normalized()
+        set_bone(f"hand_{s}", (fore * .8 + face_n * .2).normalized(), -bd if s == "l" else bd)
     for s in ("l", "r"):
         set_bone(f"thigh_{s}", P[f"{s}k"] - P[f"{s}h"], -f_hip)
         set_bone(f"calf_{s}", P[f"{s}a"] - P[f"{s}k"], -f_hip)
