@@ -165,17 +165,13 @@ guard = box("neckguard", (0.17, 0.05, 0.05), M_HELMET, bevel=0.01); guard.locati
 for p in parts:
     parent_to_bone(p, "head")
 
-# Gloves (padded fists)
+# Glove cuffs ride on the wrists; the gloves themselves are built around the bat handle (below)
 for side in ("l", "r"):
     hb = B[f"hand_{side}"]
     d = (hb.tail_local - hb.head_local).normalized()
-    c = hb.head_local + d * 0.07
-    gl = box(f"glove_{side}", (0.13, 0.115, 0.165), M_GLOVE, bevel=0.04)
-    align(gl, c - d * 0.065, c + d * 0.065, FWD)
-    cuff = box(f"cuff_{side}", (0.105, 0.09, 0.045), M_GLOVE2, bevel=0.012)
-    align(cuff, hb.head_local - d * 0.03, hb.head_local + d * 0.015, FWD)
-    for p in (gl, cuff):
-        parent_to_bone(p, f"hand_{side}")
+    cuff = box(f"cuff_{side}", (0.08, 0.095, 0.06), M_GLOVE2, bevel=0.02)
+    align(cuff, hb.head_local - d * 0.05, hb.head_local + d * 0.01, FWD)
+    parent_to_bone(cuff, f"lowerarm_{side}")
 
 # Bat: origin at the top-hand grip, local -Z down the bat, -Y is the hitting face
 bat = bpy.data.objects.new("Bat", None); scene.collection.objects.link(bat)
@@ -183,6 +179,11 @@ handle = cyl("bat_handle", 0.017, 0.32, M_GRIP, 12); handle.parent = bat; handle
 blade = box("bat_blade", (0.108, 0.045, 0.56), M_WILLOW, bevel=0.012); blade.parent = bat; blade.location = (0, 0, -0.54)
 spine_ = box("bat_spine", (0.04, 0.03, 0.42), M_WILLOW, bevel=0.012); spine_.parent = bat; spine_.location = (0, 0.03, -0.52)
 sticker = box("bat_sticker", (0.11, 0.047, 0.07), M_STICKER); sticker.parent = bat; sticker.location = (0, 0, -0.3)
+# Gloves wrapped around the handle: top hand and bottom hand, padded, with a trim band
+for k, z in (("top", -0.035), ("bottom", -0.145)):
+    g = box(f"glove_{k}", (0.088, 0.1, 0.098), M_GLOVE, bevel=0.032); g.parent = bat; g.location = (0, 0.008, z)
+    knuck = box(f"glove_{k}_knuckle", (0.07, 0.03, 0.08), M_GLOVE, bevel=0.012); knuck.parent = bat; knuck.location = (0, -0.05, z)
+    band = box(f"glove_{k}_band", (0.09, 0.102, 0.014), M_GLOVE2, bevel=0.004); band.parent = bat; band.location = (0, 0.008, z + 0.043)
 sweet = bpy.data.objects.new("SweetSpot", None); scene.collection.objects.link(sweet); sweet.parent = bat; sweet.location = (0, -0.04, -0.62)
 # ---------------------------------------------------------------- coloured kit
 # Royal-blue jersey with ball-red shoulders and upper sleeves, navy trousers. Folds come from the
@@ -464,12 +465,12 @@ def stance(ra, la, grip_dz, bd, hip_h=.87, back_lift=False):
         g = lambda shm, hip: shm - BW * .13 + FW * .15 + UPV * .1
         pl, pr = -UPV * .5 + BW * .4 + FW * .4, -UPV * .7 - BW * .4 + FW * .2
     else:
-        g = lambda shm, hip: hip + FW * .25 + BW * .03 + UPV * grip_dz
+        g = lambda shm, hip: hip + FW * .32 + BW * .02 + UPV * grip_dz
         pl, pr = BW * .5 - UPV * .5 + FW * .25, -UPV + FW * .35
     return auth_P(Z3 - FW * .04, hip_h, 0.0, UPV + FW * .24, .07, UPV + FW * .1, BOWLER_EYE,
                   la, ra, FW + BW * .05, FW - BW * .1, FW + UPV * .25, FW + UPV * .25, g, bd, pl, pr)
-BAT_DOWN = -UPV * .92 - BW * .34 + FW * .06
-BAT_TAP = -UPV * .8 - BW * .55 + FW * .06
+BAT_DOWN = -UPV * .88 - BW * .45 + FW * .14
+BAT_TAP = -UPV * .8 - BW * .58 + FW * .14
 BAT_UP = UPV * .55 - BW * .75 + FW * .18
 RA_T = ra0 - BW * .05 + FW * .06            # trigger: back foot back and across
 key(0.0, stance(ra0, la0, -.12, BAT_DOWN))
@@ -508,15 +509,15 @@ def kohli(hip_h, back_lift, grip_up, look_dn):
     back_ank = hip_w - S * .78 + UPV * (back_lift + .1)
     return auth_P(hip_off, hip_h, .3, UPV + S * .72, .3, UPV * .55 + S * .7, FA + S * .6 + FW * .25 + UPV * (look_dn - AH),
                   FA, back_ank, FRONT_TOE, -S, FRONT_TOE + UPV * .1, -UPV - S * .2,
-                  lambda shm, hip: shm + UPV * grip_up + S * .3 + FW * .2, -UPV * .85 + S * .5 + FW * .05,
+                  lambda shm, hip: shm + UPV * grip_up + S * .42 + FW * .22, -UPV * .82 + S * .56 + FW * .05,
                   UPV * .85 - S * .3 + FW * .1, -UPV * .8 + FW * .45 + S * .2)
 key(0.54, auth_P(S * .62, .76, .32, UPV + S * .85, .32, UPV * .6 + S * .75, CONTACT_PT + C * 2,
                  FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
                  lambda shm, hip: shm + UPV * .05 + S * .45 + FW * .3, S * .8 - UPV * .25 + FW * .2,
                  S * .7 + UPV * .3, -UPV * .5 + FW * .5), "out")
-key(0.82, kohli(.56, .04, .34, .2), "out")
-key(1.2, kohli(.54, .04, .36, .15))
-key(2.6, kohli(.545, .04, .37, .15))
+key(0.82, kohli(.56, .04, .2, .2), "out")
+key(1.2, kohli(.54, .04, .22, .15))
+key(2.6, kohli(.545, .04, .23, .15))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -540,7 +541,7 @@ def auth_at(tau):
     return P
 
 PREV_FACE = None
-def apply_P(P):
+def apply_P(P, _depth=0):
     lh, rh, ls, rs = P["lh"], P["rh"], P["ls"], P["rs"]
     up = ((ls + rs) / 2 - (lh + rh) / 2).normalized()
     f_hip = (lh - rh).cross(UPV).normalized()
@@ -608,6 +609,20 @@ def apply_P(P):
     zb = -bd; yb = -face_n; xb = yb.cross(zb)
     m = Matrix((xb, yb, zb)).transposed().to_4x4(); m.translation = (wl + wr_) / 2 - bd * .08
     bat.matrix_world = m
+    upd()
+    need = 0.0
+    for L in (0.3, 0.42, 0.54, 0.66, 0.78, 0.86):
+        q = m.translation + bd * L
+        for pn in ("pad_l", "pad_r"):
+            po = bpy.data.objects[pn]; dims = po.dimensions
+            loc = po.matrix_world.inverted() @ q
+            hx, hy, hz = dims.x / 2 + .055, dims.y / 2 + .055, dims.z / 2 + .02
+            if abs(loc.x) < hx and abs(loc.y) < hy and abs(loc.z) < hz:
+                need = max(need, min(hx - abs(loc.x), hy - abs(loc.y)) + .015)
+    if need > 0 and _depth < 6:
+        P["grip"] = P["grip"] + FW * need
+        return apply_P(P, _depth + 1)
+    for s_ in ("l", "r"): pb[f"hand_{s_}"].scale = (.4, .4, .4)     # bare hands sit hidden inside the gloves
     for n in FINGERS:
         if n in pb: pb[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(80)); pb[n].scale = (.3, .3, .3)
     for n in THUMBS:
@@ -625,7 +640,7 @@ def key_all(fr):
     for n in KEYED + [x for x in FINGERS + THUMBS if x in pb]:
         pb[n].keyframe_insert("rotation_quaternion", frame=fr)
     pb["pelvis"].keyframe_insert("location", frame=fr)
-    for n in FINGERS + THUMBS:
+    for n in FINGERS + THUMBS + ["hand_l", "hand_r"]:
         if n in pb: pb[n].keyframe_insert("scale", frame=fr)
     bat.keyframe_insert("location", frame=fr); bat.keyframe_insert("rotation_quaternion", frame=fr)
 TC = TCA + 1.3
