@@ -512,8 +512,21 @@ def six(hip_h, grip_up, back_up):
                   lambda shm, hip: shm + UPV * grip_up + BW * .3 + FW * .1, nz(UPV * .25 - BW * .85 - FW * .25),
                   UPV * .45 + BW * .7, -UPV * .25 + FW * .6 + BW * .35)
 key(0.78, six(.88, .34, .08), "out")
-key(1.15, six(.9, .37, .09))
-key(2.6, six(.9, .38, .09))
+key(1.3, six(.9, .37, .09))
+# Then he relaxes: stands tall, bat grounded in front, both gloves resting on the top of the handle
+REST_F = facing(.85)
+REST_L = left_of(REST_F)
+REST_C = O + S * .5
+REST_LOOK = REST_C + REST_F * 10 + UPV * 1.5
+def rest(grip_h, hip_h):
+    la = REST_C + REST_L * .15; ra = REST_C - REST_L * .15; la.z = ra.z = AH
+    return auth_P(S * .5, hip_h, .85, UPV + REST_F * .3, .88, UPV + REST_F * .12, REST_LOOK,
+                  la, ra, REST_F + REST_L * .15, REST_F - REST_L * .15, REST_F + UPV * .2, REST_F + UPV * .2,
+                  lambda shm, hip: hip + REST_F * .26 + UPV * grip_h, -UPV + REST_F * .14,
+                  REST_L * .7 - UPV * .4, -REST_L * .7 - UPV * .4)
+key(2.15, rest(-.17, .83))
+key(2.6, rest(-.225, .815))
+key(3.6, rest(-.225, .815))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -646,7 +659,9 @@ def ball_watch(tt):
         d = min(18.0, (TC - tt) * 22.0)
         return CONTACT_PT + BW * d + UPV * min(1.6, d * .09)
     k = min(30.0, (tt - TC) * 20.0)
-    return CONTACT_PT + LO * k + UPV * (k * .55)
+    sky = CONTACT_PT + LO * k + UPV * (k * .55)
+    w = min(1.0, max(0.0, (tt - TC - 1.6) / .9))     # after watching it sail away, he looks back ahead
+    return sky.lerp(REST_LOOK, w * w * (3 - 2 * w))
 for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
     for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
@@ -716,10 +731,10 @@ if "--previews" in ARGS:
         bpy.ops.render.render(write_still=True)
     # Close-up of the held finish
     cam.data.lens = 80; scene.render.resolution_x, scene.render.resolution_y = 800, 1000
-    scene.frame_set(round((TC + 1.2) * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_finish.png")
+    scene.frame_set(scene.frame_end); scene.render.filepath = os.path.join(OUT, "cv_finish.png")
     bpy.ops.render.render(write_still=True)
     cam.location = CAM_TGT + FW * 6.6 + UPV * .3
-    scene.frame_set(round((TC + 1.2) * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_finish_side.png")
+    scene.frame_set(scene.frame_end); scene.render.filepath = os.path.join(OUT, "cv_finish_side.png")
     bpy.ops.render.render(write_still=True)
     scene.frame_set(round(TC * FPS_OUT)); scene.render.filepath = os.path.join(OUT, "cv_contact.png")
     bpy.ops.render.render(write_still=True)
