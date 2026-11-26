@@ -313,15 +313,15 @@ if (host && renderer) {
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
     launch = V(.18, 0, .98).multiplyScalar(19).add(V(-8.5, 9.5, 0)); // lofted six over long-on: at the screen, then away to the left
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
-    const blade = root.getObjectByName('bat_blade');
+    const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
+    const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];
     const camDir = CAM_POS.clone().sub(CAM_LOOK).normalize();
     const sample = (t0, t1) => {
       const pts = [];
       for (let t = t0; t <= t1 + 1e-6; t += .05) {
         setTime(t);
         root.traverse((o) => { if (o.isBone) pts.push(o.getWorldPosition(V())); });
-        const bb = new THREE.Box3().setFromObject(blade);
-        pts.push(bb.min.clone(), bb.max.clone());
+        for (const o of [blade, helmet, ...feet]) { if (!o) continue; const bb = new THREE.Box3().setFromObject(o); pts.push(bb.min.clone(), bb.max.clone()); }
       }
       return pts;
     };
@@ -340,7 +340,7 @@ if (host && renderer) {
       return { look: c, pos: c.clone().addScaledVector(camDir, d) };
     };
     FIT = () => {
-      const all = fitFor(sample(0, duration - .01), 1.06), fin = fitFor(sample(duration - .4, duration - .01), 1.14);
+      const all = fitFor(sample(0, duration - .01), 1.08), fin = fitFor(sample(duration - .4, duration - .01), 1.28);
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
     };
     FIT();
