@@ -506,27 +506,22 @@ key(0.5, auth_P(S * .6, .8, .38, UPV + S * .55, .4, UPV * .8 + S * .4, SKY,
                 FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
                 lambda shm, hip: shm + LO * .42 + UPV * .02, nz(LO * .85 + UPV * .5),
                 LO * .6 + UPV * .3, -UPV * .5 + FW * .5), "out")
-def six(hip_h, grip_up, back_up):
-    return auth_P(S * .64, hip_h, .62, UPV + S * .22, .82, UPV + S * .12, SKY,
-                  FA, ra0 + S * .22 + UPV * back_up, FRONT_TOE, nz(S * .6 + FW * .4), FRONT_TOE + UPV * .1, -UPV + LO * .5,
-                  lambda shm, hip: shm + UPV * grip_up + BW * .3 + FW * .1, nz(UPV * .25 - BW * .85 - FW * .25),
-                  UPV * .45 + BW * .7, -UPV * .25 + FW * .6 + BW * .35)
-key(0.78, six(.88, .34, .08), "out")
-key(1.3, six(.9, .37, .09))
-# Then he relaxes: stands tall, bat grounded in front, both gloves resting on the top of the handle
-REST_F = facing(.85)
-REST_L = left_of(REST_F)
-REST_C = O + S * .5
-REST_LOOK = REST_C + REST_F * 10 + UPV * 1.5
-def rest(grip_h, hip_h):
-    la = REST_C + REST_L * .15; ra = REST_C - REST_L * .15; la.z = ra.z = AH
-    return auth_P(S * .5, hip_h, .85, UPV + REST_F * .3, .88, UPV + REST_F * .12, REST_LOOK,
-                  la, ra, REST_F + REST_L * .15, REST_F - REST_L * .15, REST_F + UPV * .2, REST_F + UPV * .2,
-                  lambda shm, hip: hip + REST_F * .26 + UPV * grip_h, -UPV + REST_F * .14,
-                  REST_L * .7 - UPV * .4, -REST_L * .7 - UPV * .4)
-key(2.15, rest(-.17, .83))
-key(2.6, rest(-.225, .815))
-key(3.6, rest(-.225, .815))
+# Final pose from the reference photo: square-on, chest open, standing tall on soft knees, both feet down;
+# hands finish high on his left side above the helmet, right arm across the face; bat wrapped behind the
+# head pointing to his right; head turned to his left following the ball.
+FIN_F = facing(.95)
+FIN_L = left_of(FIN_F)
+CAMD = nz(BW * .9 + FW * .35)
+FINAL_LOOK = CONTACT_PT + UPV * 1.2 - FIN_L * 4 + CAMD * 7
+def six(hip_h, grip_up, wrap):
+    return auth_P(S * .55, hip_h, .8, UPV + FIN_F * .05, .95, UPV - FIN_L * .04, FINAL_LOOK,
+                  FA, ra0 + S * .14, FRONT_TOE, nz(FIN_F + S * .3), FRONT_TOE + UPV * .1, FIN_F + UPV * .2,
+                  lambda shm, hip: shm + UPV * grip_up + FIN_L * .19 + FIN_F * .06,
+                  nz(-FIN_L * .9 + UPV * .05 - FIN_F * wrap),
+                  UPV * .35 + FIN_L * .6 + FIN_F * .4, FIN_F * .9 + UPV * .1 - FIN_L * .1)
+key(0.78, six(.88, .4, .35), "out")
+key(1.2, six(.9, .37, .55))
+key(2.8, six(.9, .375, .58))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -661,7 +656,7 @@ def ball_watch(tt):
     k = min(30.0, (tt - TC) * 20.0)
     sky = CONTACT_PT + LO * k + UPV * (k * .55)
     w = min(1.0, max(0.0, (tt - TC - 1.6) / .9))     # after watching it sail away, he looks back ahead
-    return sky.lerp(REST_LOOK, w * w * (3 - 2 * w))
+    return sky.lerp(FINAL_LOOK, w * w * (3 - 2 * w))
 for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
     for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
