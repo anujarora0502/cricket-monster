@@ -21,7 +21,7 @@ scene.render.fps = FPS
 
 # ---------------------------------------------------------------- body
 macro = T.get_default_macro_info_dict()
-macro.update(gender=1.0, age=0.45, muscle=0.62, weight=0.42, height=0.58, proportions=0.75)
+macro.update(gender=1.0, age=0.45, muscle=0.92, weight=0.6, height=0.58, proportions=0.8)
 macro["race"] = {"african": 0.75, "asian": 0.1, "caucasian": 0.15}
 human = H.create_human(macro_detail_dict=macro)
 try:
@@ -141,24 +141,14 @@ parts = [shell, peak]
 def gpt(ang, dz, r=0.142):                 # point on the grille's curved surface (angle 0 = straight ahead)
     return hc + Vector((math.sin(ang) * r, -math.cos(ang) * r * 1.02, dz))
 def bar(p0, p1, name):
-    g = cyl(name, 0.0032, (p1 - p0).length + 0.004, M_GRILLE, 8); align(g, p0, p1, FWD); return g
-ANGS = [math.radians(a) for a in range(-78, 79, 13)]
-for i, dz in enumerate((0.012, -0.018, -0.046, -0.072, -0.096, -0.118)):
+    g = cyl(name, 0.0026, (p1 - p0).length + 0.004, M_GRILLE, 8); align(g, p0, p1, FWD); return g
+ANGS = [math.radians(a) for a in range(-72, 73, 18)]
+for i, dz in enumerate((-0.035, -0.075, -0.112)):
     for j in range(len(ANGS) - 1):
-        parts.append(bar(gpt(ANGS[j], dz, 0.142 - i * .002), gpt(ANGS[j + 1], dz, 0.142 - i * .002), f"grille_h{i}_{j}"))
-for k, a_ in enumerate((-0.42, 0.0, 0.42)):
-    parts.append(bar(gpt(a_, 0.02), gpt(a_, -0.124), f"grille_v{k}"))
-# shadowed visor zone behind the grille (real helmets read dark through the bars)
-M_SHADE = mat("visor_shade", (0.015, 0.02, 0.03), 0.9)
-bmv = bmesh.new()
-for i in range(len(ANGS)):
-    for dz in (0.03, -0.13):
-        bmv.verts.new(gpt(ANGS[i], dz, 0.132))
-bmv.verts.ensure_lookup_table()
-for i in range(len(ANGS) - 1):
-    a0, b0, a1, b1 = bmv.verts[2 * i], bmv.verts[2 * i + 1], bmv.verts[2 * i + 2], bmv.verts[2 * i + 3]
-    bmv.faces.new((a0, a1, b1, b0))
-shade = obj_from_bm("visor_shade", bmv, M_SHADE); parts.append(shade)
+        parts.append(bar(gpt(ANGS[j], dz, 0.15), gpt(ANGS[j + 1], dz, 0.15), f"grille_h{i}_{j}"))
+parts.append(bar(gpt(0.0, -0.02, 0.15), gpt(0.0, -0.118, 0.15), "grille_v0"))
+for k, a_ in enumerate((-1.26, 1.26)):
+    parts.append(bar(gpt(a_, 0.0, 0.15), gpt(a_, -0.112, 0.15), f"grille_side{k}"))
 for dx in (-0.115, 0.115):
     e = box("earflap", (0.035, 0.09, 0.1), M_HELMET, bevel=0.01); e.location = hc + Vector((dx, -0.03, -0.045)); parts.append(e)
 guard = box("neckguard", (0.17, 0.05, 0.05), M_HELMET, bevel=0.01); guard.location = hc + Vector((0, 0.12, -0.05)); parts.append(guard)
@@ -502,10 +492,17 @@ key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CO
 # After contact: the bat goes through along the line of the loft, then a full, high follow-through
 FRONT_TOE = nz(BW * .7 + FW * .55)
 SKY = CONTACT_PT + LO * 30 + UPV * 18
-key(0.5, auth_P(S * .6, .8, .38, UPV + S * .55, .4, UPV * .8 + S * .4, SKY,
+# Through the ball: front leg braced, head still, arms fully extended out in front toward the target
+key(0.5, auth_P(S * .6, .82, .42, UPV + S * .45, .45, UPV * .85 + S * .4, CONTACT_PT + LO * 3 + UPV * 1.5,
                 FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
-                lambda shm, hip: shm + LO * .42 + UPV * .02, nz(LO * .85 + UPV * .5),
-                LO * .6 + UPV * .3, -UPV * .5 + FW * .5), "out")
+                lambda shm, hip: shm + LO * .5 + FW * .12 + UPV * .05, nz(LO * .75 + UPV * .65),
+                LO * .6 + UPV * .1 - FW * .2, -UPV * .6 + FW * .5), "out")
+# Wrists roll, hands rise in front of the face on their way over the front shoulder
+key(0.64, auth_P(S * .58, .86, .65, UPV + S * .3, .75, UPV + S * .2, SKY,
+                 FA, ra0 + S * .12, FRONT_TOE, nz(S * .7 + FW * .3), FRONT_TOE + UPV * .1, -UPV + LO * .4,
+                 lambda shm, hip: shm + UPV * .32 + facing(.75) * .38 + left_of(facing(.75)) * .05, nz(UPV * .85 - LO * .2 - FW * .3),
+                 UPV * .4 + left_of(facing(.75)) * .6 + facing(.75) * .5, facing(.75) * .9 - UPV * .2))
+
 # Final pose from the reference photo: square-on, chest open, standing tall on soft knees, both feet down;
 # hands finish high on his left side above the helmet, right arm across the face; bat wrapped behind the
 # head pointing to his right; head turned to his left following the ball.
@@ -516,12 +513,12 @@ FINAL_LOOK = CONTACT_PT + UPV * 1.2 - FIN_L * 4 + CAMD * 7
 def six(hip_h, grip_up, wrap):
     return auth_P(S * .55, hip_h, .8, UPV + FIN_F * .05, .95, UPV - FIN_L * .04, FINAL_LOOK,
                   FA, ra0 + S * .14, FRONT_TOE, nz(FIN_F + S * .3), FRONT_TOE + UPV * .1, FIN_F + UPV * .2,
-                  lambda shm, hip: shm + UPV * grip_up + FIN_L * .19 + FIN_F * .06,
-                  nz(-FIN_L * .9 + UPV * .05 - FIN_F * wrap),
-                  UPV * .35 + FIN_L * .6 + FIN_F * .4, FIN_F * .9 + UPV * .1 - FIN_L * .1)
-key(0.78, six(.88, .4, .35), "out")
-key(1.2, six(.9, .37, .55))
-key(2.8, six(.9, .375, .58))
+                  lambda shm, hip: shm + UPV * grip_up + FIN_L * .42 + FIN_F * .14,
+                  nz(-FIN_L * .8 + UPV * .12 - FIN_F * wrap),
+                  UPV * .3 + FIN_L * .7 + FIN_F * .45, FIN_F * .95 + UPV * .05 - FIN_L * .1)
+key(0.82, six(.88, .46, .5), "out")
+key(1.2, six(.9, .43, .7))
+key(2.8, six(.9, .435, .72))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -625,6 +622,21 @@ def apply_P(P, _depth=0):
                 need = max(need, min(hx - abs(loc.x), hy - abs(loc.y)) + .015)
     if need > 0 and _depth < 6:
         P["grip"] = P["grip"] + FW * need
+        return apply_P(P, _depth + 1)
+    hc_ = pb["head"].head + (pb["head"].tail - pb["head"].head) * .45
+    def sd(p, a, b):
+        ab = b - a; t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9))); return (p - (a + ab * t)).length
+    pen = 0.0
+    for s_ in ("l", "r"):
+        for bn in (f"upperarm_{s_}", f"lowerarm_{s_}", f"hand_{s_}"):
+            pen = max(pen, .2 - sd(hc_, pb[bn].head, pb[bn].tail))
+    for L in (.08, .2, .35, .5, .65, .8):
+        q = bat.matrix_world.translation + (-bat.matrix_world.col[2].xyz.normalized()) * L
+        pen = max(pen, .19 - (q - hc_).length)
+    if pen > 0 and _depth < 10:
+        out = f_sh.copy(); out.z = 0; out.normalize()
+        if P["grip"].z > hc_.z: out = (out * .5 + UPV * .5).normalized()
+        P["grip"] = P["grip"] + out * (pen + .02)
         return apply_P(P, _depth + 1)
     for s_ in ("l", "r"): pb[f"hand_{s_}"].scale = (.4, .4, .4)     # bare hands sit hidden inside the gloves
     for n in FINGERS:

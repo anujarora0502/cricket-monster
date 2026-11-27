@@ -283,7 +283,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-cba7b5a6.glb', (gltf) => {
+  loader.load('/assets/3d/batter-ad78ecd8.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
