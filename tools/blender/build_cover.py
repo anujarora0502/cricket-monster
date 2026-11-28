@@ -483,52 +483,63 @@ key(1.02, stance(RA_T, la0 + FW * .03, -.08, BAT_TAP, .86))
 key(1.3, stance(RA_T, la0 + FW * .03, 0, BAT_UP, .86, back_lift=True))
 ra0 = RA_T
 OFF = 1.3
-key(0.14, auth_P(S * .14, .92, .1, UPV + S * .12, .05, UPV + S * .3, ball_far,
-                 la0 + S * .3 + UPV * .1, ra0, nz(S * .8 + FW * .4), FW * .7 + BW * .3, S + UPV * .2, FW - UPV * .2,
-                 lambda shm, hip: shm - BW * .1 + FW * .15 + UPV * .12 + S * .05, BAT_UP, -UPV * .5 + BW * .4 + FW * .4, -UPV * .7 - BW * .4 + FW * .2))
-key(0.27, auth_P(S * .42, .9, .15, UPV + S * .4, .08, UPV + S * .45, ball_far,
-                 FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
-                 lambda shm, hip: shm - BW * .1 + FW * .1 + UPV * .02, UPV * .55 - BW * .8 + FW * .1,
-                 -UPV * .6 + BW * .5 + FW * .3, -UPV * .8 - BW * .3 + FW * .2))
-key(0.36, auth_P(S * .5, .875, .22, UPV + S * .5, .14, UPV + S * .5, CONTACT_PT + BW * .8,
-                 FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
-                 lambda shm, hip: hip + S * .12 + FW * .28 + UPV * .12, -BW * .75 - UPV * .6 + FW * .1,
-                 BW * .6 + UPV * .2 + FW * .3, -UPV + FW * .2))
+SHOT = ARGS[ARGS.index("--shot") + 1] if "--shot" in ARGS else "pull"
 TCA = 0.42
-key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CONTACT_PT,
-                FA, ra0 + UPV * .03, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
-                FA + BW * .1 + FW * .24 + UPV * (.74 - AH), -BW * .1 + FW * .02 - UPV,
-                BW * .4 + FW * .5 + UPV * .5, -UPV * .9 + FW * .3), "lin")
-# After contact: the bat goes through along the line of the loft, then a full, high follow-through
-FRONT_TOE = nz(BW * .7 + FW * .55)
-SKY = CONTACT_PT + LO * 30 + UPV * 18
-# Through the ball: front leg braced, head still, arms fully extended out in front toward the target
-key(0.5, auth_P(S * .6, .82, .42, UPV + S * .45, .45, UPV * .85 + S * .4, CONTACT_PT + LO * 3 + UPV * 1.5,
-                FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
-                lambda shm, hip: shm + LO * .5 + FW * .12 + UPV * .05, nz(LO * .75 + UPV * .65),
-                LO * .6 + UPV * .1 - FW * .2, -UPV * .6 + FW * .5), "out")
-# Wrists roll, hands rise in front of the face on their way over the front shoulder
-key(0.64, auth_P(S * .58, .86, .65, UPV + S * .3, .75, UPV + S * .2, SKY,
-                 FA, ra0 + S * .12, FRONT_TOE, nz(S * .7 + FW * .3), FRONT_TOE + UPV * .1, -UPV + LO * .4,
-                 lambda shm, hip: shm + UPV * .32 + facing(.75) * .38 + left_of(facing(.75)) * .05, nz(UPV * .85 - LO * .2 - FW * .3),
-                 UPV * .4 + left_of(facing(.75)) * .6 + facing(.75) * .5, facing(.75) * .9 - UPV * .2))
+FINAL_LOOK = CONTACT_PT + BW * 6 + UPV * 1.5
+LOFT = {"leg_six": .55, "lofted_straight": .55, "pull": .2, "sweep": .12}.get(SHOT, .04)
+if SHOT == "leg_six":
+    key(0.14, auth_P(S * .14, .92, .1, UPV + S * .12, .05, UPV + S * .3, ball_far,
+                     la0 + S * .3 + UPV * .1, ra0, nz(S * .8 + FW * .4), FW * .7 + BW * .3, S + UPV * .2, FW - UPV * .2,
+                     lambda shm, hip: shm - BW * .1 + FW * .15 + UPV * .12 + S * .05, BAT_UP, -UPV * .5 + BW * .4 + FW * .4, -UPV * .7 - BW * .4 + FW * .2))
+    key(0.27, auth_P(S * .42, .9, .15, UPV + S * .4, .08, UPV + S * .45, ball_far,
+                     FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
+                     lambda shm, hip: shm - BW * .1 + FW * .1 + UPV * .02, UPV * .55 - BW * .8 + FW * .1,
+                     -UPV * .6 + BW * .5 + FW * .3, -UPV * .8 - BW * .3 + FW * .2))
+    key(0.36, auth_P(S * .5, .875, .22, UPV + S * .5, .14, UPV + S * .5, CONTACT_PT + BW * .8,
+                     FA, ra0, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
+                     lambda shm, hip: hip + S * .12 + FW * .28 + UPV * .12, -BW * .75 - UPV * .6 + FW * .1,
+                     BW * .6 + UPV * .2 + FW * .3, -UPV + FW * .2))
+    TCA = 0.42
+    key(TCA, auth_P(S * .55, .85, .3, UPV + S * .6 + FW * .05, .2, UPV + S * .55, CONTACT_PT,
+                    FA, ra0 + UPV * .03, nz(BW * .55 + FW * .7), FW * .8 + BW * .3, nz(BW * .55 + FW * .7) + UPV * .1, FW - UPV * .2,
+                    FA + BW * .1 + FW * .24 + UPV * (.74 - AH), -BW * .1 + FW * .02 - UPV,
+                    BW * .4 + FW * .5 + UPV * .5, -UPV * .9 + FW * .3), "lin")
+    # After contact: the bat goes through along the line of the loft, then a full, high follow-through
+    FRONT_TOE = nz(BW * .7 + FW * .55)
+    SKY = CONTACT_PT + LO * 30 + UPV * 18
+    # Through the ball: front leg braced, head still, arms fully extended out in front toward the target
+    key(0.5, auth_P(S * .6, .82, .42, UPV + S * .45, .45, UPV * .85 + S * .4, CONTACT_PT + LO * 3 + UPV * 1.5,
+                    FA, ra0 + S * .08 + UPV * .05, FRONT_TOE, nz(S + UPV * .2), FRONT_TOE + UPV * .1, -UPV + S * .3,
+                    lambda shm, hip: shm + LO * .5 + FW * .12 + UPV * .05, nz(LO * .75 + UPV * .65),
+                    LO * .6 + UPV * .1 - FW * .2, -UPV * .6 + FW * .5), "out")
+    # Wrists roll, hands rise in front of the face on their way over the front shoulder
+    key(0.64, auth_P(S * .58, .86, .65, UPV + S * .3, .75, UPV + S * .2, SKY,
+                     FA, ra0 + S * .12, FRONT_TOE, nz(S * .7 + FW * .3), FRONT_TOE + UPV * .1, -UPV + LO * .4,
+                     lambda shm, hip: shm + UPV * .32 + facing(.75) * .38 + left_of(facing(.75)) * .05, nz(UPV * .85 - LO * .2 - FW * .3),
+                     UPV * .4 + left_of(facing(.75)) * .6 + facing(.75) * .5, facing(.75) * .9 - UPV * .2))
 
-# Final pose from the reference photo: square-on, chest open, standing tall on soft knees, both feet down;
-# hands finish high on his left side above the helmet, right arm across the face; bat wrapped behind the
-# head pointing to his right; head turned to his left following the ball.
-FIN_F = facing(.95)
-FIN_L = left_of(FIN_F)
-CAMD = nz(BW * .9 + FW * .35)
-FINAL_LOOK = CONTACT_PT + UPV * 1.2 - FIN_L * 4 + CAMD * 7
-def six(hip_h, grip_up, wrap):
-    return auth_P(S * .55, hip_h, .8, UPV + FIN_F * .05, .95, UPV - FIN_L * .04, FINAL_LOOK,
-                  FA, ra0 + S * .14, FRONT_TOE, nz(FIN_F + S * .3), FRONT_TOE + UPV * .1, FIN_F + UPV * .2,
-                  lambda shm, hip: shm + UPV * grip_up + FIN_L * .42 + FIN_F * .14,
-                  nz(-FIN_L * .8 + UPV * .12 - FIN_F * wrap),
-                  UPV * .3 + FIN_L * .7 + FIN_F * .45, FIN_F * .95 + UPV * .05 - FIN_L * .1)
-key(0.82, six(.88, .46, .5), "out")
-key(1.2, six(.9, .43, .7))
-key(2.8, six(.9, .435, .72))
+    # Final pose from the reference photo: square-on, chest open, standing tall on soft knees, both feet down;
+    # hands finish high on his left side above the helmet, right arm across the face; bat wrapped behind the
+    # head pointing to his right; head turned to his left following the ball.
+    FIN_F = facing(.95)
+    FIN_L = left_of(FIN_F)
+    CAMD = nz(BW * .9 + FW * .35)
+    FINAL_LOOK = CONTACT_PT + UPV * 1.2 - FIN_L * 4 + CAMD * 7
+    def six(hip_h, grip_up, wrap):
+        return auth_P(S * .55, hip_h, .8, UPV + FIN_F * .05, .95, UPV - FIN_L * .04, FINAL_LOOK,
+                      FA, ra0 + S * .14, FRONT_TOE, nz(FIN_F + S * .3), FRONT_TOE + UPV * .1, FIN_F + UPV * .2,
+                      lambda shm, hip: shm + UPV * grip_up + FIN_L * .42 + FIN_F * .14,
+                      nz(-FIN_L * .8 + UPV * .12 - FIN_F * wrap),
+                      UPV * .3 + FIN_L * .7 + FIN_F * .45, FIN_F * .95 + UPV * .05 - FIN_L * .1)
+    key(0.82, six(.88, .46, .5), "out")
+    key(1.2, six(.9, .43, .7))
+    key(2.8, six(.9, .435, .72))
+
+
+else:
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])), "shots.py")).read(), globals())
+    FINAL_LOOK = CONTACT_PT + LO * 10 + UPV * 2
+print("SHOT", SHOT, "LAUNCH_DIR_THREE", round(LO.x, 3), 0, round(-LO.y, 3))
 
 EASE = {"io": lambda t: t * t * (3 - 2 * t), "in": lambda t: t * t, "out": lambda t: 1 - (1 - t) ** 2, "lin": lambda t: t}
 def lerp_P(a, b, k):
@@ -676,7 +687,7 @@ def ball_watch(tt):
         d = min(18.0, (TC - tt) * 22.0)
         return CONTACT_PT + BW * d + UPV * min(1.6, d * .09)
     k = min(30.0, (tt - TC) * 20.0)
-    sky = CONTACT_PT + LO * k + UPV * (k * .55)
+    sky = CONTACT_PT + LO * k + UPV * (k * LOFT)
     w = min(1.0, max(0.0, (tt - TC - 1.6) / .9))     # after watching it sail away, he looks back ahead
     return sky.lerp(FINAL_LOOK, w * w * (3 - 2 * w))
 for fr in range(0, n_cap + n_auth + 1):

@@ -23,3 +23,7 @@ npx @gltf-transform/cli optimize out/batter_raw.glb assets/3d/batter.glb \
 Keep `--prune false`: the web scene reads the `SweetSpot` node to land the ball on the bat at contact (`TC = 1.72` s in `scripts/hero3d.js`).
 
 Assets are cached for 24 h, so after rebuilding rename the model to `batter-<first 8 chars of its sha1>.glb` and update `scripts/hero3d.js` and `index.html`.
+
+## Shots
+
+`build_cover.py --shot <name>` builds any of: `pull` (current hero), `leg_six`, `lofted_straight`, `straight_drive`, `cover_drive`, `on_drive`, `cut`, `sweep` (see `shots.py`). Each prints `LAUNCH_DIR_THREE x 0 z`; put that direction in the `launch = V(...)` line in `scripts/hero3d.js` (pull: `V(0.981, 0, -0.192)*19 + up 5`).

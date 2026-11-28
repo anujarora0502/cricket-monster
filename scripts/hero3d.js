@@ -283,7 +283,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-5bdf1051.glb', (gltf) => {
+  loader.load('/assets/3d/batter-3d7dec7b.glb', (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -311,7 +311,7 @@ if (host && renderer) {
     const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.1).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
-    launch = V(.86, 0, .5).multiplyScalar(19).add(V(0, 9.5, 0)); // leg-side six over mid-wicket: up at the screen, then away to the right
+    launch = V(0.981, 0, -0.192).multiplyScalar(19).add(V(0, 5, 0));
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
     const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];
