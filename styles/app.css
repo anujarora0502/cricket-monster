@@ -803,3 +803,9 @@ kbd { font: 500 11px var(--mono); padding: 2px 6px; border-radius: 5px; border: 
   .hero h1 { font-size: clamp(30px, 8.6vw, 40px); }
   .hero .hero-actions { margin-top: 14px; }
 }
+
+/* Desktop: the batter's stage runs on into the free space right of the content column (the hero clips overflow),
+   so the whole sweep fits at a good size instead of being squeezed into a narrow column. */
+@media (min-width: 900px) {
+  .hero-scene { height: min(620px, calc(100vh - 140px)); min-height: 520px; margin-right: calc(-1 * min(260px, max(var(--gutter), (100vw - 1080px) / 2 + var(--gutter)))); }
+}
