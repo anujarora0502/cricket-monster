@@ -463,6 +463,11 @@
     const feed = $('#monsterFeed');
     if (feed) {
       $('[data-run-slot]')?.insertAdjacentHTML('beforeend', runBarHTML());
+      // desktop: the run bar lives at the top of the side rail, so nothing floats over the feed column
+      const bar = $('#monsterFeed').closest('.mf-wrap').querySelector('.runbar'), slot = $('[data-run-slot]'), rail = $('.mf-rail-in');
+      const wide = matchMedia('(min-width: 1100px)');
+      const place = () => { if (wide.matches && rail) rail.prepend(bar); else slot.append(bar); };
+      place(); wide.addEventListener?.('change', place);
       mountStream(feed); newPostsPill(feed);
       const tk = $('[data-live-ticker]'); if (tk) liveTicker(tk);
     }
@@ -503,6 +508,15 @@
       new MutationObserver(done).observe(res, { attributes: true, attributeFilter: ['hidden'] }); done();
     }
   }
+  // the bar tucks away on scroll only while it's pinned; in its normal place it simply scrolls with the page
+  $$('.runbar').forEach((bar) => {
+    const check = () => {
+      if (getComputedStyle(bar).position !== 'sticky') { bar.classList.remove('stuck'); return; }
+      const top = parseFloat(getComputedStyle(bar).top) || 0;
+      bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= top + 1 && scrollY > 0);
+    };
+    addEventListener('scroll', check, { passive: true }); check();
+  });
   renderRun();
   window.__cmRun = { state: () => S, total: TOTAL };
 })();

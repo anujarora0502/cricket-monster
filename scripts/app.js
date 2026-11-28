@@ -744,3 +744,19 @@
     $('#confirmRegen')?.addEventListener('click', () => { closeSheet($('#regenSheet')); toast('Quiz regenerated'); });
   }
 })();
+
+/* Scrolling down hides the chrome (header and run bar on phones, the compose button everywhere) so nothing sits on
+   what you're reading; any scroll up brings it straight back, as in Instagram and X. */
+(() => {
+  let last = scrollY, acc = 0;
+  const root = document.documentElement;
+  addEventListener('scroll', () => {
+    const y = scrollY, d = y - last; last = y;
+    if (y < 80) { acc = 0; root.classList.remove('scrolling-down'); return; }
+    acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
+    if (acc > 24) root.classList.add('scrolling-down');
+    else if (acc < -12) root.classList.remove('scrolling-down');
+  }, { passive: true });
+  // a focused field (or an open sheet) always keeps the chrome visible
+  addEventListener('focusin', () => root.classList.remove('scrolling-down'));
+})();

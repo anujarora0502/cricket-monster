@@ -1027,3 +1027,99 @@ kbd { font: 500 11px var(--mono); padding: 2px 6px; border-radius: 5px; border: 
   .mf-rail .board li { min-height: 44px; }
   .mf-rail .text-link { min-height: 32px; }
 }
+
+/* =====================================================================
+   Type system, tuned to how Instagram and X read on a phone:
+   15px body, 13–14px meta on one line, bold but modest titles, sentence-case labels.
+   The mono face is kept for numbers only (scores, timers, points).
+   ===================================================================== */
+:root { --t-body: 15px; --t-meta: 13.5px; --t-label: 13px; }
+.eyebrow { font: 600 var(--t-label)/1.25 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.tag { font: 600 12px/1 var(--font); letter-spacing: 0; text-transform: none; height: 24px; padding: 0 10px; }
+.mf-kind { font: 650 var(--t-label)/1.2 var(--font); letter-spacing: 0; text-transform: none; }
+.mf-kind svg { width: 18px; height: 18px; }
+.mf-meta { font: 500 var(--t-meta)/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.h1 { font-size: clamp(26px, 7vw, 40px); font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
+.h2 { font-size: clamp(22px, 5.8vw, 30px); font-weight: 780; letter-spacing: -.025em; line-height: 1.18; }
+.hero h1 { font-size: clamp(32px, 8.8vw, 58px); letter-spacing: -.04em; line-height: 1.02; }
+.lead { font-size: 16px; line-height: 1.5; }
+.btn { font-size: 15px; font-weight: 650; }
+.btn-lg { font-size: 16px; }
+.btn-sm { font-size: 14px; }
+.segmented button { font-size: 14.5px; font-weight: 600; }
+.chip { font-size: 14px; font-weight: 600; }
+.brand { font-size: 17px; }
+
+/* Posts: name and handle on one line each, never wrapping under a label */
+.post { padding: 14px 16px 4px; }
+.post-head { gap: 10px; }
+.post-head .avatar { width: 40px; height: 40px; font-size: 14px; }
+.post-who { flex: 1; }
+.post-who strong { font-size: var(--t-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.post-who span { font-size: var(--t-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.type-pill { flex: none; height: 24px; font-size: 12px; }
+.post-title { margin-top: 10px; font-size: 16px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
+.post-text { margin-top: 4px; font-size: var(--t-body); line-height: 1.45; }
+.post-actions button, .mf-reply { font: 500 var(--t-meta) var(--font); font-variant-numeric: tabular-nums; }
+.post-actions svg, .mf-reply svg { width: 21px; height: 21px; }
+
+/* Feed cards */
+.mf-card { padding: 16px; }
+.mf-q { font-size: 17px; font-weight: 720; line-height: 1.35; letter-spacing: -.012em; }
+.mf-take { font-size: 19px; line-height: 1.3; letter-spacing: -.02em; }
+.mf-foot { font-size: 14px; }
+.mf-options .option { min-height: 50px; font-size: var(--t-body); font-weight: 560; padding: 10px 14px 10px 10px; gap: 12px; }
+.mf-options .option .key { width: 30px; height: 30px; font-size: 12.5px; }
+.mf-share { font: 650 13px var(--font); font-variant-numeric: tabular-nums; }
+.mf-bar { min-height: 46px; font-size: var(--t-body); }
+.mf-bar b { font: 700 14px var(--font); font-variant-numeric: tabular-nums; }
+.mf-side { font-size: 15px; min-height: 48px; }
+.mf-split-lbl { font: 600 13px var(--font); font-variant-numeric: tabular-nums; }
+.mf-clues li { font-size: var(--t-body); }
+.mf-vs p { font-size: var(--t-body); }
+.run-level strong { font-size: 14px; }
+.run-level .num { font: 500 12.5px var(--font); font-variant-numeric: tabular-nums; }
+.run-streak span { font-size: 13px; }
+.mf-live { font-size: var(--t-meta); }
+.option { font-size: 16px; }
+.quiz-q { font-size: clamp(22px, 6.2vw, 30px); line-height: 1.22; }
+
+/* Tab bar: Instagram-style icons, outlined at rest and filled when it's the page you're on */
+.tabbar svg { width: 26px; height: 26px; stroke-width: 1.8; }
+.tabbar a[aria-current="page"] svg .f { fill: currentColor; }
+.tabbar a[aria-current="page"] svg .k { stroke: var(--surface); stroke-width: 2.2; }
+.tabbar a[aria-current="page"] svg { stroke-width: 2; }
+.tabbar a[aria-current="page"] .ico::after { display: none; }
+.tab-avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; font: 700 11px var(--font); box-shadow: 0 0 0 2px var(--surface); }
+.tabbar a[aria-current="page"] .tab-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.tabbar .badge { top: 2px; left: calc(50% + 9px); }
+.tabbar .badge.dot { top: 5px; left: calc(50% + 11px); }
+
+/* Nothing sits on content: scrolling down tucks the chrome away, scrolling up brings it back */
+.site-header, .runbar, .fab, .feed-bar, .mm-tabs { transition: transform .28s var(--ease), opacity .2s, top .28s var(--ease); }
+@media (max-width: 899px) {
+  html.scrolling-down .site-header { transform: translateY(-100%); }
+  html.scrolling-down .feed-bar, html.scrolling-down .mm-tabs { top: 0; }
+}
+html.scrolling-down .runbar.stuck { transform: translateY(calc(-100% - var(--header-h) - 24px)); opacity: 0; pointer-events: none; }
+html.scrolling-down .fab { transform: translateY(24px) scale(.85); opacity: 0; pointer-events: none; }
+/* Fan Feed: the run bar sits in the page there, so it never stacks on the sticky filter chips */
+.feed-layout .runbar { position: relative; top: auto; margin: 14px 0 6px; box-shadow: var(--shadow-1); }
+html.scrolling-down .feed-layout .runbar { transform: none; opacity: 1; pointer-events: auto; }
+/* the last post can always scroll clear of the compose button */
+.feed-layout { padding-bottom: 80px; }
+/* Daily Monster: the docked start button gets a solid backing, so text never shows through it */
+.cta-dock { margin-inline: calc(var(--gutter) * -1); padding: 18px var(--gutter) 10px; background: linear-gradient(to bottom, transparent, var(--bg) 18px); bottom: calc(var(--tabbar-h) + var(--safe-b)); }
+@media (min-width: 900px) { .cta-dock { margin-inline: 0; padding: 0; background: none; } }
+@media (prefers-reduced-motion: reduce) { .site-header, .runbar, .fab, .feed-bar, .mm-tabs { transition: none; } }
+/* one-line names truncate inside the card instead of widening it */
+.posts, .mf-stream { grid-template-columns: minmax(0, 1fr); }
+.post-who { min-width: 0; overflow: hidden; }
+@media (max-width: 360px) { .segmented button { padding: 0 6px; font-size: 14px; min-width: 0; } }
+
+/* desktop: the run bar heads the side rail */
+.mf-rail .runbar { position: static; margin: 0; border-radius: var(--r-lg); padding: 12px; box-shadow: var(--shadow-1); }
+.mf-rail .runbar .run-streak span { display: none; }
+.mf-rail-in { grid-template-columns: minmax(0, 1fr); padding: 2px 3px 6px; margin: -2px -3px 0; }
+.mf-rail-in > * { min-width: 0; }
+.mf-rail .run-level-top { flex-wrap: wrap; row-gap: 1px; }
