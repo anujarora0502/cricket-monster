@@ -319,34 +319,41 @@
     const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
     const titleCase = (v) => v.split(/[\s._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
     const handleOf = (v) => v.toLowerCase().replace(/@.*/, '').replace(/[^a-z0-9_.]/g, '').slice(0, 30) || 'fan';
-    const signIn = (who) => { store.set('cm-session', { ...who, since: Date.now() }); haptic(10); location.replace(next()); };
+    // accepted for now: any email, or any username + password. A short beat on the button, then in.
+    const signIn = (form, who) => {
+      const btn = $('.auth-submit', form); btn.classList.add('busy'); btn.disabled = true;
+      store.set('cm-session', { ...who, since: Date.now() }); haptic(10);
+      setTimeout(() => location.replace(next()), 420);
+    };
     const fail = (form, msg, input) => {
       const p = $('.auth-error', form); p.textContent = msg; p.hidden = false;
       $$('[aria-invalid]', form).forEach((n) => n.removeAttribute('aria-invalid'));
       if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      const g = $('.fgroup:not([hidden])', form); g?.classList.remove('shake'); void g?.offsetWidth; g?.classList.add('shake');
+      haptic([12, 40, 12]);
     };
     $$('.auth-form input').forEach((i) => i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); const p = $('.auth-error', i.closest('form')); if (p) p.hidden = true; }));
 
-    // log in / sign up
+    let method = 'password';
     const setMode = (m, focus = true) => {
       $$('[data-when]').forEach((n) => { n.hidden = n.dataset.when !== m; });
-      document.title = (m === 'signup' ? 'Sign up' : 'Log in') + ' — Cricket Monster';
+      document.title = (m === 'signup' ? 'Create an account' : 'Log in') + ' — Cricket Monster';
       if (focus) $(m === 'signup' ? '#suEmail' : (method === 'email' ? '#loginEmail' : '#loginId'))?.focus({ preventScroll: true });
     };
     $$('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
-    // password or email only
-    let method = 'password';
-    $$('[data-method]').forEach((t) => t.addEventListener('click', () => {
-      method = t.dataset.method;
-      $$('[data-method]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    // username + password, or email only
+    $('[data-method-toggle]').addEventListener('click', (e) => {
+      method = method === 'password' ? 'email' : 'password';
       $('#methodPassword').hidden = method !== 'password'; $('#methodEmail').hidden = method !== 'email';
+      $('span', e.currentTarget).textContent = method === 'email' ? 'Use username and password' : 'Continue with email only';
+      e.currentTarget.classList.toggle('to-password', method === 'email');
       $('.auth-error', $('#loginForm')).hidden = true;
       $(method === 'email' ? '#loginEmail' : '#loginId').focus();
-    }));
+    });
     $$('[data-pw-toggle]').forEach((b) => b.addEventListener('click', () => {
       const i = b.parentElement.querySelector('input'), show = i.type === 'password';
-      i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      i.type = show ? 'text' : 'password'; b.classList.toggle('on', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus();
     }));
 
     $('#loginForm').addEventListener('submit', (e) => {
@@ -354,12 +361,12 @@
       if (method === 'email') {
         const em = $('#loginEmail').value.trim();
         if (!isEmail(em)) return fail(f, 'Enter a valid email address.', $('#loginEmail'));
-        return signIn({ name: titleCase(em.split('@')[0]), username: handleOf(em), email: em });
+        return signIn(f, { name: titleCase(em.split('@')[0]), username: handleOf(em), email: em });
       }
       const id = $('#loginId').value.trim(), pw = $('#loginPw').value;
       if (!id) return fail(f, 'Enter your username or email.', $('#loginId'));
       if (!pw) return fail(f, 'Enter your password.', $('#loginPw'));
-      signIn({ name: titleCase(isEmail(id) ? id.split('@')[0] : id), username: handleOf(id), email: isEmail(id) ? id : '' });
+      signIn(f, { name: titleCase(isEmail(id) ? id.split('@')[0] : id), username: handleOf(id), email: isEmail(id) ? id : '' });
     });
     $('#signupForm').addEventListener('submit', (e) => {
       e.preventDefault(); const f = e.currentTarget;
@@ -368,7 +375,7 @@
       if (!nm) return fail(f, 'Enter your name.', $('#suName'));
       if (!/^[A-Za-z0-9_.]{3,30}$/.test(un)) return fail(f, 'Usernames are 3–30 letters, numbers, dots or underscores.', $('#suUser'));
       if (pw.length < 6) return fail(f, 'Use at least 6 characters for your password.', $('#suPw'));
-      signIn({ name: nm, username: un.toLowerCase(), email: em });
+      signIn(f, { name: nm, username: un.toLowerCase(), email: em });
     });
     setMode(params.get('mode') === 'signup' ? 'signup' : 'login', false);   // no focus on load: it would pop the phone keyboard over the animation
   }

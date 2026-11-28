@@ -200,7 +200,7 @@ if (host && renderer) {
   const docPos = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + r.height / 2 + scrollY, top: r.top + scrollY, bottom: r.bottom + scrollY }; };
   function buildPath() {
     const vw = document.documentElement.clientWidth;
-    const wrap = document.querySelector('.section .wrap') || document.querySelector('.wrap');
+    const wrap = document.querySelector('.section .wrap') || document.querySelector('.wrap') || document.querySelector('main') || document.body;
     const wr = wrap.getBoundingClientRect(), padL = parseFloat(getComputedStyle(wrap).paddingLeft);
     const cL = wr.left + padL, cR = wr.right - padL;
     // land at the size of the spot we land on (on the sign-in page that's the logo ball)
@@ -251,6 +251,12 @@ if (host && renderer) {
     jRaf = requestAnimationFrame(journeyTick);
   }
   function startJourney() {
+    // sign-in page: once it has landed, the logo's own ball takes over, so it moves with the layout (errors, sign-up)
+    if (document.body.dataset.page === 'auth') {
+      jsvg.classList.remove('flying'); jBall.setAttribute('opacity', '0');
+      $('heroEyebrow').classList.add('reached'); $('landingPip').style.visibility = 'visible';
+      return;
+    }
     journeyOn = true;
     jsvg.classList.remove('flying');
     cancelAnimationFrame(jRaf);
@@ -444,12 +450,15 @@ if (host && renderer) {
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
     const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];
     const camDir = CAM_POS.clone().sub(CAM_LOOK).normalize();
-    const sample = (t0, t1, withBat = true) => {
-      const pts = [];
+    // rel: express every point relative to where his body is at that moment (sideways only), because the
+    // camera follows him; then the frame only has to hold the batter and bat around him, not his whole movement
+    const sample = (t0, t1, withBat = true, rel = false) => {
+      const pts = [], right = V().crossVectors(camDir.clone().negate(), V(0, 1, 0)).normalize();
       for (let t = t0; t <= t1 + 1e-6; t += .05) {
         setTime(t);
-        root.traverse((o) => { if (o.isBone) pts.push(o.getWorldPosition(V())); });
-        for (const o of [withBat ? blade : null, helmet, ...feet]) { if (!o) continue; const bb = new THREE.Box3().setFromObject(o); pts.push(bb.min.clone(), bb.max.clone()); }
+        const off = rel && trackBody ? right.clone().multiplyScalar(trackBody().dot(right)) : V();
+        root.traverse((o) => { if (o.isBone) pts.push(o.getWorldPosition(V()).sub(off)); });
+        for (const o of [withBat ? blade : null, helmet, ...feet]) { if (!o) continue; const bb = new THREE.Box3().setFromObject(o); pts.push(bb.min.clone().sub(off), bb.max.clone().sub(off)); }
       }
       return pts;
     };
@@ -461,6 +470,7 @@ if (host && renderer) {
       return c.divideScalar(n);
     };
     trackBody = () => { const c = V(); for (const o of bodyParts) c.add(o.isBone ? o.getWorldPosition(V()) : new THREE.Box3().setFromObject(o).getCenter(V())); return c.divideScalar(bodyParts.length); };
+    window.__cmSize = () => { const bb = new THREE.Box3(); for (const o of [helmet, ...feet, ...bodyParts]) if (o) bb.expandByObject(o); const a = bb.min.clone().project(camera), b = bb.max.clone().project(camera); return +((Math.max(a.y, b.y) - Math.min(a.y, b.y)) / 2).toFixed(3); };
     window.__cmBlade = () => { const bb = new THREE.Box3().setFromObject(blade); let m = 0; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const q = V(x, y, z).project(camera); m = Math.max(m, Math.abs(q.x), Math.abs(q.y)); } return +m.toFixed(3); };
     // debug: where the batter's body sits in the frame right now (normalised -1..1)
     window.__cmBody = () => { const c = V(); for (const o of bodyParts) c.add(o.isBone ? o.getWorldPosition(V()) : new THREE.Box3().setFromObject(o).getCenter(V())); c.divideScalar(bodyParts.length).project(camera); return [+c.x.toFixed(3), +c.y.toFixed(3)]; };
@@ -482,8 +492,8 @@ if (host && renderer) {
     FIT = () => {
       // whole-swing framing, then ease in on the finish
       // batter and bat always fully in frame, as large as that allows, centred on his body
-      const all = fitFor(sample(0, duration - .01), 1.16, bodyAt(0, duration - .01));
-      const fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .4, duration - .01));
+      const all = fitFor(sample(0, duration - .01, true, true), 1.08, V());
+      const fin = fitFor(sample(duration - .4, duration - .01, true, true), 1.3, V());
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
       fitSpot();
     };
