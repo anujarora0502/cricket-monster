@@ -141,14 +141,24 @@ parts = [shell, peak]
 def gpt(ang, dz, r=0.142):                 # point on the grille's curved surface (angle 0 = straight ahead)
     return hc + Vector((math.sin(ang) * r, -math.cos(ang) * r * 1.02, dz))
 def bar(p0, p1, name):
-    g = cyl(name, 0.0026, (p1 - p0).length + 0.004, M_GRILLE, 8); align(g, p0, p1, FWD); return g
-ANGS = [math.radians(a) for a in range(-72, 73, 18)]
-for i, dz in enumerate((-0.035, -0.075, -0.112)):
+    g = cyl(name, 0.0032, (p1 - p0).length + 0.004, M_GRILLE, 8); align(g, p0, p1, FWD); return g
+ANGS = [math.radians(a) for a in range(-78, 79, 13)]
+for i, dz in enumerate((0.012, -0.018, -0.046, -0.072, -0.096, -0.118)):
     for j in range(len(ANGS) - 1):
-        parts.append(bar(gpt(ANGS[j], dz, 0.15), gpt(ANGS[j + 1], dz, 0.15), f"grille_h{i}_{j}"))
-parts.append(bar(gpt(0.0, -0.02, 0.15), gpt(0.0, -0.118, 0.15), "grille_v0"))
-for k, a_ in enumerate((-1.26, 1.26)):
-    parts.append(bar(gpt(a_, 0.0, 0.15), gpt(a_, -0.112, 0.15), f"grille_side{k}"))
+        parts.append(bar(gpt(ANGS[j], dz, 0.142 - i * .002), gpt(ANGS[j + 1], dz, 0.142 - i * .002), f"grille_h{i}_{j}"))
+for k, a_ in enumerate((-0.42, 0.0, 0.42)):
+    parts.append(bar(gpt(a_, 0.02), gpt(a_, -0.124), f"grille_v{k}"))
+# shadowed visor zone behind the grille (real helmets read dark through the bars)
+M_SHADE = mat("visor_shade", (0.015, 0.02, 0.03), 0.9)
+bmv = bmesh.new()
+for i in range(len(ANGS)):
+    for dz in (0.03, -0.13):
+        bmv.verts.new(gpt(ANGS[i], dz, 0.132))
+bmv.verts.ensure_lookup_table()
+for i in range(len(ANGS) - 1):
+    a0, b0, a1, b1 = bmv.verts[2 * i], bmv.verts[2 * i + 1], bmv.verts[2 * i + 2], bmv.verts[2 * i + 3]
+    bmv.faces.new((a0, a1, b1, b0))
+shade = obj_from_bm("visor_shade", bmv, M_SHADE); parts.append(shade)
 for dx in (-0.115, 0.115):
     e = box("earflap", (0.035, 0.09, 0.1), M_HELMET, bevel=0.01); e.location = hc + Vector((dx, -0.03, -0.045)); parts.append(e)
 guard = box("neckguard", (0.17, 0.05, 0.05), M_HELMET, bevel=0.01); guard.location = hc + Vector((0, 0.12, -0.05)); parts.append(guard)
