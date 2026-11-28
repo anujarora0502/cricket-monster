@@ -112,11 +112,29 @@ if (host && renderer) {
   const kick = new THREE.DirectionalLight(0xffe6c4, .9); kick.position.set(1.5, 2, 6); scene.add(kick);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  // the cast shadow fades out softly before the sides of the frame instead of being cut off by them
+  const shadowRes = { value: new THREE.Vector2(1, 1) };
+  floor.material.onBeforeCompile = (sh) => {
+    sh.uniforms.uRes = shadowRes;
+    sh.fragmentShader = 'uniform vec2 uRes;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>',
+      'float fx = gl_FragCoord.x / uRes.x; gl_FragColor.a *= smoothstep(0.0, 0.1, fx) * smoothstep(1.0, 0.9, fx);\n#include <tonemapping_fragment>');
+  };
   const spotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
     const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
   const spot = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), new THREE.MeshBasicMaterial({ map: spotTex, transparent: true, depthWrite: false, opacity: 0 }));
   spot.rotation.x = -Math.PI / 2; spot.position.y = .002; scene.add(spot);
+  // keep the whole glow inside the frame at the zoomed-in finish, on any screen shape (it fades out before the edges)
+  function fitSpot() {
+    if (!CAM_POS_END) return;
+    spot.scale.setScalar(1); setCam(1); camera.updateMatrixWorld();
+    let m = 0;
+    for (const [x, z] of [[1.2, 0], [-1.2, 0], [0, .75], [0, -.75], [.85, .53], [-.85, .53], [.85, -.53], [-.85, -.53]]) {
+      const q = new THREE.Vector3(spot.position.x + x, .002, spot.position.z + z).project(camera);
+      m = Math.max(m, Math.abs(q.x), Math.abs(q.y));
+    }
+    spot.scale.setScalar(Math.min(1, .97 / m));
+  }
   const themeSpot = () => { const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
     spot.material.color.set(dark ? 0x3fcf8e : 0x127a52); spot.userData.max = dark ? .2 : .13; floor.material.opacity = dark ? .55 : .2; };
   themeSpot(); new MutationObserver(themeSpot).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -151,7 +169,7 @@ if (host && renderer) {
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
-    renderer.setSize(w, h, false);
+    renderer.setSize(w, h, false); renderer.getDrawingBufferSize(shadowRes.value);
     camera.aspect = w / h;
     camera.fov = camera.aspect < .9 ? 26 : camera.aspect < 1.3 ? 23 : 21;
     camera.updateProjectionMatrix();
@@ -421,6 +439,7 @@ if (host && renderer) {
       const all = fitFor(sample(0, duration - .01), 1.04, bodyAt(0, duration - .01));
       const fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .4, duration - .01));
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
+      fitSpot();
     };
     FIT(); setCam(0);
     // Final framing: centred on the finish pose, closer in
@@ -430,6 +449,7 @@ if (host && renderer) {
     const ctr = box.getCenter(V());
     const pelvis = root.getObjectByName('pelvis').getWorldPosition(V());
     spot.position.x = pelvis.x; spot.position.z = pelvis.z;
+    fitSpot(); setCam(0);
     void ctr;
     setTime(0);
     renderer.render(scene, camera);
