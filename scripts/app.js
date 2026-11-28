@@ -132,7 +132,7 @@
     return `<article class="post" id="${p.id}" data-post-id="${p.id}" aria-labelledby="t-${p.id}">
       <div class="post-head">
         <span class="avatar ${p.tone}" aria-hidden="true">${esc(p.initials)}</span>
-        <span class="post-who"><strong>${esc(p.author)}</strong><span>@${esc(p.handle)} · ${timeAgo(p.minutes)}</span></span>
+        <span class="post-who"><strong>${esc(p.author)}</strong><span class="handle">@${esc(p.handle)}</span><span class="time">· ${timeAgo(p.minutes).replace(' ago', '')}</span></span>
         <span class="type-pill type-${p.type}">${TYPE_ICONS[p.type]}${TYPE_LABELS[p.type]}</span>
         <button class="post-menu" type="button" data-report aria-label="Report post by ${esc(p.author)}">${FEED_ICONS.more}</button>
       </div>
@@ -176,7 +176,7 @@
     } else {
       if (feedLimit) list = list.slice(0, feedLimit);
       const parts = list.map(postMarkup);
-      if (filter === 'all' && !feedLimit && parts.length > 2) parts.splice(2, 0, promoDaily);
+      if (filter === 'all' && !feedLimit && parts.length > 2 && !document.body.hasAttribute('data-home')) parts.splice(2, 0, promoDaily);
       feedBox.innerHTML = (isGuest && !feedLimit ? welcome : '') + parts.join('') + (feedLimit ? '' : '<p class="end-of-feed">You’re all caught up</p>');
     }
     bindFeed(feedBox);
@@ -213,7 +213,7 @@
     $$('[data-share]', box).forEach((b) => b.addEventListener('click', async () => {
       const a = b.closest('.post');
       const title = $('.post-title', a)?.textContent || 'Cricket Monster';
-      const url = location.origin + '/feed/#' + a.dataset.postId;
+      const url = location.origin + '/#' + a.dataset.postId;
       try {
         if (navigator.share) await navigator.share({ title, url });
         else { await navigator.clipboard.writeText(url); toast('Link copied'); }
@@ -297,8 +297,6 @@
   /* =========================================================
      HOME
      ========================================================= */
-  if (page === 'home') initFeed('#homePosts');
-
   if (page === 'feed') { initFeed('#feedPosts'); initComposer(); }
 
   /* =========================================================
@@ -742,4 +740,16 @@
   const fab = document.querySelector('.fab'), box = document.querySelector('.composer');
   if (!fab || !box || !('IntersectionObserver' in window)) return;
   new IntersectionObserver(([e]) => fab.classList.toggle('away', e.isIntersecting || e.boundingClientRect.top > 0), { threshold: 0 }).observe(box);
+})();
+
+// Mark where you are in the header nav and the tab bar
+(() => {
+  const q = new URLSearchParams(location.search), path = location.pathname.replace(/index\.html$/, '');
+  const key = q.get('view') === 'leaderboard' ? 'leaderboard'
+    : path.startsWith('/daily-monster') ? 'daily'
+    : path.startsWith('/match-monster') ? 'match'
+    : path.startsWith('/profile') ? 'profile'
+    : path === '/' ? 'home' : '';
+  document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelector('[data-focus-email]')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('email')?.focus(); });
 })();

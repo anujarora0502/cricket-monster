@@ -136,7 +136,7 @@ if (host && renderer) {
     spot.scale.setScalar(Math.min(1, .97 / m));
   }
   const themeSpot = () => { const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
-    spot.material.color.set(dark ? 0xffd60a : 0xc9a400); spot.userData.max = dark ? .14 : .12; floor.material.opacity = dark ? .55 : .2; };
+    spot.material.color.set(dark ? 0xffffff : 0x000000); spot.userData.max = dark ? .06 : .05; floor.material.opacity = dark ? .55 : .2; };
   themeSpot(); new MutationObserver(themeSpot).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', themeSpot);
 
