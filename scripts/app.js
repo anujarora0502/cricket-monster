@@ -297,31 +297,7 @@
   /* =========================================================
      HOME
      ========================================================= */
-  if (page === 'home') {
-    feedLimit = 3;
-    initFeed('#homePosts');
-    const picks = store.get('cm-match-picks', {});
-    const status = $('#homePickStatus');
-    const renderPick = () => {
-      $$('[data-home-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.homePick === picks.winner)));
-      if (picks.winner) { status.textContent = `Saved: ${picks.winner} to win · ${Object.values(picks).filter(Boolean).length} of 5 picked`; status.classList.add('ok'); }
-    };
-    $$('[data-home-pick]').forEach((b) => b.addEventListener('click', () => { picks.winner = b.dataset.homePick; store.set('cm-match-picks', picks); haptic(); renderPick(); }));
-    renderPick();
-
-    const fb = $('#warmFeedback');
-    $$('[data-warmup]').forEach((b) => b.addEventListener('click', () => {
-      const opts = $$('[data-warmup]');
-      if (opts.some((o) => o.disabled)) return;
-      const right = b.hasAttribute('data-correct');
-      opts.forEach((o) => { o.disabled = true; if (o.hasAttribute('data-correct')) o.classList.add('correct'); });
-      if (!right) b.classList.add('wrong');
-      haptic(right ? 10 : [12, 40, 12]);
-      const dot = $('#warmOver span');
-      dot.className = right ? 'good' : 'bad';
-      fb.innerHTML = `<div class="feedback ${right ? 'good' : 'bad'}"><strong>${right ? 'Correct. +10' : 'Not quite.'}</strong>A bowler can bowl at most four overs in a T20 innings.</div><a class="text-link" href="/daily-monster/" style="margin-top:6px">Play today’s five ${ICON.arrow}</a>`;
-    }));
-  }
+  if (page === 'home') initFeed('#homePosts');
 
   if (page === 'feed') { initFeed('#feedPosts'); initComposer(); }
 

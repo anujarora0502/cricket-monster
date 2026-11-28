@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0e17" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Cricket Monster: Daily Monster, the 90-second daily cricket quiz, and the Monster Feed of quick-fire questions, polls, hot takes and fan debates. Plus Match Monster picks.">
+<meta name="theme-color" content="#f2f0ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Cricket Monster: Daily Monster, the 90-second daily cricket quiz; Match Monster picks; the fan feed; and the leaderboard.">
 <meta property="og:title" content="Cricket Monster">
-<meta property="og:description" content="Beat the quiz. Own the debate. Call the match.">
+<meta property="og:description" content="Daily Monster, Match Monster, the fan feed and the leaderboard.">
 <meta property="og:image" content="/assets/cricket-monster-og.png">
-<title>Cricket Monster — Beat the quiz. Own the debate. Call the match.</title>
+<title>Cricket Monster</title>
 <link rel="icon" href="/assets/ball.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
@@ -32,97 +32,58 @@
 </div></header>
 
 <main id="main">
-  <!-- Hero: a pitch on the page. The batter steps out and hits a six straight back at you. -->
-  <section class="hero" aria-labelledby="heroTitle" data-ball-section="left">
-    <div class="wrap hero-grid">
-      <div class="hero-scene" id="heroScene" role="img" aria-label="A batter goes down on one knee and sweeps the ball, which flies out towards you and lands on the page">
-      </div>
-      <div class="hero-copy">
-        <span class="eyebrow" id="heroEyebrow"><span class="pip" id="landingPip"></span>Cricket, every single day</span>
-        <h1 id="heroTitle"><span>Beat the quiz.</span><span>Own the debate.</span><span class="accent">Call the match.</span></h1>
-        <p class="lead">Daily Monster: five questions, ninety seconds. Then the Monster Feed: quick-fire questions, polls, hot takes and fans who care as much as you do.</p>
-        <div class="hero-actions">
-          <a class="btn btn-ball btn-lg" href="/daily-monster/">Play Daily Monster</a>
-          <a class="btn btn-lg" href="#feedTitle">Scroll the feed</a>
-        </div>
-        <div class="hero-meta">
-          <span class="faces" aria-hidden="true"><span class="avatar a2">RM</span><span class="avatar a3">DS</span><span class="avatar a4">PP</span><span class="avatar a5">NK</span></span>
-          <span><strong class="num">2,140</strong> fans played today</span>
-        </div>
-      </div>
+  <h1 class="sr-only">Cricket Monster</h1>
+  <!-- The opening moment: the batter sweeps, the ball comes out at you and lands on today's scoreboard -->
+  <section class="hero" aria-label="Opening">
+    <div class="hero-scene" id="heroScene" role="img" aria-label="A batter goes down on one knee and sweeps the ball, which flies out towards you and lands on today’s scoreboard"></div>
+  </section>
+
+  <!-- Today, as a scoreboard -->
+  <section class="board-strip" aria-label="Today" data-ball-section="center">
+    <div class="strip">
+      <a class="sb-tile sb-dm" href="/daily-monster/">
+        <span class="eyebrow sb-k" id="heroEyebrow"><span class="pip" id="landingPip"></span>Daily Monster</span>
+        <strong class="sb-big">5 Qs <span>·</span> 90s</strong>
+        <span class="sb-meta">Closes <span class="num led" data-closes>--:--:--</span></span>
+        <span class="sb-go">Play</span>
+      </a>
+      <a class="sb-tile" href="/match-monster/?view=match&amp;m=brc">
+        <span class="sb-k">Match Monster · 7:30 PM</span>
+        <strong class="sb-big"><i style="--team:#c8102e"></i>BRC <span>v</span> CSK<i style="--team:#f2c230"></i></strong>
+        <span class="sb-meta">Picks lock <span class="num led" data-countdown="4356">01:12:36</span></span>
+      </a>
+      <a class="sb-tile" href="/daily-monster/?view=leaderboard">
+        <span class="sb-k">Leaderboard · This week</span>
+        <strong class="sb-big"><span class="led">#17</span></strong>
+        <span class="sb-meta"><span class="num">320</span> pts · 70 off the top 5</span>
+      </a>
     </div>
   </section>
 
-  <!-- Today -->
-  <section class="section" aria-labelledby="todayTitle" data-ball-section="right">
-    <div class="wrap">
-      <div class="section-head"><div>
-        <span class="eyebrow"><span class="pip"></span>Today · <span data-ist-date>—</span></span>
-        <h2 class="h2" id="todayTitle">Today’s two games.</h2>
-      </div></div>
-      <div class="today">
-        <article class="play-card quiz" aria-labelledby="dmCardTitle">
-          <span class="stitch" aria-hidden="true"></span><span class="stitch two" aria-hidden="true"></span>
-          <div class="play-card-top"><span class="eyebrow">Daily Monster</span><span class="tag" style="background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 25%,transparent)">Closes <span class="num" data-closes>--:--:--</span></span></div>
-          <h3 id="dmCardTitle">Five questions.<br>Ninety seconds.</h3>
-          <div class="stat-row"><div><strong>5</strong><span>questions</span></div><div><strong>90s</strong><span>on the clock</span></div><div><strong>50</strong><span>points max</span></div></div>
-          <a class="btn btn-primary btn-lg btn-block" href="/daily-monster/">Play Daily Monster</a>
-          <p class="small muted">Yesterday you scored 40 and finished #18.</p>
-        </article>
-
-        <article class="play-card" aria-labelledby="mmCardTitle">
-          <div class="play-card-top"><span class="eyebrow">Match Monster · T20</span><span class="tag tag-open">Picks open</span></div>
-          <div class="fixture-mini">
-            <span class="team" style="--team:#c8102e">BRC</span>
-            <span class="when">Locks in<strong data-countdown="4356">01:12:36</strong></span>
-            <span class="team" style="--team:#f2c230">CSK</span>
-          </div>
-          <h3 id="mmCardTitle">Who wins tonight?</h3>
-          <div class="pick-pair" role="group" aria-labelledby="mmCardTitle">
-            <button class="pick-btn" type="button" data-home-pick="Bengaluru" aria-pressed="false" style="--team:#c8102e">Bengaluru</button>
-            <button class="pick-btn" type="button" data-home-pick="Chennai" aria-pressed="false" style="--team:#f2c230">Chennai</button>
-          </div>
-          <p class="status-line" id="homePickStatus" aria-live="polite">Tap a team. It saves instantly.</p>
-          <a class="text-link" href="/match-monster/?view=match&amp;m=brc">Make all five picks <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- The Monster Feed: endless, playable, social -->
-  <section class="section mf-section" aria-labelledby="feedTitle" data-ball-section="center">
+  <!-- Fan Feed -->
+  <section class="mf-section" aria-labelledby="feedTitle">
     <div class="wrap mf-wrap">
-      <div class="mf-top" data-run-slot>
-        <div class="mf-title">
-          <span class="eyebrow"><span class="pip"></span>The Monster Feed</span>
-          <h2 class="h2" id="feedTitle">Play it. Vote it. Argue it.</h2>
-          <p class="mf-live"><span class="tag tag-live">Live</span><span class="mf-ticker" data-live-ticker aria-live="off"></span></p>
-        </div>
-      </div>
-      <div class="mf-stream" id="monsterFeed" aria-label="The Monster Feed"></div>
+      <h2 class="sr-only" id="feedTitle">Fan Feed</h2>
+      <div class="posts" id="homePosts" aria-live="polite"></div>
       <aside class="mf-rail" aria-label="Today on Cricket Monster">
         <div class="mf-rail-in">
-          <a class="mf-rail-card mf-rail-dm" href="/daily-monster/">
-            <span class="eyebrow">Daily Monster · Today</span>
-            <strong>Five questions. Ninety seconds.</strong>
-            <span class="mf-rail-row"><span>Closes in <span class="num" data-closes>--:--:--</span></span><span class="btn btn-sm btn-ball">Play</span></span>
-          </a>
           <section class="mf-rail-card" aria-labelledby="railBoard">
-            <h2 id="railBoard">This week</h2>
-            <ol class="board" data-rail-board></ol>
-            <a class="text-link" href="/daily-monster/?view=leaderboard">Full table <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <h2 id="railBoard">Leaderboard</h2>
+            <ol class="board">
+              <li class="medal-1"><span class="pos">1</span><span class="avatar a2">RM</span><span class="name">Riya M.</span><span class="pts">440</span></li>
+              <li class="medal-2"><span class="pos">2</span><span class="avatar a3">DS</span><span class="name">Dev S.</span><span class="pts">420</span></li>
+              <li class="medal-3"><span class="pos">3</span><span class="avatar a4">PS</span><span class="name">Priya S.</span><span class="pts">400</span></li>
+              <li class="gap" aria-hidden="true"><span>···</span></li>
+              <li class="me" aria-current="true"><span class="pos">17</span><span class="avatar a1">AK</span><span class="name">You</span><span class="pts">320</span></li>
+            </ol>
+            <a class="text-link" href="/daily-monster/?view=leaderboard">Full leaderboard <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </section>
           <section class="mf-rail-card" aria-labelledby="railTrend">
-            <h2 id="railTrend">Trending in Fan Feed</h2>
+            <h2 id="railTrend">Most discussed</h2>
             <a class="trend" href="/feed/#openers"><span class="n">1</span><span><strong>Will India’s new opening pair work long term?</strong><small>312 replies</small></span></a>
             <a class="trend" href="/feed/#impact-player"><span class="n">2</span><span><strong>Has the impact-player rule changed the soul of the IPL?</strong><small>47 replies</small></span></a>
             <a class="trend" href="/feed/#test-cricket"><span class="n">3</span><span><strong>Test cricket is having its best era.</strong><small>63 replies</small></span></a>
           </section>
-          <a class="mf-rail-card mf-rail-mm" href="/match-monster/?view=match&amp;m=brc">
-            <span class="eyebrow">Match Monster · Tonight</span>
-            <strong><span class="team" style="--team:#c8102e">BRC</span> v <span class="team" style="--team:#f2c230">CSK</span></strong>
-            <span class="mf-rail-row"><span>Picks lock at 7:30 PM</span><span class="btn btn-sm">Pick</span></span>
-          </a>
         </div>
       </aside>
     </div>
@@ -152,7 +113,6 @@
 </div>
 
 <script src="/scripts/app.js" defer></script>
-<script src="/scripts/engage.js" defer></script>
 <script type="module" src="/scripts/hero3d.js"></script>
 </body>
 </html>
