@@ -1237,3 +1237,47 @@ body { font-size: 14px; line-height: 1.45; letter-spacing: -.003em; background: 
 [data-page="auth"] .nav, [data-page="auth"] .points-chip, [data-page="auth"] .account-link, [data-page="auth"] .tabbar { display: none; }
 [data-page="auth"] { padding-bottom: 0; }
 .auth-alt { display: block; margin: 0; }
+
+/* ---------------- Log in / Sign up */
+[data-page="auth"] { padding-bottom: 0; }
+.auth-main { min-height: 100svh; display: flex; align-items: center; }
+.auth-split { width: 100%; display: grid; justify-items: center; align-content: center; gap: 0; padding-top: 12px; padding-bottom: 32px; }
+.auth-stage { width: 100%; max-width: 460px; height: clamp(220px, 34svh, 300px); position: relative; }
+.auth-stage::before { content: ""; position: absolute; left: 50%; top: 54%; width: min(92%, 420px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--red) 9%, transparent), color-mix(in srgb, var(--red) 3%, transparent) 60%, transparent); pointer-events: none; }
+.auth-side { width: 100%; max-width: 380px; display: grid; gap: 12px; }
+.auth-side .auth-card { display: block; width: 100%; max-width: none; padding: 4px 0 0; border: 0; border-radius: 16px; background: transparent; text-align: left; }
+h1.auth-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; font: 700 30px/1.1 var(--font); letter-spacing: -.035em; color: var(--ink); }
+.auth-logo .eyebrow { display: inline-flex; }
+#landingPip { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: url(/assets/ball.svg) center / contain no-repeat; box-shadow: none; transform: none; }
+.auth-lead { margin: 10px auto 22px; max-width: 30ch; text-align: center; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.auth-form { display: grid; gap: 12px; }
+.auth-method { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: var(--surface-2); }
+.auth-method button { min-height: 34px; border-radius: 8px; font: 600 13.5px var(--font); color: var(--muted); transition: background .15s, color .15s; }
+.auth-method button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.auth-fields { display: grid; gap: 8px; }
+.float { position: relative; display: block; }
+.float .input { height: 52px; min-height: 52px; padding: 22px 12px 6px; font-size: 15px; }
+.float > span { position: absolute; left: 13px; top: 16px; font-size: 15px; color: var(--muted); pointer-events: none; transition: top .15s var(--ease), font-size .15s var(--ease); }
+.float .input:focus + span, .float .input:not(:placeholder-shown) + span { top: 7px; font-size: 11.5px; }
+.float.pw .input { padding-right: 68px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 36px; padding: 0 10px; border-radius: 8px; font: 600 13.5px var(--font); color: var(--ink); }
+.pw-toggle:hover { background: var(--surface-3); }
+.input[aria-invalid="true"] { border-color: var(--red); background: var(--surface); }
+.auth-error { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--red-ink); }
+.auth-form .btn-lg { margin-top: 4px; }
+p.auth-alt { margin: 0; padding: 18px 16px; border: 1px solid var(--line-2) !important; border-radius: 16px; text-align: center; font-size: 14px; color: var(--ink-2); }
+.auth-alt button { font: 600 14px var(--font); color: var(--accent); }
+.auth-alt button:hover { text-decoration: underline; }
+@media (max-width: 899px) { p.auth-alt { border: 0 !important; padding-top: 8px; } }
+@media (min-width: 900px) {
+  .auth-split { grid-template-columns: 460px 380px; justify-content: center; align-items: center; column-gap: 64px; padding-block: 40px; }
+  .auth-stage { height: 600px; }
+  .auth-side .auth-card { padding: 40px 40px 32px; border: 1px solid var(--line-2); background: var(--surface); }
+}
+/* the logo's ball spot stays empty until the real ball lands in it */
+#landingPip { visibility: hidden; }
+.auth-word { display: inline-block; transform-origin: 0 60%; }
+.auth-split:has(.no-3d) #landingPip { visibility: visible; }
+.auth-side p.auth-alt { text-align: center; }
+@media (min-width: 900px) { .auth-split { align-items: center; } .auth-side { align-self: center; } }
+[data-page="auth"] .auth-main { display: flex; align-items: center; }

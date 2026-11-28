@@ -25,6 +25,17 @@
     chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     ball: '<img src="/assets/ball.svg" alt="" width="44" height="44">',
   };
+  const ME = (() => {
+    const x = window.CM_SESSION || {};
+    const name = (x.name || '').trim() || 'Cricket fan';
+    const ini = name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'CM';
+    return { name, handle: x.username || 'fan', email: x.email || '', initials: ini };
+  })();
+  const paintMe = () => {
+    $$('.account-link .avatar, .tab-avatar, .composer .avatar, .board .me .avatar, .profile-head .avatar').forEach((n) => { n.textContent = ME.initials; });
+    $$('.account-link').forEach((a) => a.setAttribute('aria-label', `Your profile, ${ME.name}`));
+    const h = $('.profile-head h1'); if (h) h.textContent = ME.name;
+  };
   const initials = (name) => name.replace(/^You · /, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const tone = (name) => 'a' + ((name.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 5) + 1);
 
@@ -204,7 +215,7 @@
       if (requireSignIn()) return;
       const input = $('input', f), v = input.value.trim();
       if (!v) return;
-      f.insertAdjacentHTML('afterend', `<div class="comment"><span class="avatar a1" aria-hidden="true">AK</span><p><strong>Arjun K.</strong> <span class="muted">now</span><br>${esc(v)}</p></div>`);
+      f.insertAdjacentHTML('afterend', `<div class="comment"><span class="avatar a1" aria-hidden="true">${esc(ME.initials)}</span><p><strong>${esc(ME.name)}</strong> <span class="muted">now</span><br>${esc(v)}</p></div>`);
       input.value = '';
       const p = posts.find((x) => x.id === f.closest('.post').dataset.postId);
       p.comments += 1;
@@ -264,7 +275,7 @@
       if (!v) { ta.setCustomValidity('Write something before posting.'); ta.reportValidity(); return; }
       const type = $('[data-type][aria-pressed="true"]', sheet)?.dataset.type || 'discussion';
       const lines = v.split(/\n/);
-      posts.unshift({ id: 'local-' + Date.now(), initials: 'AK', tone: 'a1', author: 'Arjun K.', handle: 'arjun_k_42', minutes: 0, type, title: lines[0].slice(0, 120), text: lines.slice(1).join(' ').trim(), likes: 0, comments: 0 });
+      posts.unshift({ id: 'local-' + Date.now(), initials: ME.initials, tone: 'a1', author: ME.name, handle: ME.handle, minutes: 0, type, title: lines[0].slice(0, 120), text: lines.slice(1).join(' ').trim(), likes: 0, comments: 0 });
       ta.value = ''; count.textContent = '0 / 1000';
       closeSheet(sheet);
       sort = 'newest';
@@ -287,8 +298,8 @@
     const inList = rank <= rows.length + 1;
     if (inList) rows.splice(rank - 1, 0, me);
     const top = rows.slice(0, 3);
-    const podium = [[2, top[1]], [1, top[0]], [3, top[2]]].map(([pos, [name, s, t, isMe]]) => `<li class="p-${pos}"><span class="avatar ${isMe ? 'a1' : tone(name)}" aria-hidden="true">${isMe ? 'AK' : initials(name)}</span><span class="p-name">${esc(name)}</span><span class="p-score">${pts(s)}</span>${t ? `<span class="p-time">${t}</span>` : ''}<span class="p-step" aria-label="Rank ${pos}">${pos}</span></li>`).join('');
-    const row = (pos, name, s, t, isMe) => `<li${isMe ? ' class="me" aria-current="true"' : ''}><span class="pos">${pos}</span><span class="avatar ${isMe ? 'a1' : tone(name)}" aria-hidden="true">${isMe ? 'AK' : initials(name)}</span><span class="name">${esc(name)}${isMe ? '<small>Arjun K.</small>' : t ? `<small>${t}</small>` : ''}</span><span class="pts">${pts(s)}</span></li>`;
+    const podium = [[2, top[1]], [1, top[0]], [3, top[2]]].map(([pos, [name, s, t, isMe]]) => `<li class="p-${pos}"><span class="avatar ${isMe ? 'a1' : tone(name)}" aria-hidden="true">${isMe ? esc(ME.initials) : initials(name)}</span><span class="p-name">${esc(name)}</span><span class="p-score">${pts(s)}</span>${t ? `<span class="p-time">${t}</span>` : ''}<span class="p-step" aria-label="Rank ${pos}">${pos}</span></li>`).join('');
+    const row = (pos, name, s, t, isMe) => `<li${isMe ? ' class="me" aria-current="true"' : ''}><span class="pos">${pos}</span><span class="avatar ${isMe ? 'a1' : tone(name)}" aria-hidden="true">${isMe ? esc(ME.initials) : initials(name)}</span><span class="name">${esc(name)}${isMe ? `<small>${esc(ME.name)}</small>` : t ? `<small>${t}</small>` : ''}</span><span class="pts">${pts(s)}</span></li>`;
     let list = rows.slice(3).map(([n, s, t, m], i) => row(i + 4, n, s, t, m)).join('');
     if (!inList) list += '<li class="gap" aria-hidden="true"><span>···</span></li>' + row(rank, ...me);
     return { podium, list };
@@ -297,43 +308,83 @@
   /* =========================================================
      HOME
      ========================================================= */
+  paintMe();
   if (page === 'feed') { initFeed('#feedPosts'); initComposer(); }
 
   /* =========================================================
      AUTH
      ========================================================= */
   if (page === 'auth') {
-    const views = { form: $('#authForm'), inbox: $('#inboxView'), link: $('#linkView') };
-    const show = (v) => Object.values(views).forEach((n) => { n.hidden = n !== v; });
-    let resendTimer;
-    $('#magicLinkForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      $('#sentEmail').textContent = $('#email').value;
-      show(views.inbox);
-      let left = 50;
-      const btn = $('#resend');
-      btn.disabled = true;
-      clearInterval(resendTimer);
-      const upd = () => { btn.textContent = left > 0 ? `Resend in 0:${pad(left)}` : 'Resend link'; btn.disabled = left > 0; left--; if (left < 0) clearInterval(resendTimer); };
-      upd(); resendTimer = setInterval(upd, 1000);
+    const next = () => (window.CM_SAFE_NEXT ? window.CM_SAFE_NEXT(params.get('next')) : '/');
+    const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    const titleCase = (v) => v.split(/[\s._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+    const handleOf = (v) => v.toLowerCase().replace(/@.*/, '').replace(/[^a-z0-9_.]/g, '').slice(0, 30) || 'fan';
+    const signIn = (who) => { store.set('cm-session', { ...who, since: Date.now() }); haptic(10); location.replace(next()); };
+    const fail = (form, msg, input) => {
+      const p = $('.auth-error', form); p.textContent = msg; p.hidden = false;
+      $$('[aria-invalid]', form).forEach((n) => n.removeAttribute('aria-invalid'));
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+    };
+    $$('.auth-form input').forEach((i) => i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); const p = $('.auth-error', i.closest('form')); if (p) p.hidden = true; }));
+
+    // log in / sign up
+    const setMode = (m, focus = true) => {
+      $$('[data-when]').forEach((n) => { n.hidden = n.dataset.when !== m; });
+      document.title = (m === 'signup' ? 'Sign up' : 'Log in') + ' — Cricket Monster';
+      if (focus) $(m === 'signup' ? '#suEmail' : (method === 'email' ? '#loginEmail' : '#loginId'))?.focus({ preventScroll: true });
+    };
+    $$('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    // password or email only
+    let method = 'password';
+    $$('[data-method]').forEach((t) => t.addEventListener('click', () => {
+      method = t.dataset.method;
+      $$('[data-method]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      $('#methodPassword').hidden = method !== 'password'; $('#methodEmail').hidden = method !== 'email';
+      $('.auth-error', $('#loginForm')).hidden = true;
+      $(method === 'email' ? '#loginEmail' : '#loginId').focus();
+    }));
+    $$('[data-pw-toggle]').forEach((b) => b.addEventListener('click', () => {
+      const i = b.parentElement.querySelector('input'), show = i.type === 'password';
+      i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    }));
+
+    $('#loginForm').addEventListener('submit', (e) => {
+      e.preventDefault(); const f = e.currentTarget;
+      if (method === 'email') {
+        const em = $('#loginEmail').value.trim();
+        if (!isEmail(em)) return fail(f, 'Enter a valid email address.', $('#loginEmail'));
+        return signIn({ name: titleCase(em.split('@')[0]), username: handleOf(em), email: em });
+      }
+      const id = $('#loginId').value.trim(), pw = $('#loginPw').value;
+      if (!id) return fail(f, 'Enter your username or email.', $('#loginId'));
+      if (!pw) return fail(f, 'Enter your password.', $('#loginPw'));
+      signIn({ name: titleCase(isEmail(id) ? id.split('@')[0] : id), username: handleOf(id), email: isEmail(id) ? id : '' });
     });
-    $('#resend')?.addEventListener('click', () => toast('New link sent'));
-    $('#differentEmail')?.addEventListener('click', () => { show(views.form); $('#email').focus(); });
-    $('#newLink')?.addEventListener('click', () => show(views.form));
-    const s = params.get('state');
-    if (s === 'expired' || s === 'invalid') {
-      if (s === 'invalid') { $('#linkTitle').textContent = 'This link isn’t valid'; $('#linkText').textContent = 'It may have been used already or copied incompletely. Get a new one to continue.'; }
-      show(views.link);
-    }
+    $('#signupForm').addEventListener('submit', (e) => {
+      e.preventDefault(); const f = e.currentTarget;
+      const em = $('#suEmail').value.trim(), nm = $('#suName').value.trim(), un = $('#suUser').value.trim(), pw = $('#suPw').value;
+      if (!isEmail(em)) return fail(f, 'Enter a valid email address.', $('#suEmail'));
+      if (!nm) return fail(f, 'Enter your name.', $('#suName'));
+      if (!/^[A-Za-z0-9_.]{3,30}$/.test(un)) return fail(f, 'Usernames are 3–30 letters, numbers, dots or underscores.', $('#suUser'));
+      if (pw.length < 6) return fail(f, 'Use at least 6 characters for your password.', $('#suPw'));
+      signIn({ name: nm, username: un.toLowerCase(), email: em });
+    });
+    setMode(params.get('mode') === 'signup' ? 'signup' : 'login', false);   // no focus on load: it would pop the phone keyboard over the animation
   }
 
   /* =========================================================
      PROFILE
      ========================================================= */
   if (page === 'profile') {
-    const u = $('#username');
-    u.value = store.get('cm-username', u.value);
-    $('#profileForm')?.addEventListener('submit', (e) => { e.preventDefault(); store.set('cm-username', u.value.trim()); toast('Username saved'); });
+    const u = $('#username'), em = $('#profileEmail');
+    u.value = ME.handle; if (em) em.value = ME.email || 'Signed in with a username';
+    $('#profileForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = u.value.trim().toLowerCase();
+      if (!/^[a-z0-9_.]{3,30}$/.test(v)) { toast('Usernames are 3–30 letters, numbers, dots or underscores'); return; }
+      store.set('cm-session', { ...(window.CM_SESSION || {}), username: v }); toast('Username saved');
+    });
   }
 
   /* =========================================================
@@ -752,4 +803,12 @@
     : path === '/' ? 'home' : '';
   document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.querySelector('[data-focus-email]')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('email')?.focus(); });
+})();
+
+// Signed-in identity everywhere, and log out
+(() => {
+  document.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', () => {
+    try { localStorage.removeItem('cm-session'); } catch (e) {}
+    location.replace('/sign-in/');
+  }));
 })();

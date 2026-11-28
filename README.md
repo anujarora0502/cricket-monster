@@ -7,10 +7,12 @@ Static HTML, CSS and JavaScript with no build step. Live at https://cricket-mons
 | `/` | **Home is the feed.** Today's Daily Monster, Match Monster and your leaderboard rank on top, then the composer, filters and posts; on desktop a rail with the leaderboard and popular posts. `/feed` redirects here. |
 | `/daily-monster/` | Intro with closing countdown, 90-second quiz with ball-dot progress, result with over summary and shareable score, podium leaderboard |
 | `/match-monster/` | Fixture cards, one-question-at-a-time picks with a team sheet, locked state, results breakdown, leaderboard |
-| `/sign-in/` | Instagram-style sign in / sign up: the 3D batter's sweep beside the form; the ball lands on the logo |
+| `/sign-in/` | Log in (username or email + password, or email only) and sign up. The 3D batter's sweep sits beside the form; the ball flies to the logo, knocks the wordmark and settles beside it (straight on desktop, curving on phones). |
 | `/profile/`, `/admin/` | Account and admin tools |
 
 There's no backend: posts, picks and scores are sample data and browser storage only.
+
+**Sign-in (for now):** every page needs you signed in (`scripts/session.js` runs in `<head>` and sends you to `/sign-in/?next=…`, then back). Any email, or any username with any password, is accepted and kept in this browser (`localStorage` key `cm-session`). Log out is on the profile page. Replace this with the real account API before launch.
 
 ## Run locally
 

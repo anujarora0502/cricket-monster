@@ -149,7 +149,15 @@ if (host && renderer) {
   let CAM_LOOK_END = CAM_LOOK.clone(), CAM_POS_END = CAM_POS.clone(), FIT = null;
   const camLook = CAM_LOOK.clone();
   // After the shot the camera eases in on the held finish
-  function setCam(k) { const e = k * k * (3 - 2 * k); camLook.lerpVectors(CAM_LOOK, CAM_LOOK_END, e); camera.position.lerpVectors(CAM_POS, CAM_POS_END, e); camera.lookAt(camLook); spot.material.opacity = (spot.userData.max || .13) * e; }
+  // keep the batter centred: after framing, pan sideways so his body sits on the centre line
+  let trackBody = null;
+  function centreOnBody() {
+    if (!trackBody) return;
+    const fwd = camLook.clone().sub(camera.position).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    const shift = right.multiplyScalar(trackBody().sub(camLook).dot(right));
+    camLook.add(shift); camera.position.add(shift); camera.lookAt(camLook);
+  }
+  function setCam(k) { const e = k * k * (3 - 2 * k); camLook.lerpVectors(CAM_LOOK, CAM_LOOK_END, e); camera.position.lerpVectors(CAM_POS, CAM_POS_END, e); camera.lookAt(camLook); spot.material.opacity = (spot.userData.max || .13) * e;  centreOnBody(); }
 
   // The one ball (same look as /assets/ball.svg)
   const ballTex = (() => {
@@ -195,7 +203,9 @@ if (host && renderer) {
     const wrap = document.querySelector('.section .wrap') || document.querySelector('.wrap');
     const wr = wrap.getBoundingClientRect(), padL = parseFloat(getComputedStyle(wrap).paddingLeft);
     const cL = wr.left + padL, cR = wr.right - padL;
-    ballR = vw >= 900 ? 9 : 7;
+    // land at the size of the spot we land on (on the sign-in page that's the logo ball)
+    const pipW = $('landingPip').getBoundingClientRect().width;
+    ballR = pipW >= 12 ? pipW / 2 : (vw >= 900 ? 9 : 7);
     const room = Math.min(cL, vw - cR), off = room >= 64 ? 36 : room / 2;
     const xL = cL - off, xR = cR + off;
     const pip = docPos($('landingPip'));
@@ -312,22 +322,52 @@ if (host && renderer) {
     jsvg.classList.add('flying');
     const to = { x: table[0].x, y: table[0].y };
     const p0 = { x: h.x + scrollX, y: h.y + scrollY };
-    const pad = 28, minX = scrollX + pad, maxX = scrollX + innerWidth - pad, minY = scrollY + pad;
-    // keep heading the way it was travelling for a beat, but stay inside the viewport
-    const p1 = { x: clamp(p0.x + h.vx * .3, minX, maxX), y: clamp(p0.y + h.vy * .3, minY, scrollY + innerHeight - pad) };
-    const p2 = { x: clamp(lerp(p1.x, to.x, .6), minX, maxX), y: Math.max(minY, Math.min(p1.y, to.y) - 60) };
-    const big = Math.max(h.r * 1.6, Math.min(52, innerWidth * .12)), start = performance.now(), dur = 1250;
+    const desktop = innerWidth >= 900;
+    // the ball strikes the "Cricket Monster" wordmark, knocks it, and rebounds into its spot beside it
+    const word = document.querySelector('.auth-word');
+    let hit = null;
+    if (word) { const r = word.getBoundingClientRect(); hit = { x: r.left + scrollX - ballR + 3, y: to.y }; }
+    const aim = hit || to, start = performance.now();
     placeJ(p0.x, p0.y, 0, h.r); jBall.setAttribute('opacity', '1');
-    const step = (now) => {
-      const k = clamp((now - start) / dur, 0, 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      const u = 1 - e;
-      const x = u * u * u * p0.x + 3 * u * u * e * p1.x + 3 * u * e * e * p2.x + e * e * e * to.x;
-      const y = u * u * u * p0.y + 3 * u * u * e * p1.y + 3 * u * e * e * p2.y + e * e * e * to.y;
-      const r = k < .4 ? lerp(h.r, big, smooth(k / .4)) : lerp(big, ballR, smooth((k - .4) / .6));
-      placeJ(x, y, k * 900, r);
-      if (k < 1) requestAnimationFrame(step); else bounce(to);
-    };
-    requestAnimationFrame(step);
+    const arrive = () => (hit ? knock() : startJourney());
+
+    if (desktop) {
+      // desktop: straight to the login card's logo, no spin, gathering pace
+      const dur = Math.max(520, Math.min(900, Math.hypot(aim.x - p0.x, aim.y - p0.y) * 1.1));
+      const fly = (now) => {
+        const k = clamp((now - start) / dur, 0, 1), e = k * (.55 + .45 * k);
+        placeJ(lerp(p0.x, aim.x, e), lerp(p0.y, aim.y, e), 0, lerp(h.r, ballR, smooth(k)));
+        if (k < 1) requestAnimationFrame(fly); else arrive();
+      };
+      requestAnimationFrame(fly);
+    } else {
+      // phone: the curving, spinning flight (keeps heading the way it was going, then sweeps round to the logo)
+      const pad = 28, minX = scrollX + pad, maxX = scrollX + innerWidth - pad, minY = scrollY + pad;
+      const p1 = { x: clamp(p0.x + (h.vx || 0) * .3, minX, maxX), y: clamp(p0.y + (h.vy || 0) * .3, minY, scrollY + innerHeight - pad) };
+      const p2 = { x: clamp(lerp(p1.x, aim.x, .6), minX, maxX), y: Math.max(minY, Math.min(p1.y, aim.y) - 60) };
+      const big = Math.max(h.r * 1.6, Math.min(52, innerWidth * .12)), dur = 1250;
+      const fly = (now) => {
+        const k = clamp((now - start) / dur, 0, 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, u = 1 - e;
+        const x = u * u * u * p0.x + 3 * u * u * e * p1.x + 3 * u * e * e * p2.x + e * e * e * aim.x;
+        const y = u * u * u * p0.y + 3 * u * u * e * p1.y + 3 * u * e * e * p2.y + e * e * e * aim.y;
+        const r = k < .4 ? lerp(h.r, big, smooth(k / .4)) : lerp(big, ballR, smooth((k - .4) / .6));
+        placeJ(x, y, k * 720, r);   // two full turns, so it arrives upright
+        if (k < 1) requestAnimationFrame(fly); else arrive();
+      };
+      requestAnimationFrame(fly);
+    }
+
+    function knock() {
+      word.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(9px) rotate(1.2deg)', offset: .28 }, { transform: 'translateX(-2px) rotate(-.3deg)', offset: .68 }, { transform: 'translateX(0)' }], { duration: 560, easing: 'cubic-bezier(.25,.7,.35,1)' });
+      const t0 = performance.now();
+      const back = (now) => {
+        const k = clamp((now - t0) / 460, 0, 1), e = 1 - Math.pow(1 - k, 3);
+        const sq = k < .18 ? 1 + .22 * Math.sin(k / .18 * Math.PI) : 1;      // squash against the letters
+        placeJ(lerp(hit.x, to.x, e), lerp(hit.y, to.y, e) - Math.sin(k * Math.PI) * 10, 0, ballR, sq);
+        if (k < 1) requestAnimationFrame(back); else startJourney();
+      };
+      requestAnimationFrame(back);
+    }
   }
 
   let prevS = null;
@@ -340,14 +380,16 @@ if (host && renderer) {
     const bp = exited ? null : ballAt(animT);
     ball.visible = !!bp;
     if (bp) {
-      ball.position.copy(bp); ball.rotation.x -= dt * 30;
+      ball.position.copy(bp); if (animT < TC || innerWidth < 900) ball.rotation.x -= dt * 30;   // desktop: no spin once it's coming at you
       if (animT > TC) {
         const s = onScreen(bp), m = 70;
         const vw = innerWidth, vh = innerHeight;
         const r = (.036 * 1.6 / (camera.position.distanceTo(bp) * Math.tan(camera.fov * Math.PI / 360))) * (s.rect.height / 2);
         if (prevS) { s.vx = (s.x - prevS.x) / Math.max(dt, .001); s.vy = (s.y - prevS.y) / Math.max(dt, .001); }
         // hand over while still well inside the frame (near an edge, or once it's big and close)
-        if (s.x < m || s.x > vw - m || s.y < m || s.y > vh - m || r > 26 || bp.distanceTo(camera.position) < 2.2) {
+        const R = s.rect, L = Math.max(0, R.left), T = Math.max(0, R.top), Rr = Math.min(vw, R.right), Bb = Math.min(vh, R.bottom), mm = Math.min(m, (Rr - L) * .12, (Bb - T) * .12);
+        // hand over before it reaches the edge of the batter's stage (or of the screen, whichever is nearer)
+        if (s.x < L + mm || s.x > Rr - mm || s.y < T + mm || s.y > Bb - mm || r > 26 || bp.distanceTo(camera.position) < 2.2) {
           exited = true; ball.visible = false;
           host.classList.add('six');
           returnToPage({ x: s.x, y: s.y, r: Math.max(r, 4), vx: s.vx || 400, vy: s.vy || -200 });
@@ -418,6 +460,10 @@ if (host && renderer) {
       for (let t = t0; t <= t1 + 1e-6; t += .1) { setTime(t); for (const o of bodyParts) { (o.isBone ? c.add(o.getWorldPosition(V())) : c.add(new THREE.Box3().setFromObject(o).getCenter(V()))); n++; } }
       return c.divideScalar(n);
     };
+    trackBody = () => { const c = V(); for (const o of bodyParts) c.add(o.isBone ? o.getWorldPosition(V()) : new THREE.Box3().setFromObject(o).getCenter(V())); return c.divideScalar(bodyParts.length); };
+    window.__cmBlade = () => { const bb = new THREE.Box3().setFromObject(blade); let m = 0; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const q = V(x, y, z).project(camera); m = Math.max(m, Math.abs(q.x), Math.abs(q.y)); } return +m.toFixed(3); };
+    // debug: where the batter's body sits in the frame right now (normalised -1..1)
+    window.__cmBody = () => { const c = V(); for (const o of bodyParts) c.add(o.isBone ? o.getWorldPosition(V()) : new THREE.Box3().setFromObject(o).getCenter(V())); c.divideScalar(bodyParts.length).project(camera); return [+c.x.toFixed(3), +c.y.toFixed(3)]; };
     const fitFor = (pts, margin, body) => {
       // Exact fit: project every sampled point into the camera's view and find the closest distance that keeps all of them in frame
       const fwd = camDir.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
@@ -436,7 +482,7 @@ if (host && renderer) {
     FIT = () => {
       // whole-swing framing, then ease in on the finish
       // batter and bat always fully in frame, as large as that allows, centred on his body
-      const all = fitFor(sample(0, duration - .01), 1.04, bodyAt(0, duration - .01));
+      const all = fitFor(sample(0, duration - .01), 1.16, bodyAt(0, duration - .01));
       const fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .4, duration - .01));
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
       fitSpot();
@@ -462,7 +508,7 @@ if (host && renderer) {
       buildPath();                     // measure the ball's page path now, not mid-swing
       setTimeout(play, 600);
     });
-  }, undefined, (e) => { console.error('hero model failed', e); host.classList.add('no-3d'); });
+  }, undefined, (e) => { console.error('hero model failed', e); host.classList.add('no-3d'); const pip = $('landingPip'); if (pip) pip.style.visibility = 'visible'; });
 
   addEventListener('scroll', () => { if (running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
