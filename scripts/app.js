@@ -136,25 +136,29 @@
   ];
   const timeAgo = (m) => (m < 1 ? 'now' : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`);
 
+  // A feed of cards, each type with its own character: a question to answer, a performance with its
+  // figures on a scoreboard strip and the photo edge to edge, a hot take as a pull-quote, a meme that looks like one.
   function postMarkup(p) {
+    const fig = p.type === 'performance' ? /\b(\d{1,2})-(\d{1,2})-(\d{1,3})-(\d{1,2})\b/.exec(`${p.title} ${p.text || ''}`) : null;
+    const stat = fig ? `<div class="fp-stat" role="img" aria-label="Bowling figures ${fig[1]} overs, ${fig[2]} maidens, ${fig[3]} runs, ${fig[4]} wickets">${['Overs', 'Maidens', 'Runs', 'Wickets'].map((l, i) => `<span><b class="num">${fig[i + 1]}</b><small>${l}</small></span>`).join('')}</div>` : '';
     const media = p.image
-      ? `<img class="post-image" src="${p.image}" alt="${esc(p.alt || '')}" loading="lazy" decoding="async">`
-      : p.meme ? `<div class="post-meme" role="img" aria-label="Meme: ${esc(p.meme.join(' '))}">${esc(p.meme[0])}<span>${esc(p.meme[1])}</span></div>` : '';
-    return `<article class="post" id="${p.id}" data-post-id="${p.id}" aria-labelledby="t-${p.id}">
-      <div class="post-head">
+      ? `<figure class="fp-media"><img src="${p.image}" alt="${esc(p.alt || '')}" loading="lazy" decoding="async"></figure>`
+      : p.meme ? `<div class="fp-memeimg" role="img" aria-label="Meme: ${esc(p.meme.join(' '))}"><span>${esc(p.meme[0])}</span><span>${esc(p.meme[1])}</span></div>` : '';
+    const text = p.text && p.text !== p.title ? `<p class="post-text">${esc(p.text)}</p>` : '';
+    return `<article class="post fp fp-${p.type}" id="${p.id}" data-post-id="${p.id}" aria-labelledby="t-${p.id}">
+      <header class="fp-head">
         <span class="avatar ${p.tone}" aria-hidden="true">${esc(p.initials)}</span>
-        <span class="post-who"><strong>${esc(p.author)}</strong><span class="handle">@${esc(p.handle)}</span><span class="time">· ${timeAgo(p.minutes).replace(' ago', '')}</span></span>
-        <span class="type-pill type-${p.type}">${TYPE_ICONS[p.type]}${TYPE_LABELS[p.type]}</span>
+        <span class="fp-who"><strong>${esc(p.author)}</strong><span>@${esc(p.handle)} · ${timeAgo(p.minutes).replace(' ago', '')}</span></span>
+        <span class="fp-tag fp-tag-${p.type}">${TYPE_LABELS[p.type]}</span>
         <button class="post-menu" type="button" data-report aria-label="Report post by ${esc(p.author)}">${FEED_ICONS.more}</button>
-      </div>
-      <h3 class="post-title" id="t-${p.id}">${esc(p.title)}</h3>
-      ${p.text && p.text !== p.title ? `<p class="post-text">${esc(p.text)}</p>` : ''}
-      ${media}
-      <div class="post-actions">
+      </header>
+      <div class="fp-body"><h3 class="post-title" id="t-${p.id}">${esc(p.title)}</h3>${p.type === 'meme' ? '' : text}</div>
+      ${stat}${media}${p.type === 'meme' ? text : ''}
+      <footer class="post-actions">
         <button type="button" data-like aria-pressed="${p.liked ? 'true' : 'false'}" aria-label="Applaud, ${p.likes} applause">${FEED_ICONS.like}<span>${fmtCount(p.likes)}</span></button>
         <button type="button" data-comments aria-expanded="false" aria-label="${p.comments} replies">${FEED_ICONS.comment}<span>${fmtCount(p.comments)}</span></button>
-        <button type="button" data-share aria-label="Share post">${FEED_ICONS.share}<span class="share-label">Share</span></button>
-      </div>
+        <button type="button" class="fp-share" data-share aria-label="Share post">${FEED_ICONS.share}</button>
+      </footer>
       <div class="comments" data-comments-panel hidden>
         <form class="reply-form" data-reply><label class="sr-only" for="c-${p.id}">Write a reply</label><input class="input" id="c-${p.id}" maxlength="500" placeholder="Add a reply" autocomplete="off"><button class="btn btn-primary btn-sm">Reply</button></form>
         <div class="comment"><span class="avatar a4" aria-hidden="true">DS</span><p><strong>Dev S.</strong> <span class="muted">12m</span><br>The planning was spot on. Pressure built over several overs.</p></div>

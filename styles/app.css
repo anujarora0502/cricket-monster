@@ -403,33 +403,12 @@ body.immersive .site-header, body.immersive .tabbar, body.immersive .page-footer
 @media (min-width: 900px) { .lb-preview { grid-template-columns: .8fr 1.2fr; gap: 56px; align-items: center; } }
 
 /* ---------- Posts ---------- */
-.posts { display: grid; gap: 12px; }
-.post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 16px 6px; scroll-margin-top: calc(var(--header-h) + 60px); }
-.post-head { display: flex; align-items: center; gap: 10px; }
-.post-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.post-who strong { font-size: 14.5px; font-weight: 650; }
-.post-who span { font-size: 12.5px; color: var(--muted); }
-.type-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--ink-2); }
-.type-pill svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
 .type-discussion { background: color-mix(in srgb, #3657a8 11%, transparent); color: color-mix(in srgb, #3657a8 80%, var(--ink)); }
 .type-performance { background: var(--accent-soft); color: var(--accent); }
 .type-opinion { background: var(--gold-soft); color: var(--gold); }
 .type-meme { background: color-mix(in srgb, #7a4a9a 12%, transparent); color: color-mix(in srgb, #7a4a9a 85%, var(--ink)); }
-.post-menu { width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
-.post-menu:hover { background: var(--surface-2); }
-.post-menu svg { width: 18px; height: 18px; fill: currentColor; }
-.post-title { margin-top: 12px; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
-.post-text { margin-top: 4px; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
-.post-image { margin-top: 12px; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
-.post-meme { margin-top: 12px; border-radius: var(--r); background: var(--ink); color: var(--on-primary); padding: 30px 20px; text-align: center; font-weight: 800; font-size: 22px; letter-spacing: -.02em; line-height: 1.2; }
-.post-meme span { display: block; margin-top: 4px; font-weight: 500; font-size: 16px; opacity: .72; }
-.post-actions { display: flex; gap: 4px; margin: 8px -8px 0; }
-.post-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: var(--r-pill); font: 550 13.5px var(--mono); color: var(--muted); transition: color .15s, background .15s; }
-.post-actions button:hover { background: var(--surface-2); color: var(--ink); }
-.post-actions button:last-child { margin-left: auto; font-family: var(--font); }
-.post-actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.post-actions [data-like][aria-pressed="true"] { color: var(--red); }
-.post-actions [data-like][aria-pressed="true"] svg { fill: var(--red-soft); animation: pop .45s var(--ease-spring); }
+
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-8deg); } 100% { transform: scale(1); } }
 .comments { border-top: 1px solid var(--line); margin: 6px -16px 0; padding: 12px 16px 14px; display: grid; gap: 12px; }
 .comment { display: flex; gap: 10px; font-size: 14px; line-height: 1.5; }
@@ -882,17 +861,6 @@ kbd { font: 500 11px var(--mono); padding: 2px 6px; border-radius: 5px; border: 
 .brand { font-size: 17px; }
 
 /* Posts: name and handle on one line each, never wrapping under a label */
-.post { padding: 14px 16px 4px; }
-.post-head { gap: 10px; }
-.post-head .avatar { width: 40px; height: 40px; font-size: 14px; }
-.post-who { flex: 1; }
-.post-who strong { font-size: var(--t-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.post-who span { font-size: var(--t-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.type-pill { flex: none; height: 24px; font-size: 12px; }
-.post-title { margin-top: 10px; font-size: 16px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
-.post-text { margin-top: 4px; font-size: var(--t-body); line-height: 1.45; }
-.post-actions button, .mf-reply { font: 500 var(--t-meta) var(--font); font-variant-numeric: tabular-nums; }
-.post-actions svg, .mf-reply svg { width: 21px; height: 21px; }
 
 /* Feed cards */
 .option { font-size: 16px; }
@@ -924,8 +892,7 @@ html.scrolling-down .fab { transform: translateY(24px) scale(.85); opacity: 0; p
 @media (min-width: 900px) { .cta-dock { margin-inline: 0; padding: 0; background: none; } }
 @media (prefers-reduced-motion: reduce) { .site-header, .runbar, .fab, .feed-bar, .mm-tabs { transition: none; } }
 /* one-line names truncate inside the card instead of widening it */
-.posts, .mf-stream { grid-template-columns: minmax(0, 1fr); }
-.post-who { min-width: 0; overflow: hidden; }
+
 @media (max-width: 360px) { .segmented button { padding: 0 6px; font-size: 14px; min-width: 0; } }
 
 /* desktop: the run bar heads the side rail */
@@ -949,8 +916,7 @@ body { font-size: 15px; line-height: 1.5; letter-spacing: -.003em; }
 .eyebrow { font-size: var(--t-label); }
 .brand { font-size: 16px; }
 .text-link { font-size: 13.5px; }
-.post-title { font-size: 15px; }
-.post-who strong { font-size: 14px; }
+
 .quiz-q { font-size: clamp(20px, 5.6vw, 26px); }
 .play-card h3 { font-size: 19px; }
 .stat-row strong { font-size: 18px; }
@@ -986,8 +952,7 @@ body { font-size: 15px; line-height: 1.5; letter-spacing: -.003em; }
 .segmented button[aria-pressed="true"] { box-shadow: 0 1px 3px rgba(15, 20, 36, .12); }
 
 /* Surfaces */
-.card, .mf-card, .post, .play-card, .composer, .md-card, .rail-card, .mf-rail-card { border-radius: var(--r-card); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
-.post { padding-bottom: 6px; }
+
 .md-card { border-radius: 14px; }
 
 /* Inputs */
@@ -1143,33 +1108,11 @@ body { font-size: 14px; line-height: 1.45; letter-spacing: -.003em; background: 
 .feed-bar { top: var(--header-h); padding: 12px 0; margin: 0; background: color-mix(in srgb, var(--bg) 94%, transparent); border: 0; gap: 8px; }
 
 /* posts: flat rows with the avatar in its own column (Instagram / X) */
-.posts { gap: 0; margin: 0 calc(var(--g) * -1); border-top: 1px solid var(--line); }
-.posts > .post { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; column-gap: 12px; align-items: start; padding: 12px var(--g); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
-.post-head { display: contents; }
-.post-head .avatar { grid-column: 1; grid-row: 1 / span 8; width: 40px; height: 40px; font-size: 14px; }
-.post-who { grid-column: 2; grid-row: 1; display: flex; flex-direction: row; align-items: baseline; gap: 4px; min-width: 0; min-height: 20px; overflow: hidden; line-height: 1.3; }
-.post-who strong { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.post-who span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--muted); }
-.type-pill { grid-column: 3; grid-row: 1; height: 20px; padding: 0; background: transparent; border: 0; color: var(--muted); font: 500 12.5px/20px var(--font); }
-.type-pill svg { display: none; }
-.post-menu { grid-column: 4; grid-row: 1; width: 28px; height: 20px; margin: 0 -6px 0 2px; border-radius: 6px; }
-.posts > .post > :not(.post-head) { grid-column: 2 / -1; }
-.post-title { margin-top: 2px; font-size: 14.5px; font-weight: 600; line-height: 1.4; letter-spacing: -.008em; }
-.post-text { margin-top: 2px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
-.post-image, .post-meme { margin-top: 10px; border-radius: 12px; }
-.post-meme { padding: 28px 16px; background: var(--ink); color: var(--on-primary); font-size: 20px; font-weight: 700; text-transform: none; }
-.post-actions { margin: 6px 0 -8px -8px; gap: 8px; }
-.post-actions button { min-height: 36px; padding: 0 8px; gap: 6px; border-radius: var(--r-ctl); font: 500 13px var(--font); font-variant-numeric: tabular-nums; color: var(--muted); }
-.post-actions svg { width: 20px; height: 20px; stroke-width: 1.7; }
-.post-actions button:last-child { margin-left: auto; }
-.post-actions [data-like][aria-pressed="true"] { color: var(--red); }
+
 .comments { padding-top: 8px; }
 .end-of-feed { padding: 24px 0 8px; text-align: center; font-size: 13px; color: var(--muted); }
 .welcome, .promo { border-radius: var(--r-card); }
-@media (min-width: 600px) {
-  .posts { margin: 0; border: 1px solid var(--line-2); border-radius: var(--r-card); overflow: hidden; }
-  .posts > .post:last-child { border-bottom: 0; }
-}
+
 #standards { margin-top: 16px; }
 
 /* desktop rail */
@@ -1200,9 +1143,9 @@ body { font-size: 14px; line-height: 1.45; letter-spacing: -.003em; background: 
 .feed-bar { display: flex; align-items: center; gap: 8px; }
 .feed-bar .chips { flex: 1; min-width: 0; margin: 0; padding: 0 16px 0 0; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
 .sort-btn { flex: none; }
-.post-menu { width: 32px; height: 32px; margin: -6px -8px 0 0; display: grid; place-items: center; }
+
 .cta-dock { position: static; margin: 0; padding: 0; background: none; }
-.post-who .time { flex: none; color: var(--muted); font-size: 13.5px; }
+
 .cta-dock .btn-lg { box-shadow: none; }
 /* sign in: nothing that belongs to a signed-in account */
 
@@ -1211,7 +1154,6 @@ body { font-size: 14px; line-height: 1.45; letter-spacing: -.003em; background: 
 .input[aria-invalid="true"] { border-color: var(--red); background: var(--surface); }
 
 /* the logo's ball spot stays empty until the real ball lands in it */
-
 
 /* =====================================================================
    LOG IN / SIGN UP
@@ -1287,3 +1229,85 @@ h1.auth-logo { display: flex; align-items: center; justify-content: center; gap:
 @media (prefers-reduced-motion: reduce) { .shake { animation: none; } .auth-submit .spin { animation-duration: 2s; } }
 .auth-switch-method .i-key, .auth-switch-method.to-password .i-mail { display: none; }
 .auth-switch-method.to-password .i-key { display: block; }
+
+/* =====================================================================
+   FEED: a magazine of cards, not a ruled list.
+   Soft cards on a light backdrop; each post type has its own character.
+   ===================================================================== */
+:root { --feed-bg: #f3f3f5; --card: #ffffff; --card-shadow: 0 1px 2px rgba(16, 16, 20, .04), 0 6px 20px rgba(16, 16, 20, .05); --r-feed: 20px; }
+:root[data-theme="dark"] { --feed-bg: #000000; --card: #131315; --card-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --feed-bg: #000000; --card: #131315; --card-shadow: none; } }
+body[data-home] { background: var(--feed-bg); }
+body[data-home] .site-header { background: color-mix(in srgb, var(--feed-bg) 88%, transparent); }
+body[data-home] .tabbar { background: color-mix(in srgb, var(--feed-bg) 92%, transparent); }
+
+/* surfaces on the backdrop */
+[data-home] .today-card, [data-home] .composer, [data-home] .rail-card, [data-home] #standards, .fp { background: var(--card); border: 1px solid transparent; border-radius: var(--r-feed); box-shadow: var(--card-shadow); }
+:root[data-theme="dark"] [data-home] .today-card, :root[data-theme="dark"] [data-home] .composer, :root[data-theme="dark"] [data-home] .rail-card, :root[data-theme="dark"] .fp { border-color: #222226; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) [data-home] .today-card, :root:not([data-theme="light"]) [data-home] .composer, :root:not([data-theme="light"]) [data-home] .rail-card, :root:not([data-theme="light"]) .fp { border-color: #222226; } }
+[data-home] .today-card:hover { border-color: var(--line-2); }
+[data-home] .composer { padding: 12px 12px 12px 14px; }
+[data-home] .feed-bar { background: color-mix(in srgb, var(--feed-bg) 92%, transparent); }
+[data-home] .chip { background: var(--card); box-shadow: var(--card-shadow); border-radius: 999px; padding: 0 14px; }
+[data-home] .chip[aria-pressed="true"] { background: var(--ink); color: var(--on-primary); }
+[data-home] .sort-btn { border-radius: 999px; }
+
+/* the list */
+.posts { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); margin: 0; }
+.fp { padding: 16px; overflow: hidden; }
+.fp-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fp-head .avatar { width: 40px; height: 40px; font-size: 14px; }
+.fp-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.fp-who strong { font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-who span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-tag { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px var(--font); }
+.fp-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.fp-tag-discussion { background: var(--accent-soft); color: var(--accent); }
+.fp-tag-performance { background: var(--gold-soft); color: var(--gold); }
+.fp-tag-opinion { background: var(--red-soft); color: var(--red-ink); }
+.fp-tag-meme { background: color-mix(in srgb, #8b5cf6 14%, transparent); color: #7c3aed; }
+:root[data-theme="dark"] .fp-tag-meme { color: #b49cff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fp-tag-meme { color: #b49cff; } }
+.post-menu { flex: none; width: 32px; height: 32px; margin-right: -6px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.post-menu:hover { background: var(--surface-2); color: var(--ink); }
+.post-menu svg { width: 18px; height: 18px; fill: currentColor; }
+
+.fp-body { margin-top: 12px; }
+.post-title { font: 650 17px/1.35 var(--font); letter-spacing: -.015em; color: var(--ink); }
+.post-text { margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.fp-discussion .post-title { font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
+
+/* a hot take is a pull-quote on a warm card */
+.fp-opinion { background: linear-gradient(160deg, color-mix(in srgb, var(--red) 7%, var(--card)), var(--card) 70%); }
+.fp-opinion .post-title { font-size: 22px; font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
+.fp-opinion .post-title::before { content: "\201C"; display: block; height: 30px; margin: 2px 0 2px -2px; font: 700 64px/1 Georgia, "Times New Roman", serif; color: var(--red); }
+
+/* a performance: figures on a scoreboard strip, the photo edge to edge */
+.fp-stat { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 6px; border-radius: 14px; background: #121214; color: #fff; text-align: center; }
+.fp-stat span { display: grid; gap: 2px; }
+.fp-stat span + span { border-left: 1px solid rgba(255, 255, 255, .12); }
+.fp-stat b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.fp-stat span:last-child b { color: #ff5a4e; }
+.fp-stat small { font-size: 11.5px; color: rgba(255, 255, 255, .6); }
+.fp-media { margin: 14px -16px 0; }
+.fp-media img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--surface-2); }
+
+/* a meme looks like a meme */
+.fp-memeimg { margin: 14px -16px 0; min-height: 230px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 16px 18px; text-align: center;
+  background: linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, .55)), url(/assets/stadium.webp) center / cover, #111; color: #fff;
+  font: 900 26px/1.05 Impact, "Arial Black", "Helvetica Neue", sans-serif; text-transform: uppercase; letter-spacing: .01em;
+  text-shadow: 0 2px 0 #000, 2px 0 0 #000, 0 -2px 0 #000, -2px 0 0 #000, 0 3px 10px rgba(0, 0, 0, .5); }
+.fp-memeimg + .post-text { margin-top: 10px; }
+
+/* actions as pills */
+.post-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.post-actions button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 12px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font: 600 13.5px var(--font); font-variant-numeric: tabular-nums; transition: background .15s, color .15s, transform .12s; }
+.post-actions button:hover { background: var(--surface-3); color: var(--ink); }
+.post-actions button:active { transform: scale(.96); }
+.post-actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.post-actions [data-like][aria-pressed="true"] { background: var(--red-soft); color: var(--red); }
+.post-actions [data-like][aria-pressed="true"] svg { animation: pop .45s var(--ease-spring); }
+.post-actions .fp-share { margin-left: auto; width: 36px; padding: 0; justify-content: center; }
+.fp .comments { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.end-of-feed { padding: 20px 0 4px; text-align: center; font-size: 13px; color: var(--muted); }
+@media (min-width: 900px) { [data-home] .feed-layout > .rail { position: sticky; top: calc(var(--header-h) + 16px); align-self: start; } }
