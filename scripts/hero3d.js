@@ -57,7 +57,7 @@ const SHOTS = {
   ]
  },
  "sweep": {
-  "model": "/assets/3d/sweep-a56a5ed7.glb",
+  "model": "/assets/3d/sweep-17ddc082.glb",
   "launch": [
    0.577,
    -0.816,
@@ -408,11 +408,11 @@ if (host && renderer) {
       return { look: c, pos: c.clone().addScaledVector(camDir, d) };
     };
     FIT = () => {
-      // one fixed framing for the whole shot (no zoom), with room around him
-      const all = fitFor(sample(0, duration - .01), 1.32), fin = all;
+      // whole-swing framing, then ease in on the finish
+      const all = fitFor(sample(0, duration - .01), 1.2), fin = fitFor(sample(duration - .4, duration - .01), 1.3);
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
     };
-    FIT();
+    FIT(); setCam(0);
     // Final framing: centred on the finish pose, closer in
     setTime(duration - .01);
     const box = new THREE.Box3();
@@ -434,7 +434,7 @@ if (host && renderer) {
 
   addEventListener('scroll', () => { if (running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
-  const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (FIT && mixer) { const keep = animT; FIT(); setTime(keep); } if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
+  const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (FIT && mixer) { const keep = animT; FIT(); setTime(keep); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
   addEventListener('resize', rebuild);
   if ('ResizeObserver' in window) new ResizeObserver(rebuild).observe(document.getElementById('main'));
   window.__cmHero = { state: () => ({ animT, running, act: mixer ? mixer._actions.map(a => [a.time.toFixed(2), a.enabled, a.paused, a.isRunning()]) : null }), seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); setCam(clamp((t - (TC + .2)) / 1.4, 0, 1)); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };

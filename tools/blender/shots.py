@@ -156,8 +156,12 @@ def sweep(T):
     def fin(up):
         return low(.57, CONTACT_PT + T * 10 + UPV * 1.5, lambda shm, hip: shm + UPV * up + L * .35 + Ff * .18, nz(-L * .8 + UPV * .1 - Ff * .4),
                    UPV * .2 + L * .7 + Ff * .4, Ff * .9 - UPV * .1, .7, .9)
-    key(0.68, fin(.08))
-    key(0.86, fin(.2), "out"); key(1.2, fin(.22)); key(2.8, fin(.225))
+    # carry on round: the bat rises on the leg side, comes up over the top, then wraps behind the head
+    key(0.62, low(.565, CONTACT_PT + T * 6 + UPV * .8, lambda shm, hip: shm - FW * .32 + BW * .18 + UPV * .05, nz(-FW * .55 + UPV * .75 + BW * .1),
+                  -FW * .4 + UPV * .1 + BW * .3, -UPV * .5 + BW * .3 - FW * .2, .58, .76))
+    key(0.74, low(.57, CONTACT_PT + T * 8 + UPV * 1.2, lambda shm, hip: shm + UPV * .28 + L * .25 + Ff * .2, nz(UPV * .92 - Ff * .25 - L * .1),
+                  UPV * .3 + L * .6 + Ff * .4, Ff * .9 - UPV * .1, .66, .86))
+    key(0.9, fin(.2), "out"); key(1.2, fin(.22)); key(2.8, fin(.225))
 
 LEG = -FW
 if SHOT == "straight_drive":
