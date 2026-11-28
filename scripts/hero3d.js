@@ -270,7 +270,7 @@ if (host && renderer) {
   let leg1, leg2, launch;
   const T_REL = TC - .78, T_BOUNCE = TC - .24;
   // Slow motion through the last moments of the delivery and the contact
-  const timeScale = (t) => 1 - .68 * smooth(clamp((t - (TC - .42)) / .12, 0, 1)) * (1 - smooth(clamp((t - (TC + .1)) / .14, 0, 1)));
+  const timeScale = (t) => 1 - .45 * smooth(clamp((t - (TC - .42)) / .12, 0, 1)) * (1 - smooth(clamp((t - (TC + .1)) / .14, 0, 1)));
   function setTime(t) { mixer.setTime(Math.min(t, duration - .001)); scene.updateMatrixWorld(true); }
   function ballAt(t) {
     if (t < T_REL) return null;
@@ -290,7 +290,7 @@ if (host && renderer) {
   // Seamless hand-off: the page ball takes over exactly where the 3D ball is (same spot, size, direction)
   // while it is still on screen, then curves down onto the page. The ball never leaves the frame.
   function returnToPage(h) {
-    buildPath();
+    if (!table.length) buildPath();   // measured before the shot, so the hand-off never stalls
     jsvg.classList.add('flying');
     const to = { x: table[0].x, y: table[0].y };
     const p0 = { x: h.x + scrollX, y: h.y + scrollY };
@@ -340,7 +340,14 @@ if (host && renderer) {
     setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1));
     renderer.render(scene, camera);
     if (animT < duration) raf = requestAnimationFrame(frame);
-    else { running = false; host.classList.add('done'); }
+    else { running = false; host.classList.add('done'); exitOnPhone(); }
+  }
+  function exitOnPhone() {
+    if (!matchMedia('(max-width: 899px)').matches) return;
+    setTimeout(() => {
+      host.classList.add('gone');
+      host.addEventListener('transitionend', () => { if (journeyOn) buildPath(); }, { once: true });
+    }, 1400);
   }
   function play() {
     animT = 0; exited = false; running = true; prevS = null; flashed = false; flash.material.opacity = 0; flash.userData.t = undefined;
@@ -393,7 +400,8 @@ if (host && renderer) {
       }
       return pts;
     };
-    const fitFor = (pts, margin) => {
+    const bodyAt = (t) => { setTime(t); return root.getObjectByName('pelvis').getWorldPosition(V()); };
+    const fitFor = (pts, margin, body) => {
       // Exact fit: project every sampled point into the camera's view and find the closest distance that keeps all of them in frame
       const fwd = camDir.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
       const vf = camera.fov * Math.PI / 180, tv = Math.tan(vf / 2) / margin, th = Math.tan(vf / 2) * camera.aspect / margin;
@@ -403,13 +411,14 @@ if (host && renderer) {
         for (const q of pts) { const r = q.clone().sub(c); const x = r.dot(right), y = r.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
         c.addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
       }
+      if (body) c.addScaledVector(right, body.clone().sub(c).dot(right));   // batter in the middle of the frame
       let d = 0;
       for (const q of pts) { const r = q.clone().sub(c); const z = r.dot(fwd); d = Math.max(d, Math.abs(r.dot(right)) / th - z, Math.abs(r.dot(up)) / tv - z); }
       return { look: c, pos: c.clone().addScaledVector(camDir, d) };
     };
     FIT = () => {
       // whole-swing framing, then ease in on the finish
-      const all = fitFor(sample(0, duration - .01), 1.2), fin = fitFor(sample(duration - .4, duration - .01), 1.3);
+      const all = fitFor(sample(0, duration - .01), 1.16, bodyAt(.6)), fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .01));
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
     };
     FIT(); setCam(0);
@@ -428,6 +437,7 @@ if (host && renderer) {
     ready.then(() => {
       if (reduce) { stillFrame(); buildPath(); placeJ(table[0].x, table[0].y, 0, ballR); jBall.setAttribute('opacity', '1'); $('landingPip').style.visibility = 'hidden'; document.querySelectorAll('.eyebrow').forEach((n) => n.classList.add('reached')); return; }
       if (scrollY > 120) { skipToJourney(); return; }
+      buildPath();                     // measure the ball's page path now, not mid-swing
       setTimeout(play, 600);
     });
   }, undefined, (e) => { console.error('hero model failed', e); host.classList.add('no-3d'); });
@@ -435,7 +445,12 @@ if (host && renderer) {
   addEventListener('scroll', () => { if (running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
   const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (FIT && mixer) { const keep = animT; FIT(); setTime(keep); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
-  addEventListener('resize', rebuild);
-  if ('ResizeObserver' in window) new ResizeObserver(rebuild).observe(document.getElementById('main'));
+  let lastW = innerWidth, lastH = innerHeight;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 2 || Math.abs(innerHeight - lastH) > 120) { lastW = innerWidth; lastH = innerHeight; rebuild(); } });
+  // keep the canvas matched to its box before the shot plays (fonts / layout settling); never during play or the exit
+  let hz = 0;
+  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(hz); hz = setTimeout(() => { if (running || host.classList.contains('gone') || !mixer) return; resize(); if (FIT) { FIT(); setTime(animT); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } renderer.render(scene, camera); }, 100); }).observe(host);
+  let pz = 0;
+  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(pz); pz = setTimeout(() => { if (journeyOn) buildPath(); }, 150); }).observe(document.getElementById('main'));
   window.__cmHero = { state: () => ({ animT, running, act: mixer ? mixer._actions.map(a => [a.time.toFixed(2), a.enabled, a.paused, a.isRunning()]) : null }), seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); setCam(clamp((t - (TC + .2)) / 1.4, 0, 1)); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
 }
