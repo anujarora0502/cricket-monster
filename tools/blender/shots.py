@@ -120,39 +120,44 @@ def back_foot(T, kind):
         key(0.8, P_(.0), "out"); key(1.2, P_(.02)); key(2.8, P_(.02))
 
 def sweep(T):
-    """Front-foot sweep: long stride, back knee to the turf, bat swept low across to the leg side."""
+    """Front-foot sweep: long stride, back knee to the turf, bat swept low and flat from off to leg."""
     global LO, CONTACT_PT
     LO = T
     Sx = nz(BW * .95 + FW * .15)
     FAx = la0 + Sx * .78; FAx.z = AH
     hip_off = Sx * .42
     hip_w = O + hip_off; hip_w.z = 0
-    knee_down = hip_w - Sx * .62 + UPV * .14
+    # back leg: knee a hand above the turf, shin flat behind, toe on the ground
+    back_ank = hip_w - Sx * .6; back_ank.z = AH + .01
+    back_toe = -Sx * .55 - UPV * .8
+    back_knee_pole = -UPV - Sx * .5
     CONTACT_PT = FAx + BW * .35 + FW * .2 + UPV * (.15 - AH)
     far = CONTACT_PT + BW * 3
     toe = nz(BW * .7 + FW * .4)
+    def low(h_h, t_look, grip, bd, pl, pr, hf=.3, sf=.4):
+        return auth_P(hip_off, h_h, hf, UPV + Sx * .7, sf, UPV * .62 + Sx * .72, t_look,
+                      FAx, back_ank, toe, back_toe, toe + UPV * .1, back_knee_pole, grip, bd, pl, pr)
     key(0.14, auth_P(Sx * .14, .9, .1, UPV + Sx * .12, .05, UPV + Sx * .3, far,
                      la0 + Sx * .3 + UPV * .1, ra0, nz(Sx * .8 + FW * .4), FW * .7 + BW * .3, Sx + UPV * .2, FW - UPV * .2,
                      G_BACKLIFT, BAT_UP, -UPV * .5 + BW * .4 + FW * .4, -UPV * .7 - BW * .4 + FW * .2))
-    key(0.3, auth_P(hip_off, .62, .2, UPV + Sx * .55, .2, UPV * .7 + Sx * .6, CONTACT_PT,
-                    FAx, knee_down, toe, -Sx, toe + UPV * .1, -UPV - Sx * .2,
-                    lambda shm, hip: shm + UPV * .2 + FW * .35, nz(FW * .8 + UPV * .5 - BW * .2),
-                    FW * .5 + UPV * .3, -UPV * .5 + FW * .5))
-    key(TCA, auth_P(hip_off, .56, .3, UPV + Sx * .75, .4, UPV * .6 + Sx * .75, CONTACT_PT,
-                    FAx, knee_down, toe, -Sx, toe + UPV * .1, -UPV - Sx * .2,
-                    lambda shm, hip: shm + BW * .45 + FW * .05 - UPV * .3, nz(FW * .75 + BW * .35 - UPV * .45),
-                    BW * .6 - UPV * .2, -UPV * .5 + BW * .4), "lin")
-    key(0.56, auth_P(hip_off, .56, .55, UPV + Sx * .7, .7, UPV * .6 + Sx * .7, CONTACT_PT + T * 3,
-                     FAx, knee_down, toe, -Sx, toe + UPV * .1, -UPV - Sx * .2,
-                     lambda shm, hip: shm + T * .45 + BW * .15 - UPV * .2, nz(T * .85 - UPV * .2),
-                     T * .6, -UPV * .5 + BW * .3))
+    # going down: bat taken up on the off side
+    key(0.28, low(.64, CONTACT_PT, lambda shm, hip: shm + UPV * .15 + FW * .3, nz(FW * .7 + UPV * .6 - BW * .2),
+                  FW * .5 + UPV * .3, -UPV * .5 + FW * .5, .2, .2))
+    # bat comes down flat on the off side
+    key(0.36, low(.58, CONTACT_PT, lambda shm, hip: shm + FW * .32 + BW * .2 - UPV * .2, nz(FW * .85 + BW * .3 - UPV * .25),
+                  FW * .6 - UPV * .1, -UPV * .5 + FW * .5, .25, .3), "in")
+    # contact: out in front of the front pad, bat flat and low, face to the bowler
+    key(TCA, low(.56, CONTACT_PT, lambda shm, hip: shm + BW * .48 - UPV * .32 + FW * .04, nz(BW * .55 + FW * .35 - UPV * .5),
+                 BW * .6 - UPV * .2, -UPV * .5 + BW * .4, .3, .45), "lin")
+    # through: swept round to the leg side, still low
+    key(0.52, low(.56, CONTACT_PT + T * 3, lambda shm, hip: shm + BW * .35 - FW * .25 - UPV * .22, nz(BW * .2 - FW * .8 - UPV * .3),
+                  BW * .4 - FW * .3, -UPV * .5 + BW * .3, .45, .62))
     Ff = facing(.9); L = left_of(Ff)
-    def P_(up):
-        return auth_P(hip_off, .57, .7, UPV + Sx * .55, .9, UPV * .7 + Sx * .5, CONTACT_PT + T * 10 + UPV * 1.5,
-                      FAx, knee_down, toe, -Sx, toe + UPV * .1, -UPV - Sx * .2,
-                      lambda shm, hip: shm + UPV * up + L * .35 + Ff * .15, nz(-L * .8 + UPV * .1 - Ff * .4),
-                      UPV * .2 + L * .7 + Ff * .4, Ff * .9 - UPV * .1)
-    key(0.82, P_(.2), "out"); key(1.2, P_(.22)); key(2.8, P_(.225))
+    def fin(up):
+        return low(.57, CONTACT_PT + T * 10 + UPV * 1.5, lambda shm, hip: shm + UPV * up + L * .35 + Ff * .18, nz(-L * .8 + UPV * .1 - Ff * .4),
+                   UPV * .2 + L * .7 + Ff * .4, Ff * .9 - UPV * .1, .7, .9)
+    key(0.68, fin(.08))
+    key(0.86, fin(.2), "out"); key(1.2, fin(.22)); key(2.8, fin(.225))
 
 LEG = -FW
 if SHOT == "straight_drive":

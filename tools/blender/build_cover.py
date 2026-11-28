@@ -546,7 +546,8 @@ def lerp_P(a, b, k):
     out = {}
     for n in a:
         out[n] = a[n].lerp(b[n], k)
-    out["bd"] = nz(out["bd"])
+    qa = Vector((0, 0, 1)).rotation_difference(nz(a["bd"])); qb = Vector((0, 0, 1)).rotation_difference(nz(b["bd"]))
+    out["bd"] = (qa.slerp(qb, k) @ Vector((0, 0, 1))).normalized()
     return out
 def auth_at(tau):
     for i in range(1, len(KEYS)):
@@ -563,6 +564,8 @@ def auth_at(tau):
     return P
 
 PREV_FACE = None
+CUR_T = 0.0
+TC = TCA + 1.3
 def apply_P(P, _depth=0):
     lh, rh, ls, rs = P["lh"], P["rh"], P["ls"], P["rs"]
     up = ((ls + rs) / 2 - (lh + rh) / 2).normalized()
@@ -585,8 +588,11 @@ def apply_P(P, _depth=0):
     set_bone("neck_01", P["head"] - pb["neck_01"].head, (fh + fflat).normalized() if (fh + fflat).length > 1e-3 else fh)
     set_bone("head", (P["head"] - sh_mid).normalized() * .45 + UPV * .55, face)
     bd = P["bd"]
-    def bat_face(v):                           # the hitting face looks toward cover, where the ball is going
-        f = LO - v * LO.dot(v)
+    def bat_face(v):                           # face to the bowler until contact, then toward where the ball goes
+        w = min(1.0, max(0.0, (CUR_T - (TC - .12)) / .22)); w = w * w * (3 - 2 * w)
+        tgt = (BW * (1 - w) + LO * w)
+        tgt = tgt.normalized() if tgt.length > 1e-3 else LO
+        f = tgt - v * tgt.dot(v)
         return f.normalized() if f.length > 1e-3 else FW.copy()
     face_n = bat_face(bd)
     def seg_dist(p, a, b):
@@ -694,6 +700,7 @@ for fr in range(0, n_cap + n_auth + 1):
     scene.frame_set(fr)
     for b in pb: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
     upd()
+    CUR_T = fr / FPS_OUT
     P = mocap_P(F_START + fr) if fr < n_cap else auth_at((fr - n_cap) / FPS_OUT)
     P["look"] = ball_watch(fr / FPS_OUT)
     apply_P(P); key_all(fr)
