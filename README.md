@@ -4,9 +4,9 @@ Static HTML, CSS and JavaScript with no build step. Live at https://cricket-mons
 
 | Page | What it shows |
 |---|---|
-| `/` | Batter-and-ball hero, today's quiz and match cards, warm-up question, scoring rules, weekly leaderboard, fan posts, sign-up band |
-| `/feed/` | "From the stands": today's matches strip, posts with cricket type labels, applause, replies, share, report |
-| `/daily-monster/` | Intro with closing countdown, 90-second quiz with ball-dot progress, result with over summary and shareable score, podium leaderboard |
+| `/` | Batter-and-ball hero, today's Daily Monster and Match Monster cards, then the endless **Monster Feed** (below) with a sticky desktop rail |
+| `/feed/` | **Fan Feed**: today's matches strip, posts with cricket type labels, applause, replies, share, report, with playable cards woven between posts |
+| `/daily-monster/` | Intro with closing countdown, 90-second quiz with ball-dot progress, result with over summary and shareable score (then straight into three feed cards), podium leaderboard |
 | `/match-monster/` | Fixture cards, one-question-at-a-time picks with a team sheet, locked state, results breakdown, leaderboard |
 | `/profile/`, `/sign-in/`, `/admin/` | Account, email sign-in states, admin tools |
 
@@ -32,6 +32,16 @@ States for review:
 - Match leaderboard: `/match-monster/?view=leaderboard`
 - Sign-in link expired: `/sign-in/?state=expired`
 - Sign-in link invalid: `/sign-in/?state=invalid`
+
+## The Monster Feed (`scripts/engage.js`)
+
+Quiz and feed first, built to keep people playing:
+
+- **Playable cards:** quick-fire questions on a 15-second clock that starts when the card is on screen (+5 for answering inside 5 seconds), fan polls, hot takes (agree or disagree), "guess the player" from clues (fewer clues, more points), Match Monster picks, challenges and a "points to pass" table nudge, woven between fan posts.
+- **Instant social proof:** every answer shows how fans split ("Only 38% of fans knew this").
+- **Rewards:** points fly to your score as the red ball; answer streaks, levels (Net Bowler to Legend), a day streak and five daily tasks with a +50 bonus. A sticky run bar shows all of it.
+- **Momentum:** the feed loads more as you scroll, "new takes" arrive while you read, a live ticker, and a "that's stumps" ending that points to tomorrow's drop.
+- Names: **Daily Monster**, **Match Monster**, **Fan Feed**. On phones the tab bar is icon-only (labels stay for screen readers).
 
 ## Design: "Whites"
 
