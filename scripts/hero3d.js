@@ -340,14 +340,7 @@ if (host && renderer) {
     setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1));
     renderer.render(scene, camera);
     if (animT < duration) raf = requestAnimationFrame(frame);
-    else { running = false; host.classList.add('done'); exitOnPhone(); }
-  }
-  function exitOnPhone() {
-    if (!matchMedia('(max-width: 899px)').matches) return;
-    setTimeout(() => {
-      host.classList.add('gone');
-      host.addEventListener('transitionend', () => { if (journeyOn) buildPath(); }, { once: true });
-    }, 1400);
+    else { running = false; host.classList.add('done'); }
   }
   function play() {
     animT = 0; exited = false; running = true; prevS = null; flashed = false; flash.material.opacity = 0; flash.userData.t = undefined;
@@ -391,16 +384,22 @@ if (host && renderer) {
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
     const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];
     const camDir = CAM_POS.clone().sub(CAM_LOOK).normalize();
-    const sample = (t0, t1) => {
+    const sample = (t0, t1, withBat = true) => {
       const pts = [];
       for (let t = t0; t <= t1 + 1e-6; t += .05) {
         setTime(t);
         root.traverse((o) => { if (o.isBone) pts.push(o.getWorldPosition(V())); });
-        for (const o of [blade, helmet, ...feet]) { if (!o) continue; const bb = new THREE.Box3().setFromObject(o); pts.push(bb.min.clone(), bb.max.clone()); }
+        for (const o of [withBat ? blade : null, helmet, ...feet]) { if (!o) continue; const bb = new THREE.Box3().setFromObject(o); pts.push(bb.min.clone(), bb.max.clone()); }
       }
       return pts;
     };
-    const bodyAt = (t) => { setTime(t); return root.getObjectByName('pelvis').getWorldPosition(V()); };
+    // visual centre of the batter: helmet, shoulders, hips and both pads, averaged over a stretch of the shot
+    const bodyParts = ['helmet', 'upperarm_l', 'upperarm_r', 'pelvis', 'pad_l', 'pad_r'].map((n) => root.getObjectByName(n)).filter(Boolean);
+    const bodyAt = (t0, t1 = t0) => {
+      const c = V(); let n = 0;
+      for (let t = t0; t <= t1 + 1e-6; t += .1) { setTime(t); for (const o of bodyParts) { (o.isBone ? c.add(o.getWorldPosition(V())) : c.add(new THREE.Box3().setFromObject(o).getCenter(V()))); n++; } }
+      return c.divideScalar(n);
+    };
     const fitFor = (pts, margin, body) => {
       // Exact fit: project every sampled point into the camera's view and find the closest distance that keeps all of them in frame
       const fwd = camDir.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
@@ -418,7 +417,9 @@ if (host && renderer) {
     };
     FIT = () => {
       // whole-swing framing, then ease in on the finish
-      const all = fitFor(sample(0, duration - .01), 1.16, bodyAt(.6)), fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .01));
+      // the batter fills the frame (the bat may brush the edge at the top of the backlift); centred on his body
+      const all = fitFor(sample(0, duration - .01, false), 1.04, bodyAt(0, duration - .01));
+      const fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .4, duration - .01));
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
     };
     FIT(); setCam(0);
@@ -433,7 +434,8 @@ if (host && renderer) {
     setTime(0);
     renderer.render(scene, camera);
     host.classList.add('ready');
-    const ready = document.fonts?.ready || Promise.resolve();
+    // never hold the shot hostage to slow web fonts on a phone connection
+    const ready = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise((r) => setTimeout(r, 900))]);
     ready.then(() => {
       if (reduce) { stillFrame(); buildPath(); placeJ(table[0].x, table[0].y, 0, ballR); jBall.setAttribute('opacity', '1'); $('landingPip').style.visibility = 'hidden'; document.querySelectorAll('.eyebrow').forEach((n) => n.classList.add('reached')); return; }
       if (scrollY > 120) { skipToJourney(); return; }
@@ -449,7 +451,7 @@ if (host && renderer) {
   addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 2 || Math.abs(innerHeight - lastH) > 120) { lastW = innerWidth; lastH = innerHeight; rebuild(); } });
   // keep the canvas matched to its box before the shot plays (fonts / layout settling); never during play or the exit
   let hz = 0;
-  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(hz); hz = setTimeout(() => { if (running || host.classList.contains('gone') || !mixer) return; resize(); if (FIT) { FIT(); setTime(animT); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } renderer.render(scene, camera); }, 100); }).observe(host);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(hz); hz = setTimeout(() => { if (running || !mixer) return; resize(); if (FIT) { FIT(); setTime(animT); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } renderer.render(scene, camera); }, 100); }).observe(host);
   let pz = 0;
   if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(pz); pz = setTimeout(() => { if (journeyOn) buildPath(); }, 150); }).observe(document.getElementById('main'));
   window.__cmHero = { state: () => ({ animT, running, act: mixer ? mixer._actions.map(a => [a.time.toFixed(2), a.enabled, a.paused, a.isRunning()]) : null }), seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); setCam(clamp((t - (TC + .2)) / 1.4, 0, 1)); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
