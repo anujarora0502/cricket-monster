@@ -43,13 +43,13 @@ Quiz and feed first, built to keep people playing:
 - **Momentum:** the feed loads more as you scroll, "new takes" arrive while you read, a live ticker, and a "that's stumps" ending that points to tomorrow's drop.
 - Names: **Daily Monster**, **Match Monster**, **Fan Feed**. On phones the tab bar is icon-only (labels stay for screen readers).
 
-## Design: "Whites"
+## Design: "Floodlights"
 
 Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom tab bar on phones, top navigation on desktop. Touch targets are at least 44px, with visible focus outlines, light/dark themes and reduced-motion support.
 
 - **Brand (from the Cricket Monster docs):** the red ball mark (`assets/ball-mark.svg`), **Inter** for text and **JetBrains Mono** for numbers, scores, timers and labels.
-- **Colours:** warm ivory "whites" with deep pitch-green ink in light mode; "floodlights" in dark mode. Pitch green is the accent. Ball red is reserved for the ball, live labels and a low clock. Tokens are at the top of `styles/app.css`.
-- **Hero:** a side-on cover drive by a realistic 3D batter in a royal-blue kit. Stance, trigger and backlift are captured from real footage; the drive and the held Kohli-style high finish are keyed from reference. The ball comes down the pitch line onto the middle of the bat at contact, races away through cover for FOUR, then rolls back onto the page and travels down every section (`scripts/hero3d.js`, `assets/3d/batter.glb`, about 550 KB; pipeline in `tools/`).
+- **Colours ("Floodlights"):** cool floodlit white with midnight-navy ink in light mode; deep navy in dark mode. Royal blue (the batter's kit) is the accent and marks correct answers; ball red is the main call to action, live labels and wrong answers; amber is for streaks and rewards. Tokens are at the top of `styles/app.css`.
+- **Hero:** a realistic 3D batter in a royal-blue kit, built in Blender, goes down on one knee and sweeps; the ball flies out at you, never leaves the frame, then lands on the page and travels down to the Monster Feed (`scripts/hero3d.js`, `assets/3d/`; other shots via `?shot=pull|leg_six|lofted_straight|straight_drive|cover_drive|on_drive|cut`; pipeline in `tools/`).
 - **One ball everywhere:** `assets/ball.svg` is the logo, favicon, points chip and empty-state mark; the hero draws the same ball.
 - **Quiz UX:** immersive full-screen mode, 3-2-1 start, answers in the thumb zone, auto-advance with haptics, A–D keyboard shortcuts, review-and-submit step, shareable over (🟢🔴), podium leaderboards with your real rank.
 - **Match picks:** one question per screen, team-coloured choices, auto-advance to the next unpicked question, team-sheet summary.
@@ -63,3 +63,5 @@ Mobile first: designed at 375px, with layouts added at 600px and 900px. A bottom
 ## Deploy
 
 Vercel builds from GitHub. Pushing to `main` deploys to production; Headers and clean URLs are in `vercel.json`.
+
+Components are filled with soft 12px corners (buttons, chips, answers, inputs, picks). Type follows Instagram and X on phones: 14px post text, 12.5px meta, sentence-case labels, mono only for numbers.

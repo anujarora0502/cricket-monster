@@ -98,7 +98,7 @@
   ];
   const PICKS = [
     { id: 'k-winner', store: 'winner', q: 'Who wins tonight?', o: [['Bengaluru', '#c8102e'], ['Chennai', '#f2c230']], v: [58, 42] },
-    { id: 'k-pp', store: 'powerplay', q: 'Does anyone score 50+ in the powerplay tonight?', o: [['Yes', '#127a52'], ['No', '#66716a']], v: [44, 56] },
+    { id: 'k-pp', store: 'powerplay', q: 'Does anyone score 50+ in the powerplay tonight?', o: [['Yes', '#2f5bea'], ['No', '#6b7287']], v: [44, 56] },
     { id: 'k-top', store: 'topscorer', q: 'Tonight’s top run-scorer comes from…', o: [['Bengaluru', '#c8102e'], ['Chennai', '#f2c230']], v: [61, 39] },
   ];
   const POSTS = [

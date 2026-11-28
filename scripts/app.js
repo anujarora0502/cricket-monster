@@ -497,7 +497,7 @@
       const c = document.createElement('div');
       c.className = 'confetti';
       c.innerHTML = Array.from({ length: 22 }, (_, i) => {
-        const x = Math.random() * 100, d = 600 + Math.random() * 900, s = 6 + Math.random() * 8, col = ['#d93f3f', '#127a52', '#c99a2e'][i % 3];
+        const x = Math.random() * 100, d = 600 + Math.random() * 900, s = 6 + Math.random() * 8, col = ['#e23b3b', '#2f5bea', '#f4b740'][i % 3];
         return `<span style="position:absolute;left:${x}%;top:-12px;width:${s}px;height:${s}px;border-radius:50%;background:${col};animation:fall ${d}ms ${Math.random() * 300}ms cubic-bezier(.2,.6,.4,1) forwards"></span>`;
       }).join('') + '<style>@keyframes fall{to{transform:translateY(340px) rotate(360deg);opacity:0}}</style>';
       host.appendChild(c);
@@ -759,4 +759,11 @@
   }, { passive: true });
   // a focused field (or an open sheet) always keeps the chrome visible
   addEventListener('focusin', () => root.classList.remove('scrolling-down'));
+})();
+
+// Fan Feed: no floating compose button while the inline composer is on screen
+(() => {
+  const fab = document.querySelector('.fab'), box = document.querySelector('.composer');
+  if (!fab || !box || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => fab.classList.toggle('away', e.isIntersecting || e.boundingClientRect.top > 0), { threshold: 0 }).observe(box);
 })();
