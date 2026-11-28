@@ -1311,3 +1311,15 @@ body[data-home] .tabbar { background: color-mix(in srgb, var(--feed-bg) 92%, tra
 .fp .comments { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .end-of-feed { padding: 20px 0 4px; text-align: center; font-size: 13px; color: var(--muted); }
 @media (min-width: 900px) { [data-home] .feed-layout > .rail { position: sticky; top: calc(var(--header-h) + 16px); align-self: start; } }
+/* phones: no box. The batter stands on the page under a soft spotlight that fades to nothing, so there is no edge or curve */
+@media (max-width: 899px) {
+  .auth-visual { height: clamp(260px, 42svh, 380px); border-radius: 0; padding-top: env(safe-area-inset-top, 0px);
+    background: radial-gradient(70% 62% at 50% 62%, color-mix(in srgb, var(--red) 7%, transparent), transparent 70%),
+                radial-gradient(85% 75% at 50% 58%, var(--surface-2), transparent 72%); }
+  .auth-visual .hero-scene { top: max(14px, env(safe-area-inset-top, 0px)); }
+  .auth-panel { padding-top: 8px; }
+}
+@media (max-width: 899px) {
+  .auth-visual { background: radial-gradient(ellipse closest-side at 50% 54%, color-mix(in srgb, var(--red) 7%, transparent), transparent),
+                             radial-gradient(ellipse closest-side at 50% 54%, var(--surface-2), transparent); }
+}
