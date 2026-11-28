@@ -417,8 +417,8 @@ if (host && renderer) {
     };
     FIT = () => {
       // whole-swing framing, then ease in on the finish
-      // the batter fills the frame (the bat may brush the edge at the top of the backlift); centred on his body
-      const all = fitFor(sample(0, duration - .01, false), 1.04, bodyAt(0, duration - .01));
+      // batter and bat always fully in frame, as large as that allows, centred on his body
+      const all = fitFor(sample(0, duration - .01), 1.04, bodyAt(0, duration - .01));
       const fin = fitFor(sample(duration - .4, duration - .01), 1.3, bodyAt(duration - .4, duration - .01));
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
     };
