@@ -6,6 +6,74 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+// All shots built by tools/blender (build_cover.py --shot <name>); pick one with ?shot=<name>
+const SHOTS = {
+ "pull": {
+  "model": "/assets/3d/pull-3d7dec7b.glb",
+  "launch": [
+   0.981,
+   -0.192,
+   5
+  ]
+ },
+ "leg_six": {
+  "model": "/assets/3d/leg_six-f1f353f1.glb",
+  "launch": [
+   0.988,
+   0.156,
+   9.5
+  ]
+ },
+ "lofted_straight": {
+  "model": "/assets/3d/lofted_straight-5ce23540.glb",
+  "launch": [
+   0.579,
+   0.816,
+   9.5
+  ]
+ },
+ "straight_drive": {
+  "model": "/assets/3d/straight_drive-4012647c.glb",
+  "launch": [
+   0.537,
+   0.844,
+   2.2
+  ]
+ },
+ "cover_drive": {
+  "model": "/assets/3d/cover_drive-34ae63ff.glb",
+  "launch": [
+   -0.453,
+   0.891,
+   2.2
+  ]
+ },
+ "on_drive": {
+  "model": "/assets/3d/on_drive-1c4638c4.glb",
+  "launch": [
+   0.875,
+   0.485,
+   2.2
+  ]
+ },
+ "sweep": {
+  "model": "/assets/3d/sweep-6a81d9c0.glb",
+  "launch": [
+   0.577,
+   -0.816,
+   3
+  ]
+ },
+ "cut": {
+  "model": "/assets/3d/cut-a633cc08.glb",
+  "launch": [
+   -0.967,
+   0.255,
+   2.2
+  ]
+ }
+};
+const SHOT = SHOTS[new URLSearchParams(location.search).get("shot")] || SHOTS.pull;
 const host = document.getElementById('heroScene');
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -283,7 +351,7 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
-  loader.load('/assets/3d/batter-3d7dec7b.glb', (gltf) => {
+  loader.load(SHOT.model, (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -311,7 +379,7 @@ if (host && renderer) {
     const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.1).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
-    launch = V(0.981, 0, -0.192).multiplyScalar(19).add(V(0, 5, 0));
+    launch = V(SHOT.launch[0], 0, SHOT.launch[1]).multiplyScalar(19).add(V(0, SHOT.launch[2], 0));
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
     const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];

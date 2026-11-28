@@ -26,4 +26,4 @@ Assets are cached for 24 h, so after rebuilding rename the model to `batter-<fir
 
 ## Shots
 
-`build_cover.py --shot <name>` builds any of: `pull` (current hero), `leg_six`, `lofted_straight`, `straight_drive`, `cover_drive`, `on_drive`, `cut`, `sweep` (see `shots.py`). Each prints `LAUNCH_DIR_THREE x 0 z`; put that direction in the `launch = V(...)` line in `scripts/hero3d.js` (pull: `V(0.981, 0, -0.192)*19 + up 5`).
+`build_cover.py --shot <name>` builds any of: `pull` (default hero), `leg_six`, `lofted_straight`, `straight_drive`, `cover_drive`, `on_drive`, `cut`, `sweep` (see `shots.py`). All are bundled; preview any with `/?shot=<name>`. The `SHOTS` table at the top of `scripts/hero3d.js` maps each to its model and ball launch (`LAUNCH_DIR_THREE` from the build, plus height).
