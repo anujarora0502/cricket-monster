@@ -1,7 +1,7 @@
 // Demo session kept in this browser only. The real app signs in by a one-time email link
 // and keeps the session for 2 days; this demo mirrors the 2 days and accepts any email.
 (() => {
-  const KEY = 'cm-session';
+  const KEY = 'cmonster:demo-session';
   const TWO_DAYS = 2 * 24 * 3600e3;
   const read = () => {
     try {

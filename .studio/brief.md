@@ -100,7 +100,7 @@ On a 390×844 phone: nav 56 + header ~180 + game cards as a horizontal snap row 
 
 **b. Full page `/sign-in/`** (the nav button). Desktop 1440: left 58 % is the floodlit scene; right column holds the wordmark *cricket.monster* (its dot is where the ball lands) and the form. Phone 390: the scene is a 44 vh band on top, wordmark and form below it, the form fully visible without scrolling on an 844 px screen. The form is server-rendered HTML, focusable and submittable before any script loads; the 3D never takes focus. After sign-in, return to `?next` (default `/`).
 
-Session: `localStorage['cm-session'] = { email, name, since }`, expires after 2 days like the product.
+Session: `localStorage['cmonster:demo-session'] = { email, name, since }`, expires after 2 days like the product.
 
 ## The batter (the one signature moment)
 
@@ -166,3 +166,4 @@ Session: `localStorage['cm-session'] = { email, name, since }`, expires after 2 
 - Take 4: the dusk clip plays at every width (the nets clip is no longer used on sign-in). Phones and tablets put the wordmark above the footage; the ball leaves the bat up-left, rises behind the letters and drops into the gap. Copy: "Take guard." / "One email, no password…" / button "Sign in with email" / honest demo note.
 - Take 5: wordmark is CRICKET / M●NSTER (stacked) on sign-in and CRICKET M●NSTER (one line) in headers; the ball is the O. Ball assets brightened to sit with the cream letters; no contact shadow.
 - Take 6: MONSTER shows a normal O until the ball hits; the O breaks into 9 wedge shards drawn on one canvas (720 ms, burst then fall), the slot widens from .45em to .7em and the ball settles in. Reduced motion and replays show the ball with no break.
+- Checkpoint 5: Match hero only on the Matches tab; phone feed footage 32svh; sample tags sized to text; plain profile header; designed 404; ::selection and anchor offsets; 116 dead CSS rules removed (76 KB to 65 KB); new share image (1200x630, 130 KB) and og/twitter tags on every page; session key renamed to cmonster:demo-session after the originality audit (see .studio/originality-audit.md).
