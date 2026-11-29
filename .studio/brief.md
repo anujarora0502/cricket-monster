@@ -157,3 +157,9 @@ Session: `localStorage['cm-session'] = { email, name, since }`, expires after 2 
 - Optional bat sound `assets/bat-hit.mp3` (6.7 KB, built by earshot from public-domain wood and ball recordings, not yet listened to), off by default.
 
 **Still to do**: checkpoint 4 (open home feed, quick sign-in sheet, guest states on every page, /feed/ redirect), checkpoint 5 (critique, polish, originality audit), then push and verify live.
+
+### Update 2026-11-29 (take 3)
+- Ball: a white T20 ball with a dark stitched seam, rendered in Blender (ball only; tools/ball/make_ball.py, pack.py). Assets: ball-spin.webp (24-frame backspin strip, 46 KB), ball.webp (still, 8 KB), ball-32/64/180.png.
+- Logo: the wordmark cricket●monster with the rendered ball as the full stop, in every header; favicon and apple-touch icon are the ball alone. ball-mark.svg is deleted. The OG image still shows the old mark (to redo at checkpoint 5).
+- Sign-in flight: the same spinning ball in both clips, on a screen-space projectile (x constant speed, y gravity) from the measured contact point to the wordmark slot. The arc rises at least 150 px above the start, the wordmark and the form; per-cut light (desktop 0.45, phone 0.9) and swing (phone 40 px); the spin ends on the still's face, then a 2-hop settle with a contact shadow.
+- Sign-in look: the header brand is hidden (the big wordmark is the logo), a 42% eased feather on desktop, faint grain, a left-aligned panel, the phone crop at 42% 62%.

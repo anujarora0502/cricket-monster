@@ -10,10 +10,11 @@
 
   // Measured on the two encodes in /assets (see tools/hero-motion): frame size, the moment the
   // bat meets the ball, where that happens in the frame, and the
-  // frame to hold on (the high follow-through, before the loop's fade), and how lit the ball is there.
+  // frame to hold on (the high follow-through, before the loop's fade), how lit the ball is there,
+  // and how far it carries sideways (the phone shot bows slightly right, the way the bat sends it).
   const CUTS = {
-    desktop: { w: 1280, h: 720, contact: 1.87, at: { x: 650, y: 372 }, hold: 2.5, light: 0.45 },
-    mobile: { w: 720, h: 1080, contact: 2.93, at: { x: 300, y: 900 }, hold: 5.2, light: 0.9 },
+    desktop: { w: 1280, h: 720, contact: 1.87, at: { x: 650, y: 372 }, hold: 2.5, light: 0.45, swing: 0 },
+    mobile: { w: 720, h: 1080, contact: 2.93, at: { x: 300, y: 900 }, hold: 5.2, light: 0.9, swing: 40 },
   };
   const cut = () => (video.currentSrc.includes('mobile') ? CUTS.mobile : CUTS.desktop);
 
@@ -95,7 +96,7 @@
     const form = document.querySelector('[data-auth-form]')?.getBoundingClientRect();
     const span = Math.hypot(p3.x - p0.x, p3.y - p0.y);
     // The top of the flight stays above the start, the wordmark and the form, so it never crosses the form.
-    const yA = Math.max(16, Math.min(p0.y, p3.y, form ? form.top : p3.y) - Math.max(80, span * 0.26));
+    const yA = Math.max(16, Math.min(p0.y, p3.y, form ? form.top : p3.y) - Math.max(150, span * 0.3));
     const yAt = parabola(p0.y, p3.y, yA);
     const size = d.width || 14;
     const duration = Math.min(1300, Math.max(950, span * 1.1));
@@ -104,7 +105,7 @@
     const steps = 48;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const x = p0.x + (p3.x - p0.x) * t;
+      const x = p0.x + (p3.x - p0.x) * t + c.swing * 4 * t * (1 - t) * (1 - t) * 1.7;
       const y = yAt(t);
       // far away in the footage, full size as it reaches the wordmark
       const k = 0.3 + 0.7 * Math.pow(t, 0.8);
