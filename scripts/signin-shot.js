@@ -11,12 +11,11 @@
   // Measured on the two encodes in /assets (see tools/hero-motion): frame size, the moment the
   // bat meets the ball, where that happens in the frame, and the
   // frame to hold on (the high follow-through, before the loop's fade), how lit the ball is there,
-  // and how far it carries sideways (the phone shot bows slightly right, the way the bat sends it).
+  // and how far it carries sideways.
   const CUTS = {
     desktop: { w: 1280, h: 720, contact: 1.87, at: { x: 650, y: 372 }, hold: 2.5, light: 0.45, swing: 0 },
-    mobile: { w: 720, h: 1080, contact: 2.93, at: { x: 300, y: 900 }, hold: 5.2, light: 0.9, swing: 40 },
   };
-  const cut = () => (video.currentSrc.includes('mobile') ? CUTS.mobile : CUTS.desktop);
+  const cut = () => CUTS.desktop; // one clip, the dusk silhouette, at every width
 
   const SEEN_KEY = 'cm-shot-seen';
   const SOUND_KEY = 'cm-shot-sound';
@@ -82,6 +81,7 @@
     return (t) => y0 + b * t + a * t * t;
   };
 
+  const w = (el) => el.getBoundingClientRect().width;
   const FRAMES = 24; // ball-spin.webp: one turn of backspin, rendered in Blender (tools/ball)
   let launched = false;
   const launch = () => {
@@ -96,7 +96,14 @@
     const form = document.querySelector('[data-auth-form]')?.getBoundingClientRect();
     const span = Math.hypot(p3.x - p0.x, p3.y - p0.y);
     // The top of the flight stays above the start, the wordmark and the form, so it never crosses the form.
-    const yA = Math.max(16, Math.min(p0.y, p3.y, form ? form.top : p3.y) - Math.max(150, span * 0.3));
+    // When the wordmark sits above the footage (phones), the ball climbs out of the frame and only just
+    // tops out over the full stop; when it sits beside it (desktop), it carries in a high arc.
+    const markAbove = d.top < scene.getBoundingClientRect().top + 24; // wordmark over the footage, not beside it
+    const lift = markAbove ? 40 : Math.max(150, span * 0.3);
+    // Above the footage the ball still leaves the bat up and to the left, as it does in the shot, then
+    // carries back over the full stop.
+    const swing = markAbove ? -Math.min(90, w(scene) * 0.18) : c.swing;
+    const yA = Math.max(8, Math.min(p0.y, p3.y, form ? form.top : p3.y) - lift);
     const yAt = parabola(p0.y, p3.y, yA);
     const size = d.width || 14;
     const duration = Math.min(1300, Math.max(950, span * 1.1));
@@ -105,7 +112,7 @@
     const steps = 48;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const x = p0.x + (p3.x - p0.x) * t + c.swing * 4 * t * (1 - t) * (1 - t) * 1.7;
+      const x = p0.x + (p3.x - p0.x) * t + swing * 4 * t * (1 - t) * (1 - t) * 1.7;
       const y = yAt(t);
       // far away in the footage, full size as it reaches the wordmark
       const k = 0.3 + 0.7 * Math.pow(t, 0.8);
@@ -124,7 +131,7 @@
     ball.setAttribute('aria-hidden', 'true');
     ball.style.width = ball.style.height = `${size}px`;
     ball.style.backgroundSize = `${size * FRAMES}px ${size}px`;
-    document.body.append(ball);
+    (scene.closest('.shot-shell') || document.body).append(ball); // inside the shell, so the wordmark can sit above it
     const flight = ball.animate(frames, { duration, easing: 'linear', fill: 'forwards' });
 
     // Backspin that slows as the ball lands and ends on the still's face, so the hand-off is seamless.

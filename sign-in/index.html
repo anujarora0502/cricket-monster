@@ -1,33 +1,32 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1113"><meta name="description" content="Sign in to Cricket Monster with your email to make match picks, play the daily quiz and post in the feed."><title>Sign in — Cricket Monster</title><link rel="icon" href="/assets/ball-32.png" type="image/png"><link rel="apple-touch-icon" href="/assets/ball-180.png"><link rel="preload" href="/assets/hero-shot-poster.webp" as="image" media="(min-width: 768px)"><link rel="preload" href="/assets/hero-shot-mobile-poster.webp" as="image" media="(max-width: 767px)"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/ball-spin.webp" as="image"><link rel="stylesheet" href="/styles/v3.css"><script src="/scripts/session.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1113"><meta name="description" content="Sign in to Cricket Monster with your email to make match picks, play the daily quiz and post in the feed."><title>Sign in — Cricket Monster</title><link rel="icon" href="/assets/ball-32.png" type="image/png"><link rel="apple-touch-icon" href="/assets/ball-180.png"><link rel="preload" href="/assets/hero-shot-poster.webp" as="image"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/ball-spin.webp" as="image"><link rel="stylesheet" href="/styles/v3.css"><script src="/scripts/session.js"></script></head>
 <body data-page="auth"><a class="skip-link" href="#email">Skip to sign-in form</a>
 <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Cricket Monster home"><span class="brand-word" aria-hidden="true">cricket<span class="brand-ball"></span>monster</span></a><nav class="nav" aria-label="Main navigation"><a href="/">Home</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav><a class="btn btn-small nav-back" href="/" data-back>Back</a></div></header>
 <main class="shot-shell" id="main">
+  <div class="shot-mark"><p class="wordmark" aria-label="Cricket Monster"><span aria-hidden="true">cricket</span><span class="wordmark-ball" data-wordmark-ball aria-hidden="true"></span><span aria-hidden="true">monster</span></p></div>
   <section class="shot-scene" data-shot aria-label="A batter plays a lofted shot at dusk">
     <video muted playsinline preload="auto" aria-hidden="true">
-      <source src="/assets/hero-shot-mobile.mp4" type="video/mp4" media="(max-width: 767px)">
       <source src="/assets/hero-shot.mp4" type="video/mp4">
     </video>
-    <picture class="shot-still"><source srcset="/assets/hero-shot-mobile-end.webp" media="(max-width: 767px)"><img src="/assets/hero-shot-end.webp" alt=""></picture>
+    <picture class="shot-still"><img src="/assets/hero-shot-end.webp" alt=""></picture>
     <button class="shot-sound" type="button" data-sound aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Sound off</span></button>
   </section>
   <section class="shot-panel">
     <div class="shot-panel-inner">
-      <p class="wordmark" aria-label="Cricket Monster"><span aria-hidden="true">cricket</span><span class="wordmark-ball" data-wordmark-ball aria-hidden="true"></span><span aria-hidden="true">monster</span></p>
       <div id="authForm" data-auth-form>
-        <h1>Walk out to bat.</h1>
-        <p class="muted">Sign in with your email to make your picks, play today’s quiz and join the debate.</p>
+        <h1>Take guard.</h1>
+        <p class="muted">One email, no password. Make tonight’s picks, play the daily quiz and back your take in the feed.</p>
         <form id="magicLinkForm" novalidate>
-          <div class="field"><label for="email">Email address</label><input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" aria-describedby="emailError demoNote"><span class="form-error" id="emailError" role="alert" hidden>Enter an email address like name@example.com.</span></div>
-          <button class="btn btn-primary btn-block" type="submit">Continue with email</button>
+          <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" aria-describedby="emailError demoNote"><span class="form-error" id="emailError" role="alert" hidden>Enter an email address like name@example.com.</span></div>
+          <button class="btn btn-primary btn-block" type="submit">Sign in with email</button>
         </form>
-        <p class="form-note" id="demoNote">Demo: any email signs you in here. The real app emails you a one-time link that lasts 15 minutes.</p>
+        <p class="form-note" id="demoNote">No password to remember. The real app emails you a link that works for 15 minutes; in this demo any email signs you straight in.</p>
       </div>
       <div class="success-view" id="signedInView" hidden><h2>You’re in.</h2><p>Signed in as <strong data-session-email></strong>.</p><a class="btn btn-primary btn-block" href="/" data-next>Back to the match</a></div>
       <div class="error-view" id="expiredView" hidden><h2 id="linkTitle">This link has expired</h2><p id="linkText">Sign-in links last 15 minutes. Get a new one to continue.</p><button class="btn btn-primary btn-block" id="newLink" type="button">Send a new link</button><a class="btn btn-ghost btn-block" href="/">Back to home</a></div>
     </div>
   </section>
 </main>
-<footer class="shot-credit"><small>Footage via Pexels: <a href="https://www.pexels.com/video/cricketer-practicing-batting-on-sunny-day-32543231/">Agha Bycric</a>, <a href="https://www.pexels.com/video/dynamic-cricket-practice-session-outdoors-32928952/">Gokuldham Nar</a></small></footer>
+<footer class="shot-credit"><small>Footage: <a href="https://www.pexels.com/video/cricketer-practicing-batting-on-sunny-day-32543231/">Agha Bycric</a> on Pexels</small></footer>
 <script src="/scripts/signin.js" defer></script>
 <script src="/scripts/signin-shot.js" defer></script>
 </body></html>
