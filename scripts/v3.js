@@ -4,13 +4,136 @@
   const page = document.body.dataset.page;
 
   const params = new URLSearchParams(location.search);
-  const isGuest = params.has('guest');
+  const session = window.cmSession;
+  const signedIn = () => !!session?.get();
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Who is here ----------
+  // Sample member figures (the demo has no backend): every signed-in visitor sees Arjun's points and rank.
+  const ME = { points: 320, rank: 17 };
+  const initialsOf = (name) => String(name || 'Fan').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const syncChrome = () => {
+    const s = session?.get();
+    document.querySelectorAll('[data-initials]').forEach((el) => { el.textContent = initialsOf(s?.name); });
+    document.querySelectorAll('[data-member-name]').forEach((el) => { el.textContent = s?.name || ''; });
+    document.querySelectorAll('[data-member-email]').forEach((el) => { el.value = s?.email || ''; });
+    document.querySelectorAll('[data-member-points]').forEach((el) => { el.textContent = String(ME.points); });
+    document.querySelectorAll('[data-member-rank]').forEach((el) => { el.textContent = `#${ME.rank}`; });
+    // The nav's Sign in returns to this page afterwards.
+    const here = location.pathname + location.search.replace(/[?&](guest|as=member)[^&]*/g, '').replace(/^&/, '?') + location.hash;
+    document.querySelectorAll('[data-sign-in-link]').forEach((a) => { a.href = here === '/' ? '/sign-in/' : `/sign-in/?next=${encodeURIComponent(here)}`; });
+  };
+  syncChrome();
+
+  // ---------- Quick sign-in sheet ----------
+  // Any guest action opens this sheet; on Continue the demo signs in and the tapped action runs.
+  let gateAction = null;
+  let gateTrigger = null;
+  const gateEl = (() => {
+    const el = document.createElement('div');
+    el.className = 'gate';
+    el.hidden = true;
+    el.innerHTML = `<div class="gate-scrim" data-gate-close></div>
+      <section class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle" aria-describedby="gateNote">
+        <div class="gate-grab" aria-hidden="true"><span></span></div>
+        <button class="icon-button gate-close" type="button" data-gate-close aria-label="Close">×</button>
+        <h2 id="gateTitle">Sign in</h2>
+        <p class="gate-reason" data-gate-reason></p>
+        <form class="gate-form" novalidate>
+          <label for="gateEmail">Email</label>
+          <input class="input" id="gateEmail" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" aria-describedby="gateError gateNote">
+          <span class="form-error" id="gateError" role="alert" hidden>Enter an email address like name@example.com.</span>
+          <button class="btn btn-primary btn-block" type="submit">Continue</button>
+        </form>
+        <p class="form-note" id="gateNote">Demo: any email works. The real app emails you a one-time link.</p>
+      </section>`;
+    document.body.append(el);
+    return el;
+  })();
+  const gateCard = gateEl.querySelector('.gate-card');
+  const gateEmail = gateEl.querySelector('#gateEmail');
+  const gateError = gateEl.querySelector('#gateError');
+  const closeGate = ({ run = false } = {}) => {
+    if (gateEl.hidden) return;
+    const action = gateAction;
+    gateAction = null;
+    gateEl.classList.remove('is-open');
+    gateEl.classList.add('is-closing');
+    const done = () => {
+      gateEl.hidden = true;
+      gateEl.classList.remove('is-closing');
+      gateCard.style.transform = '';
+      document.body.style.overflow = '';
+      if (run && action) action();
+      gateTrigger?.focus?.({ preventScroll: true });
+    };
+    if (reduceMotion()) done(); else setTimeout(done, 240);
+  };
+  const openGate = (title, reason, action, trigger) => {
+    gateAction = action;
+    gateTrigger = trigger || document.activeElement;
+    gateEl.querySelector('#gateTitle').textContent = title;
+    gateEl.querySelector('[data-gate-reason]').textContent = reason;
+    gateError.hidden = true;
+    gateEmail.removeAttribute('aria-invalid');
+    gateEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => gateEl.classList.add('is-open'));
+    setTimeout(() => gateEmail.focus({ preventScroll: true }), reduceMotion() ? 0 : 60);
+  };
+  // gate(title, reason, action, trigger): runs the action now for members, after sign-in for guests.
+  const gate = (title, reason, action, trigger) => {
+    if (signedIn()) { action(); return; }
+    openGate(title, reason, action, trigger);
+  };
+  gateEl.querySelectorAll('[data-gate-close]').forEach((b) => b.addEventListener('click', () => closeGate()));
+  gateEl.querySelector('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const value = gateEmail.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      gateError.hidden = false;
+      gateEmail.setAttribute('aria-invalid', 'true');
+      gateEmail.focus();
+      return;
+    }
+    session.signIn(value);
+    gateEmail.value = '';
+    closeGate({ run: true });
+  });
+  // Keep focus inside the sheet while it is open.
+  gateEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.stopPropagation(); closeGate(); return; }
+    if (event.key !== 'Tab') return;
+    const items = [...gateCard.querySelectorAll('button, input')].filter((el) => !el.hidden && el.offsetParent);
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  // Phones: drag the sheet down to dismiss.
+  (() => {
+    let startY = null, dy = 0;
+    const grab = gateEl.querySelector('.gate-grab');
+    grab.addEventListener('pointerdown', (e) => { startY = e.clientY; dy = 0; grab.setPointerCapture(e.pointerId); gateCard.style.transition = 'none'; });
+    grab.addEventListener('pointermove', (e) => { if (startY === null) return; dy = Math.max(0, e.clientY - startY); gateCard.style.transform = `translateY(${dy}px)`; });
+    const end = () => { if (startY === null) return; startY = null; gateCard.style.transition = ''; if (dy > 90) closeGate(); else gateCard.style.transform = ''; };
+    grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+  })();
+  document.addEventListener('cm:session', () => { syncChrome(); });
+  document.querySelectorAll('[data-sign-out]').forEach((b) => b.addEventListener('click', () => { session.signOut(); location.href = '/'; }));
+  // Pages that are only for members show a calm panel to guests; its button opens the sheet in place.
+  [['[data-guest-profile]', 'Sign in', 'Sign in to set up your profile.'], ['[data-guest-admin]', 'Sign in', 'Sign in to open the admin tools. In this demo any account is an admin.']]
+    .forEach(([sel, title, reason]) => document.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => gate(title, reason, () => {}, b))));
+
   // Leaderboard rows from 4th place down. "You" sits at its real rank: inside the list
   // when it falls there (others shift down), otherwise after a gap row at the end.
   const rankRows = (board, row) => {
     const [rank, score, time] = board.me;
     const rows = board.rows.map(([name, s, t]) => [name, s, t, false]);
-    const me = ['You · Arjun K.', score, time, true];
+    if (!window.cmSession?.get()) {
+      return rows.slice(3).map(([name, s, t], i) => row(i + 4, name, s, t, false)).join('')
+        + '<li class="rank-cta"><button class="text-link" type="button" data-see-rank>Sign in to see your rank</button></li>';
+    }
+    const me = [`You · ${window.cmSession.get().name}`, score, time, true];
     const inList = rank <= rows.length + 1;
     if (inList) rows.splice(rank - 1, 0, me);
     let html = rows.slice(3).map(([name, s, t, isMe], i) => row(i + 4, name, s, t, isMe)).join('');
@@ -42,6 +165,12 @@
   $$('.modal').forEach((modal) => modal.addEventListener('click', (event) => {
     if (event.target === modal) closeModal(modal);
   }));
+
+  const bindRankCta = (root, after) => {
+    $$('[data-see-rank]', root).forEach((b) => b.addEventListener('click', () => {
+      gate('Sign in to see your rank', 'Sign in to see where you stand on this board.', after, b);
+    }));
+  };
 
   // ---------- Feed ----------
   const TYPE_LABELS = { discussion: 'Discussion', performance: 'Performance', opinion: 'Opinion', meme: 'Meme' };
@@ -123,9 +252,8 @@
     </article>`;
   }
 
-  const promoDaily = `<div class="promo"><a class="promo-card" href="/daily-monster/"><span class="label">Daily Monster · Today</span><h3>Five questions. Ninety seconds.</h3><div class="promo-meta"><span>Closes 23:59 IST</span><span>You were #18</span></div><span class="text-link">Play today’s five →</span></a></div>`;
-  const promoMatch = '';
-  const welcomeCard = `<div class="welcome-card"><span class="label">Welcome to Cricket Monster</span><h2>Every fan has a take. What’s yours?</h2><p>Reading is free. Sign in with your email to post, applaud and reply, and to play Daily Monster and Match Monster.</p><div class="welcome-actions"><a class="btn btn-primary" href="/sign-in/">Join free</a><a class="btn" href="/daily-monster/">Try today’s quiz</a></div></div>`;
+  // Guests only, once, after the third post: the inline form is itself the quick sign-in.
+  const joinCard = () => `<div class="join-card" data-join><span class="label">Join free</span><h2>Match day is better with company.</h2><p>Join free with your email. Post, applaud and reply, and play both games.</p><form class="join-form" novalidate data-join-form><label class="sr-only" for="joinEmail">Email</label><input class="input" id="joinEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button class="btn btn-primary" type="submit">Join free</button></form><span class="form-error" data-join-error role="alert" hidden>Enter an email address like name@example.com.</span><p class="form-note">Demo: any email works.</p></div>`;
   const skeletons = Array.from({ length: 3 }, () => '<div class="skeleton" aria-hidden="true"><div class="sk-row"><span class="sk sk-avatar"></span><div class="sk sk-line w40"></div></div><div class="sk sk-line w90"></div><div class="sk sk-line w70"></div></div>').join('');
   const EMPTY = {
     all: 'No posts yet. Open the batting.',
@@ -158,28 +286,26 @@
     } else {
       if (feedLimit) visible = visible.slice(0, feedLimit);
       const parts = visible.map(postMarkup);
-      if (activeFilter === 'all' && !feedLimit && parts.length > 2) parts.splice(2, 0, promoDaily);
-      container.innerHTML = (isGuest && !feedLimit ? welcomeCard : '') + parts.join('') + (feedLimit ? '' : '<p class="end-of-feed">You’re all caught up.</p>');
+      if (!signedIn() && parts.length > 3) parts.splice(3, 0, joinCard());
+      container.innerHTML = parts.join('') + (feedLimit ? '' : '<p class="end-of-feed">You’re all caught up.</p>');
     }
     bindFeed(container);
   }
 
-  function requireSignIn() {
-    if (!isGuest) return false;
-    location.href = '/sign-in/';
-    return true;
-  }
+  const myName = () => session?.get()?.name || 'You';
 
   function bindFeed(container) {
     $$('[data-like]', container).forEach((button) => button.addEventListener('click', () => {
-      if (requireSignIn()) return;
       const post = posts.find((p) => p.id === button.closest('.post').dataset.postId);
+      gate('Sign in to applaud', `Sign in to applaud ${post.author}’s post.`, () => toggleLike(post, button), button);
+    }));
+    const toggleLike = (post, button) => {
       post.liked = !post.liked;
       post.likes += post.liked ? 1 : -1;
       button.setAttribute('aria-pressed', String(post.liked));
       button.setAttribute('aria-label', `Applaud, ${post.likes} applause`);
       $('span', button).textContent = formatCount(post.likes);
-    }));
+    };
     $$('[data-comments]', container).forEach((button) => button.addEventListener('click', () => {
       const panel = $('[data-comments-panel]', button.closest('.post'));
       panel.hidden = !panel.hidden;
@@ -188,29 +314,43 @@
     }));
     $$('[data-comment-form]', container).forEach((form) => form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (requireSignIn()) return;
+      const input = $('input', form);
+      if (!input.value.trim()) { input.focus(); return; }
+      gate('Sign in to reply', 'Sign in to post your reply. It stays in the box until you do.', () => addReply(form), input);
+    }));
+    const addReply = (form) => {
       const input = $('input', form);
       const value = input.value.trim();
       if (!value) return;
-      form.insertAdjacentHTML('afterend', `<p class="comment"><strong>Arjun K.</strong> <span class="muted">· now</span><br>${escapeHtml(value)}</p>`);
+      form.insertAdjacentHTML('afterend', `<p class="comment"><strong>${escapeHtml(myName())}</strong> <span class="muted">· now</span><br>${escapeHtml(value)}</p>`);
       input.value = '';
       const post = posts.find((p) => p.id === form.closest('.post').dataset.postId);
       post.comments += 1;
       $('[data-comments] span', form.closest('.post')).textContent = formatCount(post.comments);
-    }));
+    };
     $$('[data-share]', container).forEach((button) => button.addEventListener('click', async () => {
       const article = button.closest('.post');
       const title = $('.post-text strong', article)?.textContent || 'Cricket Monster';
-      const url = location.origin + '/feed/#' + article.dataset.postId;
+      const url = location.origin + '/#' + article.dataset.postId;
       try {
         if (navigator.share) await navigator.share({ title, url });
         else { await navigator.clipboard.writeText(url); $('.share-label', button).textContent = 'Copied'; setTimeout(() => { $('.share-label', button).textContent = 'Share'; }, 1600); }
       } catch {}
     }));
     $$('[data-report]', container).forEach((button) => button.addEventListener('click', () => {
-      if (requireSignIn()) return;
-      openModal($('#reportModal'));
+      gate('Sign in to report', 'Sign in to report this post to the moderators.', () => openModal($('#reportModal')), button);
     }));
+    const join = $('[data-join-form]', container);
+    join?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const input = $('input', join);
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim());
+      $('[data-join-error]', container).hidden = ok;
+      input.setAttribute('aria-invalid', String(!ok));
+      if (!ok) { input.focus(); return; }
+      session.signIn(input.value.trim());
+      $('.composer-prompt')?.focus({ preventScroll: true });
+    });
     $$('[data-open-composer]', container).forEach((button) => button.addEventListener('click', openComposer));
     $('[data-filter-reset]', container)?.addEventListener('click', () => setFilter('all'));
   }
@@ -228,7 +368,6 @@
   function initFeed(containerSelector) {
     feedContainer = $(containerSelector);
     if (!feedContainer) return;
-    if (isGuest) $$('.composer').forEach((el) => { el.hidden = true; });
     $$('[data-filter]').forEach((chip) => chip.addEventListener('click', () => setFilter(chip.dataset.filter)));
     // Rotate cricket prompts in the post box
     const prompt = $('[data-prompt]');
@@ -251,9 +390,8 @@
     setTimeout(() => renderFeed(), 450);
   }
 
-  function openComposer() {
-    if (requireSignIn()) return;
-    openModal($('#composerModal'));
+  function openComposer(event) {
+    gate('Sign in to post', 'Sign in to share your take with the stands.', () => openModal($('#composerModal')), event?.currentTarget);
   }
 
   function initComposer() {
@@ -276,7 +414,7 @@
       const type = $('#postTypes .chip.active', modal)?.dataset.type || 'discussion';
       const lines = value.split(/\n/);
       posts.unshift({
-        id: 'local-' + Date.now(), initials: 'AK', tone: 'a1', author: 'Arjun K.', handle: 'arjun_k_42', minutes: 0, type,
+        id: 'local-' + Date.now(), initials: initialsOf(myName()), tone: 'a1', author: myName(), handle: 'you', minutes: 0, type,
         title: lines[0].slice(0, 120), text: lines.slice(1).join(' ').trim(), likes: 0, comments: 0,
       });
       textarea.value = '';
@@ -307,66 +445,56 @@
   setTimeout(tickCountdowns, 0);
 
   if (page === 'home') {
-    feedLimit = 3;
-    initFeed('#homePosts');
+    initFeed('#feedPosts');
+    initComposer();
+    // Signing in keeps the posts in place (a pending applause or reply still has its button); only the join card goes.
+    document.addEventListener('cm:session', () => { $$('[data-join]').forEach((el) => el.remove()); });
+    $$('[data-open-scoring]').forEach((b) => b.addEventListener('click', () => openModal($('#scoringModal'))));
 
-    // Header turns solid once the hero scrolls away
-    const header = $('.site-header');
-    const onScroll = () => header?.classList.toggle('scrolled', scrollY > 40);
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-
-    // Hero video: right poster per screen; poster only for reduced motion or data saver
-    const video = $('#heroVideo');
-    if (video) {
-      const mobile = matchMedia('(max-width: 767px)').matches;
-      video.poster = mobile ? '/assets/hero-shot-mobile-poster.webp' : '/assets/hero-shot-poster.webp';
-      const saveData = navigator.connection?.saveData;
-      if (saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        video.removeAttribute('autoplay');
-        video.pause();
-        video.hidden = true;
-        $$('[data-lazy-video]').forEach((v) => { v.hidden = true; });
-      } else {
-        video.play?.().catch(() => {});
-        // Night-ground footage further down: load and play only when it scrolls into view.
-        const lazy = $$('[data-lazy-video]');
-        if (lazy.length && 'IntersectionObserver' in window) {
-          const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-            if (e.isIntersecting) e.target.play?.().catch(() => {}); else e.target.pause();
-          }), { threshold: .2 });
-          lazy.forEach((v) => io.observe(v));
-        }
-      }
+    // Match-night band (guests): the dimmed hero loop, poster only for reduced motion or data saver,
+    // and only while the band is on screen.
+    const video = $('[data-night-video]');
+    if (video && !reduceMotion() && !navigator.connection?.saveData && 'IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting && !signedIn()) { video.preload = 'auto'; video.play?.().catch(() => {}); } else video.pause();
+      }), { threshold: 0.2 }).observe(video);
     }
 
-    // Match Monster module: winner pick shares storage with the Match Monster page
+    // Match Monster card: question 1 for tonight; shares storage with the Match Monster page.
     const pickKey = 'cm-v3-match-picks';
     let picks = {};
     try { picks = JSON.parse(localStorage.getItem(pickKey) || '{}'); } catch {}
     const status = $('#homePickStatus');
     const renderHomePick = () => {
-      $$('[data-home-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.homePick === picks.winner)));
-      if (picks.winner && status) status.textContent = `Saved: ${picks.winner} to win. ${Object.values(picks).filter(Boolean).length} of 5 picked.`;
+      const mine = signedIn() ? picks.winner : null;
+      $$('[data-home-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.homePick === mine)));
+      if (mine && status) status.textContent = `Saved: ${mine} to win. ${Object.values(picks).filter(Boolean).length} of 5 picked.`;
     };
     $$('[data-home-pick]').forEach((button) => button.addEventListener('click', () => {
-      picks.winner = button.dataset.homePick;
-      try { localStorage.setItem(pickKey, JSON.stringify(picks)); } catch {}
-      renderHomePick();
+      const team = button.dataset.homePick;
+      gate('Sign in to save your pick', `Sign in to save your pick: ${team} to win.`, () => {
+        picks.winner = team;
+        try { localStorage.setItem(pickKey, JSON.stringify(picks)); } catch {}
+        renderHomePick();
+      }, button);
     }));
     renderHomePick();
+    document.addEventListener('cm:session', renderHomePick);
 
-    // Daily Monster warm-up question
-    const feedback = $('#warmupFeedback');
-    $$('[data-warmup]').forEach((button) => button.addEventListener('click', () => {
-      const options = $$('[data-warmup]');
-      if (options.some((b) => b.disabled)) return;
-      const right = button.hasAttribute('data-correct');
-      options.forEach((b) => { b.disabled = true; if (b.hasAttribute('data-correct')) b.classList.add('correct'); });
-      if (!right) button.classList.add('wrong');
-      const ball = $('.module .balls span');
-      ball?.classList.remove('now'); ball?.classList.add(right ? 'good' : 'bad');
-      if (feedback) feedback.textContent = right ? 'Correct, +10. A bowler can bowl at most four overs in a T20 innings.' : 'Not quite. The limit is four overs per bowler in a T20 innings.';
+    // Daily Monster card: closes at midnight IST; guests sign in first, then the quiz starts.
+    const tickCloses = () => {
+      const n = new Date(Date.now() + 5.5 * 3600e3);
+      const left = 86400 - (n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds());
+      $$('[data-closes]').forEach((el) => { el.textContent = fmtClock(left); });
+    };
+    tickCloses();
+    setInterval(tickCloses, 1000);
+    $$('[data-play-daily]').forEach((b) => b.addEventListener('click', () => {
+      gate('Sign in to play', 'Sign in to play today’s Daily Monster: five questions, ninety seconds.', () => { location.href = '/daily-monster/?play=1'; }, b);
+    }));
+    // Leaderboard card: guests see a prompt where their rank would be.
+    $$('[data-see-rank]').forEach((b) => b.addEventListener('click', () => {
+      gate('Sign in to see your rank', 'Sign in to see where you stand this week.', () => $('.board li.me[data-member]')?.setAttribute('tabindex', '-1'), b);
     }));
   }
   if (page === 'feed') {
@@ -498,10 +626,16 @@
       }
       $('#shareDaily').dataset.share = `Daily Monster ${dateLabel}: ${target}/50 in ${mmss(elapsed)}\n${results.map((g) => (g ? '🟩' : '🟥')).join('')}`;
     };
-    $('#startDaily')?.addEventListener('click', () => {
+    const startQuiz = () => {
       index = 0; answers = Array(questions.length).fill(null); remaining = TOTAL; startedAt = Date.now();
       show($('#dailyQuiz')); renderQuestion(); renderTimer(); clearInterval(timerId); timerId = setInterval(tick, 250);
+      $('#dailyQuestion')?.setAttribute('tabindex', '-1');
+      $('#dailyQuestion')?.focus({ preventScroll: true });
+    };
+    $('#startDaily')?.addEventListener('click', (event) => {
+      gate('Sign in to play', 'Sign in to play today’s Daily Monster. The clock starts when you do.', startQuiz, event.currentTarget);
     });
+    if (params.get('play') === '1' && signedIn()) startQuiz();
     $('#dailyPrevious')?.addEventListener('click', () => { if (index > 0) { index--; renderQuestion(); } });
     $('#dailyNext')?.addEventListener('click', () => { if (answers[index] === null) return; if (index < questions.length - 1) { index++; renderQuestion(); } else finishQuiz(); });
     $('#dailyRestart')?.addEventListener('click', () => show($('#dailyIntro')));
@@ -529,7 +663,9 @@
       const row = (pos, name, score, time, me) => `<li${me ? ' class="is-me" aria-current="true"' : ''}><span class="pos num">${pos}</span><span>${name}</span>${time ? `<span class="time num">${time}</span>` : '<span></span>'}<span class="pts num">${pts(score)}</span></li>`;
       $('#dmList').innerHTML = rankRows(board, row);
       $('#dmBoardNote').textContent = board.note;
+      bindRankCta($('#dmList'), () => renderBoard(period));
     };
+    document.addEventListener('cm:session', () => renderBoard($('[data-period].active')?.dataset.period || 'day'));
     $$('[data-period]').forEach((chip) => chip.addEventListener('click', () => {
       $$('[data-period]').forEach((c) => { c.classList.toggle('active', c === chip); c.setAttribute('aria-pressed', String(c === chip)); });
       renderBoard(chip.dataset.period);
@@ -579,6 +715,7 @@
     // Only keep values that are real options (guards against stale saved data)
     const validPicks = (m) => {
       const out = {};
+      if (!signedIn()) return out;
       m.questions.forEach((q) => { const v = (m.picks || picks)[q.key]; if (q.options.includes(v)) out[q.key] = v; });
       return out;
     };
@@ -605,12 +742,12 @@
         action = `<button class="btn ${n === 5 ? '' : 'btn-primary'} btn-block" data-open-match="${key}">${n === 0 ? 'Make your picks' : n === 5 ? 'Edit picks' : 'Finish your picks'}</button>`;
       } else if (m.status === 'live') {
         meta = `<span>${m.when}</span><span class="fx-locked">${LOCK}Picks locked</span>`;
-        progress = `${ballsFor(5)}<span>5 of 5 picked</span>`;
-        action = `<button class="btn btn-block" data-open-match="${key}">View my picks</button>`;
+        progress = signedIn() ? `${ballsFor(5)}<span>5 of 5 picked</span>` : '<span>Picks closed at the first ball</span>';
+        action = `<button class="btn btn-block" data-open-match="${key}">${signedIn() ? 'View my picks' : 'View the questions'}</button>`;
       } else {
         meta = `<span class="num">${m.score}</span>`;
-        progress = `<span class="fx-points num">+${m.points}</span><span>points from ${m.available} available</span>`;
-        action = `<button class="btn btn-block" data-open-results="${key}">See how you did</button>`;
+        progress = signedIn() ? `<span class="fx-points num">+${m.points}</span><span>points from ${m.available} available</span>` : '<span>Mumbai won by 14 runs</span>';
+        action = `<button class="btn btn-block" data-open-results="${key}">${signedIn() ? 'See how you did' : 'See the results'}</button>`;
       }
       return `<article class="fixture" style="--a:${m.a.color};--b:${m.b.color}">
         <div class="fx-top"><span class="label">${m.format} · ${m.venue}</span><span class="fx-status ${m.status}">${STATUS[m.status]}</span></div>
@@ -627,7 +764,12 @@
     const renderLists = () => {
       $('#mmList').innerHTML = ['brc', 'ind', 'mi'].map(fixtureCard).join('');
       bindCards($('#mmList'));
-      // My picks: a team sheet per match
+      // My picks: a team sheet per match (guests: one prompt)
+      if (!signedIn()) {
+        $('#mmPickList').innerHTML = '<div class="guest-panel"><h2>Your team sheets live here</h2><p class="muted">Sign in to make picks and keep them in one place. Picks lock at the first ball.</p><button class="btn btn-primary" type="button" data-guest-picks>Sign in</button></div>';
+        $('[data-guest-picks]').addEventListener('click', (e) => gate('Sign in', 'Sign in to make your picks and keep your team sheets.', () => {}, e.currentTarget));
+        return;
+      }
       $('#mmPickList').innerHTML = ['brc', 'ind'].map((key) => {
         const m = MATCHES[key];
         const p = validPicks(m);
@@ -664,7 +806,7 @@
               <div class="mm-options ${q.options.length > 4 ? 'many' : ''}" role="group" aria-labelledby="mmQuestion">
                 ${q.options.map((o) => `<button class="mm-option" data-value="${escapeHtml(o)}" aria-pressed="${p[q.key] === o}" ${locked ? 'disabled' : ''}>${escapeHtml(o)}</button>`).join('')}
               </div>
-              <p class="mm-saved" aria-live="polite">${p[q.key] ? (locked ? 'Your pick' : 'Saved') + `: ${escapeHtml(p[q.key])}` : locked ? 'No pick' : 'Tap an option. It saves straight away.'}</p>
+              <p class="mm-saved" aria-live="polite">${p[q.key] ? (locked ? 'Your pick' : 'Saved') + `: ${escapeHtml(p[q.key])}` : locked ? (signedIn() ? 'No pick' : 'Picks locked at the first ball.') : signedIn() ? 'Tap an option. It saves straight away.' : 'Tap an option to pick. You’ll sign in once and it saves.'}</p>
             </div>
             <div class="quiz-nav mm-nav"><button class="btn" data-prev ${step === 0 ? 'disabled' : ''}>Back</button><button class="btn btn-primary" data-next>${step === 4 ? 'Done' : 'Next'}</button></div>
           </div>
@@ -691,19 +833,30 @@
         e.currentTarget.setAttribute('aria-expanded', String(open));
       });
       if (!locked) $$('.mm-option', root).forEach((b) => b.addEventListener('click', () => {
-        picks[q.key] = b.dataset.value;
+        gate('Sign in to save your pick', `Sign in to save your pick: ${q.short}, ${b.dataset.value}.`, () => savePick(b.dataset.value), b);
+      }));
+      const savePick = (value) => {
+        picks[q.key] = value;
         savePicks();
         renderMatch();
         // Move on to the next unanswered question after a short beat
         const next = m.questions.findIndex((qq, i) => i > step && !validPicks(m)[qq.key]);
         if (next !== -1) setTimeout(() => { if (sections.match.hidden) return; step = next; renderMatch(); }, 450);
-      }));
+      };
     };
 
     // ----- Results -----
     const renderResults = () => {
       const m = MATCHES.mi;
       const BADGE = { correct: 'Correct', wrong: 'Wrong', void: 'Void' };
+      if (!signedIn()) {
+        sections.results.innerHTML = `
+          <div class="score-bug mm-bug"><span class="bug-tag">${m.format}</span><span class="bug-body">${teams(m)}<span class="bug-meta num">${m.score}</span><span class="bug-meta">Mumbai won by 14 runs</span></span></div>
+          <ol class="mm-results">${m.results.map(([q, , actual, state]) => `<li class="res"><div><span class="res-q">${q}</span><span class="res-line">Result: <strong>${escapeHtml(actual)}</strong></span>${state === 'void' ? '<span class="res-note">The selected batter didn’t bat, so this question was voided.</span>' : ''}</div></li>`).join('')}</ol>
+          <div class="guest-panel"><p class="muted">Sign in to see how your picks did and what you scored.</p><button class="btn btn-primary" type="button" data-guest-results>Sign in to see your score</button></div>`;
+        $('[data-guest-results]').addEventListener('click', (e) => gate('Sign in to see your score', 'Sign in to see how your picks did.', () => renderResults(), e.currentTarget));
+        return;
+      }
       sections.results.innerHTML = `
         <div class="score-bug mm-bug"><span class="bug-tag">${m.format}</span><span class="bug-body">${teams(m)}<span class="bug-meta num">${m.score}</span><span class="bug-meta">Mumbai won by 14 runs</span></span></div>
         <div class="mm-total"><span class="label">Your points</span><div class="dm-score"><strong class="num">${m.points}</strong><span class="num">/${m.available}</span></div><p class="muted">One question was voided, so 40 points were available instead of 50.</p></div>
@@ -723,6 +876,7 @@
       const row = (pos, name, score, time, me) => `<li${me ? ' class="is-me" aria-current="true"' : ''}><span class="pos num">${pos}</span><span>${name}</span><span></span><span class="pts num">${pts(score)}</span></li>`;
       $('#mmRankList').innerHTML = rankRows(board, row);
       $('#mmBoardNote').textContent = board.note;
+      bindRankCta($('#mmRankList'), () => renderBoard(scope));
     };
     $$('[data-scope]').forEach((chip) => chip.addEventListener('click', () => {
       $$('[data-scope]').forEach((c) => { c.classList.toggle('active', c === chip); c.setAttribute('aria-pressed', String(c === chip)); });
@@ -737,6 +891,12 @@
     }));
     renderLists();
     renderBoard('overall');
+    document.addEventListener('cm:session', () => {
+      renderLists();
+      renderBoard($('[data-scope].active')?.dataset.scope || 'overall');
+      if (!sections.match.hidden) renderMatch();
+      if (!sections.results.hidden) renderResults();
+    });
     // Deep links for review: ?view=match&m=brc|ind, ?view=results, ?view=leaderboard, ?view=picks
     const view = params.get('view');
     if (view === 'match') openMatch(MATCHES[params.get('m')] ? params.get('m') : 'brc');
