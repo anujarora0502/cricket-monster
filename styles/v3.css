@@ -782,39 +782,6 @@ html:not([data-session]) [data-member] { display: none !important; }
 .acct-pts { display: none; color: var(--text-2); font: 600 .95rem var(--font-num); font-variant-numeric: tabular-nums; }
 .sample-tag { display: inline-flex; align-items: center; padding: 2px 6px; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font: 500 .72rem/1.3 var(--font-ui); white-space: nowrap; }
 
-/* Match-night header */
-.night { padding-bottom: var(--space-3); }
-.night-band { position: relative; isolation: isolate; height: 118px; overflow: hidden; background: #060708 url('/assets/hero-shot-poster.webp') 72% 42% / cover no-repeat; }
-.night-video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 72% 42%; }
-.night-band::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(6,7,8,.9) 0%, rgba(6,7,8,.62) 55%, rgba(6,7,8,.35) 100%), linear-gradient(180deg, rgba(15,17,19,0) 55%, var(--bg)); }
-.night-copy { height: 100%; display: flex; align-items: center; }
-.night-line { margin: 0; max-width: 15ch; font: 700 clamp(1.7rem, 7.4vw, 2.6rem)/.98 var(--font-display); letter-spacing: -.005em; }
-.night-line span { color: var(--tan); }
-.night-member { padding-top: var(--space-4); }
-.me-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: 1.05rem; }
-.me-line .avatar { width: 32px; height: 32px; border-radius: var(--radius-md); font-size: .85rem; }
-.me-line .num { font: 600 1.05rem var(--font-num); font-variant-numeric: tabular-nums; }
-.me-rank { color: var(--text-2); }
-.night-fixtures { margin-top: var(--space-3); margin-bottom: 0; }
-.md-note strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-/* Game cards */
-.games { margin-top: var(--space-4); }
-/* phones: the fixture strip above already names tonight's match */
-@media (max-width: 767px) { .games { align-items: start; } .games .board li:nth-child(4), .games .board li:nth-child(5) { display: none; } .games .fixture-strip { display: none; } .games .module-body { padding: var(--space-3) var(--space-4); } .games .module-foot { padding: 0 var(--space-4) var(--space-2); border-top: 0; } }
-.game-q { margin: 0 0 var(--space-3); font: 600 1.1rem/1.3 var(--font-ui); }
-.game-meta { margin: 0 0 var(--space-3); color: var(--muted); font-size: .95rem; }
-.game-meta strong { color: var(--text); font: 600 1rem var(--font-num); font-variant-numeric: tabular-nums; }
-.game-balls { display: flex; gap: 8px; margin-bottom: var(--space-4); }
-.game-balls span { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
-.module-head h2.label { margin: 0; }
-.board li.rank-cta { display: block; padding: 6px var(--space-3); }
-.board li.rank-cta .text-link { min-height: 40px; }
-.scoring-line { margin: var(--space-3) 0 var(--space-5); }
-.home-feed { padding-bottom: var(--space-8); }
-.feed-rail .rail-promo p { margin: 0 0 var(--space-2); }
-.composer .avatar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; color: var(--muted); }
-
 /* Guest join card, once, after the third post */
 .join-card { padding: var(--space-5) var(--gutter); border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .join-card h2 { margin: 6px 0; font: 700 var(--step-2)/1.05 var(--font-display); }
@@ -844,10 +811,6 @@ html:not([data-session]) [data-member] { display: none !important; }
 @media (min-width: 768px) {
   .sign-in-link { display: inline-flex; }
   .acct-pts { display: inline; }
-  .night-band { height: 168px; background-position: 80% 40%; }
-  .night-video { object-position: 80% 40%; }
-  .night-line { max-width: none; font-size: clamp(2.4rem, 4.4vw, 3.6rem); }
-  .games { margin-top: var(--space-5); }
   .gate { align-items: center; justify-content: center; padding: 20px; }
   .gate-card { width: min(440px, 100%); padding: var(--space-6); border-bottom: 1px solid var(--line); border-radius: var(--radius-lg); transform: scale(.96); opacity: 0; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease; }
   .gate.is-open .gate-card { transform: none; opacity: 1; transition-duration: 200ms; }
@@ -861,10 +824,6 @@ html:not([data-session]) [data-member] { display: none !important; }
   /* one column edge for the whole home: header line, fixtures, cards and the feed + rail */
   .home .wrap, body[data-page="home"] .site-header .wrap, body[data-page="home"] .page-footer .wrap { max-width: 1002px; }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .games .fixture-strip { display: none; }
-  .games .pick-pair { grid-template-columns: 1fr; }
-}
 /* Calm guest panels on member-only views */
 .guest-panel { max-width: 560px; margin: var(--space-6) auto; padding: var(--space-6); text-align: center; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .guest-panel h1, .guest-panel h2 { margin: 6px 0 var(--space-2); font: 700 var(--step-3)/1 var(--font-display); }
@@ -872,3 +831,59 @@ html:not([data-session]) [data-member] { display: none !important; }
 .admin-guest { padding: var(--space-8) 0; }
 .dm-board .sample-tag, #mmBoard .sample-tag { margin-left: var(--space-2); vertical-align: middle; }
 .dm-list .rank-cta, .rank-list .rank-cta { display: block; padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); margin-top: var(--space-2); }
+
+/* =====================================================================
+   Page hero (home feed, Daily, Match): our footage, with the page's name and one line.
+   On home the dusk clip plays once and holds on the follow-through (scripts/shot.js).
+   ===================================================================== */
+.page-shot { position: relative; isolation: isolate; height: max(300px, 44svh); overflow: hidden; background: #060708; }
+.page-shot-media, .page-shot-media video, .page-shot-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--shot-pos, 60% 50%); }
+.page-shot-media { z-index: -2; }
+.page-shot-still { display: none; }
+.page-shot.is-still .page-shot-still { display: block; }
+.page-shot.is-still video { display: none; }
+.page-shot::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(15,17,19,.35) 0%, rgba(15,17,19,0) 28%, rgba(15,17,19,.25) 55%, rgba(15,17,19,.92) 86%, var(--bg)); }
+.page-shot-copy { position: absolute; left: 0; right: 0; bottom: var(--space-5); margin-inline: auto; }
+.page-shot-copy .label { color: var(--tan); }
+.page-shot-copy h1 { margin: 6px 0 var(--space-2); font: 800 clamp(2.7rem, 12vw, 5.2rem)/.9 var(--font-display); letter-spacing: -.005em; text-transform: uppercase; }
+.page-shot-copy p { max-width: 46ch; margin: 0; color: var(--text-2); font-size: var(--step-0); line-height: 1.45; }
+.page-shot-copy .shot-meta { margin-top: var(--space-2); color: var(--text-2); }
+.page-shot-copy .shot-meta strong { color: var(--text); font: 600 1.05rem var(--font-num); font-variant-numeric: tabular-nums; }
+.page-shot.is-image { height: max(260px, 36svh); }
+
+/* Home: the composer sits flush under the hero; filters stay in reach */
+.home-feed { padding-bottom: var(--space-8); }
+.home .timeline { margin-top: 0; }
+.home .filter-bar { top: var(--header-h); }
+.fab { transition: opacity 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.fab:not(.is-away) { opacity: 0; transform: scale(.9); pointer-events: none; }
+
+@media (max-width: 767px) {
+  .home .sort-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .home .post { padding-top: var(--space-3); }
+}
+@media (min-width: 768px) {
+  .page-shot { height: clamp(360px, 52svh, 520px); --shot-pos: 70% 42%; }
+  .page-shot::after { background: linear-gradient(90deg, rgba(15,17,19,.88) 0%, rgba(15,17,19,.55) 42%, rgba(15,17,19,0) 72%), linear-gradient(180deg, rgba(15,17,19,0) 60%, var(--bg)); }
+  .page-shot-copy { bottom: var(--space-7); }
+  .page-shot.is-image { height: clamp(300px, 40svh, 420px); }
+  .home-feed { margin-top: var(--space-5); }
+}
+@media (min-width: 1024px) {
+  .page-shot-copy, .page-shot + .page-main .wrap { max-width: 1002px; }
+  .page-shot { --shot-pos: 74% 40%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab { transition: none; }
+}
+@media (min-width: 768px) {
+  /* Daily keeps its narrow column; the hero copy lines up with it */
+  #dmShot .page-shot-copy, #dmShot + .page-main.daily .wrap { max-width: 760px; }
+}
+.composer .avatar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; color: var(--muted); }
+/* Photo heroes (Daily, Match) are busier than the dusk clip: a deeper veil keeps the type readable */
+.page-shot.is-image::after { background: linear-gradient(180deg, rgba(15,17,19,.55) 0%, rgba(15,17,19,.45) 40%, rgba(15,17,19,.9) 80%, var(--bg)); }
+@media (min-width: 768px) {
+  .page-shot.is-image::after { background: linear-gradient(90deg, rgba(15,17,19,.92) 0%, rgba(15,17,19,.7) 45%, rgba(15,17,19,.25) 80%), linear-gradient(180deg, rgba(15,17,19,0) 55%, var(--bg)); }
+}

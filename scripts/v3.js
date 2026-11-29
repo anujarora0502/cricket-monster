@@ -449,53 +449,12 @@
     initComposer();
     // Signing in keeps the posts in place (a pending applause or reply still has its button); only the join card goes.
     document.addEventListener('cm:session', () => { $$('[data-join]').forEach((el) => el.remove()); });
-    $$('[data-open-scoring]').forEach((b) => b.addEventListener('click', () => openModal($('#scoringModal'))));
-
-    // Match-night band (guests): the dimmed hero loop, poster only for reduced motion or data saver,
-    // and only while the band is on screen.
-    const video = $('[data-night-video]');
-    if (video && !reduceMotion() && !navigator.connection?.saveData && 'IntersectionObserver' in window) {
-      new IntersectionObserver((entries) => entries.forEach((e) => {
-        if (e.isIntersecting && !signedIn()) { video.preload = 'auto'; video.play?.().catch(() => {}); } else video.pause();
-      }), { threshold: 0.2 }).observe(video);
+    // Phones: the write button floats only once the composer row has scrolled away.
+    const row = $('[data-composer-row]');
+    const fab = $('.fab');
+    if (row && fab && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => fab.classList.toggle('is-away', !e.isIntersecting)).observe(row);
     }
-
-    // Match Monster card: question 1 for tonight; shares storage with the Match Monster page.
-    const pickKey = 'cm-v3-match-picks';
-    let picks = {};
-    try { picks = JSON.parse(localStorage.getItem(pickKey) || '{}'); } catch {}
-    const status = $('#homePickStatus');
-    const renderHomePick = () => {
-      const mine = signedIn() ? picks.winner : null;
-      $$('[data-home-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.homePick === mine)));
-      if (mine && status) status.textContent = `Saved: ${mine} to win. ${Object.values(picks).filter(Boolean).length} of 5 picked.`;
-    };
-    $$('[data-home-pick]').forEach((button) => button.addEventListener('click', () => {
-      const team = button.dataset.homePick;
-      gate('Sign in to save your pick', `Sign in to save your pick: ${team} to win.`, () => {
-        picks.winner = team;
-        try { localStorage.setItem(pickKey, JSON.stringify(picks)); } catch {}
-        renderHomePick();
-      }, button);
-    }));
-    renderHomePick();
-    document.addEventListener('cm:session', renderHomePick);
-
-    // Daily Monster card: closes at midnight IST; guests sign in first, then the quiz starts.
-    const tickCloses = () => {
-      const n = new Date(Date.now() + 5.5 * 3600e3);
-      const left = 86400 - (n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds());
-      $$('[data-closes]').forEach((el) => { el.textContent = fmtClock(left); });
-    };
-    tickCloses();
-    setInterval(tickCloses, 1000);
-    $$('[data-play-daily]').forEach((b) => b.addEventListener('click', () => {
-      gate('Sign in to play', 'Sign in to play today’s Daily Monster: five questions, ninety seconds.', () => { location.href = '/daily-monster/?play=1'; }, b);
-    }));
-    // Leaderboard card: guests see a prompt where their rank would be.
-    $$('[data-see-rank]').forEach((b) => b.addEventListener('click', () => {
-      gate('Sign in to see your rank', 'Sign in to see where you stand this week.', () => $('.board li.me[data-member]')?.setAttribute('tabindex', '-1'), b);
-    }));
   }
   if (page === 'feed') {
     initFeed('#feedPosts');
@@ -550,7 +509,7 @@
     const TOTAL = 90;
     const KEYS = ['A', 'B', 'C', 'D'];
     const views = [$('#dailyIntro'), $('#dailyQuiz'), $('#dailyResult'), $('#dailyLeaderboard')];
-    const show = (view) => { views.forEach((item) => { item.hidden = item !== view; }); scrollTo({ top: 0 }); };
+    const show = (view) => { views.forEach((item) => { item.hidden = item !== view; }); $('#dmShot').hidden = view !== views[0]; scrollTo({ top: 0 }); };
     const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
     // Intro: today's IST date and time left until the quiz closes at midnight IST
