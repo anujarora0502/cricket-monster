@@ -683,7 +683,7 @@
     const show = (name, tab = name) => {
       Object.entries(sections).forEach(([key, section]) => { section.hidden = key !== name; });
       $$('[data-match-view]').forEach((button) => { const on = button.dataset.matchView === tab; button.classList.toggle('active', on); button.setAttribute('aria-pressed', String(on)); });
-      $('#mmHead').hidden = name === 'match';
+      $('#mmHead').hidden = name !== 'matches'; // the hero welcomes you to the list; other views get straight to it
       $('#mmTabs').hidden = name === 'match';
       scrollTo({ top: 0 });
     };
