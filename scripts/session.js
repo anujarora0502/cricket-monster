@@ -11,7 +11,7 @@
     return null;
   };
   const params = new URLSearchParams(location.search);
-  const forced = params.has('guest') ? 'guest' : params.get('as') === 'member' ? 'member' : null;
+  const forced = params.get('as') === 'member' ? 'member' : null; // ?as=member: the demo member, for reviews
   const nameFrom = (email) => {
     const local = String(email).split('@')[0].replace(/[._-]+/g, ' ').trim();
     const word = local.split(' ')[0] || 'Fan';
@@ -19,7 +19,6 @@
   };
   const api = {
     get() {
-      if (forced === 'guest') return null;
       if (forced === 'member') return read() || { email: 'arjun@example.com', name: 'Arjun', since: Date.now() };
       return read();
     },
@@ -43,4 +42,11 @@
   };
   window.cmSession = api;
   document.documentElement.dataset.session = api.get() ? 'member' : 'guest';
+
+  // Sign-in is required: a signed-out visitor to any other page goes to /sign-in/ first,
+  // and signing in brings them back to the page they asked for.
+  if (!api.get() && !location.pathname.startsWith('/sign-in')) {
+    document.documentElement.dataset.redirecting = '';
+    location.replace('/sign-in/?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+  }
 })();

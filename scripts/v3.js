@@ -119,7 +119,7 @@
     grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
   })();
   document.addEventListener('cm:session', () => { syncChrome(); });
-  document.querySelectorAll('[data-sign-out]').forEach((b) => b.addEventListener('click', () => { session.signOut(); location.href = '/'; }));
+  document.querySelectorAll('[data-sign-out]').forEach((b) => b.addEventListener('click', () => { session.signOut(); location.href = '/sign-in/'; }));
   // Pages that are only for members show a calm panel to guests; its button opens the sheet in place.
   [['[data-guest-profile]', 'Sign in', 'Sign in to set up your profile.'], ['[data-guest-admin]', 'Sign in', 'Sign in to open the admin tools. In this demo any account is an admin.']]
     .forEach(([sel, title, reason]) => document.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => gate(title, reason, () => {}, b))));

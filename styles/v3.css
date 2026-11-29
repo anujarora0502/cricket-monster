@@ -929,3 +929,9 @@ body { background: var(--bg); }
 
 /* Reserve the scrollbar on every page so the header never shifts between short and long pages */
 html { scrollbar-gutter: stable; }
+
+/* Signed-out visitors are on their way to /sign-in/: show nothing in the meantime */
+html[data-redirecting] body { visibility: hidden; }
+
+/* Sign-in has no site header now: the shot fills the whole screen */
+body[data-page='auth'] { --header-h: 0px; }
