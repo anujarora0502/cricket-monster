@@ -877,35 +877,24 @@ body { background: var(--bg); }
 .filter-bar { background: rgba(24, 28, 37, .95); }
 
 /* Every place has its colour in the navigation */
-.nav a[href='/'], .tabbar a[href='/'] { --tint: var(--red-text); }
-.nav a[href^='/daily'], .tabbar a[href^='/daily'] { --tint: var(--sun); }
-.nav a[href^='/match'], .tabbar a[href^='/match'] { --tint: var(--turf); }
-.tabbar a[href^='/profile'], .tabbar a[href^='/sign-in'] { --tint: var(--sky); }
-.nav a[aria-current='page']::after, .tabbar a[aria-current='page']::before { background: var(--tint, var(--red)); height: 3px; border-radius: 3px; }
-.tabbar a[aria-current='page'] { color: var(--tint, var(--text)); }
-@media (hover: hover) and (pointer: fine) { .nav a:hover { color: var(--tint, var(--text)); } }
-.acct-pts { color: var(--gold); }
+.nav a[aria-current='page']::after, .tabbar a[aria-current='page']::before { background: var(--accent); height: 3px; border-radius: 3px; }
+.tabbar a[aria-current='page'] { color: var(--text); }
+.acct-pts { color: var(--text-2); }
 .sign-in-link { border-color: var(--red); color: var(--text); }
 
 /* Heroes: the label in the page's colour, a warmer grade on the footage */
 .page-shot-copy .label { color: var(--accent); }
 .page-shot-media video, .page-shot-media img { filter: saturate(1.25) contrast(1.04); }
 
-/* Avatars: bright team-shirt colours */
-.avatar { color: #10131a; font-weight: 700; }
-.avatar.a1 { --av: var(--sun); } .avatar.a2 { --av: #ff6b7d; } .avatar.a3 { --av: var(--sky); }
-.avatar.a4 { --av: var(--turf); } .avatar.a5 { --av: var(--violet); }
-.avatar:not([class*=' a']) { --av: #ffd7a8; }
+/* Avatars: one quiet family; only your own avatar in the header takes the page's colour */
+.avatar.a1 { --av: #4a4130; } .avatar.a2 { --av: #4d3236; } .avatar.a3 { --av: #2b4150; } .avatar.a4 { --av: #2e4636; } .avatar.a5 { --av: #3e3550; }
+.account-link .avatar, .composer .avatar { --av: var(--accent-fill); color: var(--on-accent); }
 
 /* Feed: chips and post types in colour, applause in red */
 .chip[aria-pressed='true'], .chip.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
-.type-chip { border-color: transparent; }
-.type-discussion { color: var(--sky); background: rgba(63, 184, 255, .12); }
-.type-performance { color: var(--turf-ink); background: var(--turf); border-color: var(--turf); }
-.type-opinion { color: var(--gold); background: rgba(255, 176, 32, .12); }
-.type-meme { color: #ff8aa0; background: rgba(255, 93, 114, .13); }
+.type-chip, .type-discussion, .type-performance, .type-opinion, .type-meme { color: var(--muted); background: transparent; border-color: var(--line-strong); }
 .post-actions [data-like][aria-pressed='true'] { color: var(--red-text); }
-.post-meme { background: linear-gradient(135deg, #2a1640, #3a1220 60%, #4a2408); border-color: transparent; }
+.post-meme { background: var(--surface-2); }
 .fab { background: var(--red); color: #fff; }
 
 /* Primary actions take the page's colour (red on the feed, green on Match, yellow on Daily) */
@@ -933,8 +922,7 @@ body { background: var(--bg); }
 .dm-option[aria-pressed='true'] .key { background: var(--sun); color: var(--sun-ink); }
 .dm-score strong { color: var(--sun); }
 
-/* The dusk footage takes a sunset sky: the frame keeps its light and shade (luminosity)
-   and borrows its colour from a purple-to-orange evening gradient behind it. */
-.feed-shot .page-shot-media, .shot-scene { background: linear-gradient(180deg, #4b2a8a 0%, #b8336a 38%, #ff6a3d 66%, #ffb347 84%, #2a1830 100%); }
-.feed-shot .page-shot-media video, .feed-shot .page-shot-media img,
-.shot-scene video, .shot-scene .shot-still img { mix-blend-mode: luminosity; filter: brightness(1.12) contrast(1.08); }
+/* The dusk footage takes a golden-hour sky: the frame keeps its light and shade (luminosity)
+   and borrows its colour from a blue-to-amber evening gradient behind it. */
+.feed-shot .page-shot-media { background: linear-gradient(180deg, #1c2a4a 0%, #34507e 32%, #b8774f 62%, #f0b46a 78%, #1a1410 100%); }
+.feed-shot .page-shot-media video, .feed-shot .page-shot-media img { mix-blend-mode: luminosity; filter: brightness(1.12) contrast(1.08); }
