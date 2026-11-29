@@ -6,3 +6,4 @@ tools/hero-motion/build/
 .env*
 !*.example
 test-results/
+.playwright-mcp/
