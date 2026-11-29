@@ -88,7 +88,7 @@ h1, h2, h3 { text-wrap: balance; }
 .display { font-family: var(--font-display); font-weight: 700; line-height: 1.02; letter-spacing: -.005em; }
 
 /* ---------- Header ---------- */
-.site-header { position: sticky; top: 0; z-index: 50; background: rgba(15, 17, 19, .92); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.site-header { position: sticky; top: 0; z-index: 50; background: rgba(16,19,26, .92); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .header-inner { min-height: var(--header-h); display: flex; align-items: center; gap: var(--space-3); }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font: 800 1.4rem/1 var(--font-display); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
 /* the ball is the O in MONSTER: cap-height round, sitting on the baseline like the letters */
@@ -101,7 +101,7 @@ h1, h2, h3 { text-wrap: balance; }
 .avatar.a1 { --av: #4a3f22; } .avatar.a2 { --av: #4b2a2d; } .avatar.a3 { --av: #233e48; } .avatar.a4 { --av: #2a4430; } .avatar.a5 { --av: #3b2f48; }
 
 /* ---------- Bottom tab bar (mobile) ---------- */
-.tabbar { position: fixed; inset: auto 0 0 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: rgba(15, 17, 19, .97); border-top: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.tabbar { position: fixed; inset: auto 0 0 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: rgba(16,19,26, .97); border-top: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; color: var(--muted); text-decoration: none; font: 600 .72rem/1 var(--font-ui); }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar a[aria-current='page'] { color: var(--text); }
@@ -126,7 +126,7 @@ button.text-link { padding: 0; border: 0; background: none; color: var(--text); 
 /* Mobile: the footage gets its own panel so the whole shot is visible, copy follows below */
 
 /* Score bug */
-.score-bug { display: grid; grid-template-columns: auto 1fr; align-items: stretch; margin-bottom: var(--space-5); border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; background: rgba(15, 17, 19,.88); text-decoration: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.score-bug { display: grid; grid-template-columns: auto 1fr; align-items: stretch; margin-bottom: var(--space-5); border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; background: rgba(16,19,26,.88); text-decoration: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .bug-tag { display: grid; place-items: center; padding: 0 12px; background: var(--red); color: #fff; font: 700 .8rem var(--font-num); letter-spacing: .1em; text-transform: uppercase; }
 .bug-body { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 10px 12px; }
 .bug-teams { display: inline-flex; align-items: center; gap: 8px; font: 700 1.15rem var(--font-num); letter-spacing: .04em; }
@@ -265,7 +265,7 @@ body[data-page='home'] .post-image { aspect-ratio: 16/7; }
 
 /* ---------- Generic pages ---------- */
 .page-hero { position: relative; isolation: isolate; padding: var(--space-7) 0 var(--space-6); background: #060708 url('/assets/stadium.webp') center 30%/cover no-repeat; border-bottom: 1px solid var(--line); }
-.page-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15, 17, 19,.96), rgba(15, 17, 19,.78)); }
+.page-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(16,19,26,.96), rgba(16,19,26,.78)); }
 .page-hero.compact { padding: var(--space-6) 0 var(--space-5); }
 .page-hero h1 { margin: var(--space-2) 0; font: 700 var(--step-4)/1 var(--font-display); }
 .page-hero p { max-width: 62ch; margin: 0; color: var(--text-2); }
@@ -619,14 +619,14 @@ body[data-page="auth"] .header-inner { justify-content: flex-end; } /* the big w
 /* footage edges land on sub-pixels; a strip of page colour hides the hairline they leave */
 .shot-mark::after { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 5px; background: var(--bg); }
 /* the footage rises out of the page under the wordmark */
-.shot-scene::before { content: ''; position: absolute; inset: 0 0 auto; height: 26%; z-index: 1; pointer-events: none; background: linear-gradient(var(--bg) 10%, rgba(15,17,19,0)); }
+.shot-scene::before { content: ''; position: absolute; inset: 0 0 auto; height: 26%; z-index: 1; pointer-events: none; background: linear-gradient(var(--bg) 10%, rgba(16,19,26,0)); }
 .shot-scene video, .shot-scene .shot-still, .shot-scene .shot-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
 .shot-scene .shot-still { display: none; }
 .shot-scene.is-still .shot-still { display: block; }
 .shot-scene.is-still video { display: none; }
 .shot-scene::after { content: ''; position: absolute; inset: auto 0 0; height: 42%; pointer-events: none;
-  background: linear-gradient(rgba(15,17,19,0), rgba(15,17,19,.35) 35%, rgba(15,17,19,.8) 70%, var(--bg)); }
-.shot-sound { position: absolute; z-index: 2; right: var(--gutter); bottom: 48px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: rgba(15, 17, 19, 0.72); color: var(--text-2); font: 600 .875rem var(--font-ui); cursor: pointer; }
+  background: linear-gradient(rgba(16,19,26,0), rgba(16,19,26,.35) 35%, rgba(16,19,26,.8) 70%, var(--bg)); }
+.shot-sound { position: absolute; z-index: 2; right: var(--gutter); bottom: 48px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: rgba(16,19,26, 0.72); color: var(--text-2); font: 600 .875rem var(--font-ui); cursor: pointer; }
 .shot-sound svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shot-sound .wave { opacity: .35; }
 .shot-sound[aria-pressed="true"] { color: var(--text); }
@@ -684,7 +684,7 @@ body[data-page="auth"] .header-inner { justify-content: flex-end; } /* the big w
   .shot-scene video, .shot-scene .shot-still img { object-position: 88% 60%; }
   /* a long, eased feather instead of a hard band */
   .shot-scene::after { inset: 0 auto 0 -2px; width: 42%; height: auto;
-    background: linear-gradient(270deg, rgba(15,17,19,0), rgba(15,17,19,.18) 30%, rgba(15,17,19,.5) 55%, rgba(15,17,19,.85) 76%, var(--bg) 94%); }
+    background: linear-gradient(270deg, rgba(16,19,26,0), rgba(16,19,26,.18) 30%, rgba(16,19,26,.5) 55%, rgba(16,19,26,.85) 76%, var(--bg) 94%); }
   .shot-sound { right: 24px; bottom: 20px; }
   .shot-panel { margin: 0; padding: 0 clamp(40px, 6vw, 112px); }
   .shot-panel-inner { margin: 0; width: min(460px, 100%); }
@@ -769,7 +769,7 @@ html:not([data-session]) [data-member] { display: none !important; }
 .page-shot.is-still .page-shot-still { display: block; }
 .page-shot.is-still video { display: none; }
 .page-shot::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(15,17,19,.35) 0%, rgba(15,17,19,0) 28%, rgba(15,17,19,.25) 55%, rgba(15,17,19,.92) 86%, var(--bg)); }
+  background: linear-gradient(180deg, rgba(16,19,26,.35) 0%, rgba(16,19,26,0) 28%, rgba(16,19,26,.25) 55%, rgba(16,19,26,.92) 86%, var(--bg)); }
 .page-shot-copy { position: absolute; left: 0; right: 0; bottom: var(--space-5); margin-inline: auto; }
 .page-shot-copy .label { color: var(--tan); }
 .page-shot-copy h1 { margin: 6px 0 var(--space-2); font: 800 clamp(2.7rem, 12vw, 5.2rem)/.9 var(--font-display); letter-spacing: -.005em; text-transform: uppercase; }
@@ -791,7 +791,7 @@ html:not([data-session]) [data-member] { display: none !important; }
 }
 @media (min-width: 768px) {
   .page-shot { height: clamp(360px, 52svh, 520px); --shot-pos: 70% 42%; }
-  .page-shot::after { background: linear-gradient(90deg, rgba(15,17,19,.88) 0%, rgba(15,17,19,.55) 42%, rgba(15,17,19,0) 72%), linear-gradient(180deg, rgba(15,17,19,0) 60%, var(--bg)); }
+  .page-shot::after { background: linear-gradient(90deg, rgba(16,19,26,.88) 0%, rgba(16,19,26,.55) 42%, rgba(16,19,26,0) 72%), linear-gradient(180deg, rgba(16,19,26,0) 60%, var(--bg)); }
   .page-shot-copy { bottom: var(--space-7); }
   .page-shot.is-image { height: clamp(300px, 40svh, 420px); }
   .home-feed { margin-top: var(--space-5); }
@@ -809,9 +809,9 @@ html:not([data-session]) [data-member] { display: none !important; }
 }
 .composer .avatar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; color: var(--muted); }
 /* Photo heroes (Daily, Match) are busier than the dusk clip: a deeper veil keeps the type readable */
-.page-shot.is-image::after { background: linear-gradient(180deg, rgba(15,17,19,.55) 0%, rgba(15,17,19,.45) 40%, rgba(15,17,19,.9) 80%, var(--bg)); }
+.page-shot.is-image::after { background: linear-gradient(180deg, rgba(16,19,26,.55) 0%, rgba(16,19,26,.45) 40%, rgba(16,19,26,.9) 80%, var(--bg)); }
 @media (min-width: 768px) {
-  .page-shot.is-image::after { background: linear-gradient(90deg, rgba(15,17,19,.92) 0%, rgba(15,17,19,.7) 45%, rgba(15,17,19,.25) 80%), linear-gradient(180deg, rgba(15,17,19,0) 55%, var(--bg)); }
+  .page-shot.is-image::after { background: linear-gradient(90deg, rgba(16,19,26,.92) 0%, rgba(16,19,26,.7) 45%, rgba(16,19,26,.25) 80%), linear-gradient(180deg, rgba(16,19,26,0) 55%, var(--bg)); }
 }
 
 /* =====================================================================
@@ -823,7 +823,7 @@ html:not([data-session]) [data-member] { display: none !important; }
 .feed-shot .page-shot-copy { position: relative; order: -1; z-index: 61; bottom: auto; padding-top: var(--space-6); }
 .feed-shot .page-shot-media { position: relative; z-index: 0; height: min(42svh, 100vw); margin-top: var(--space-2); }
 .feed-shot .page-shot-media::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, var(--bg) 0%, rgba(15,17,19,0) 24%, rgba(15,17,19,0) 70%, var(--bg) 100%); }
+  background: linear-gradient(180deg, var(--bg) 0%, rgba(16,19,26,0) 24%, rgba(16,19,26,0) 70%, var(--bg) 100%); }
 .feed-title { margin: 10px 0 var(--space-3); font: 800 clamp(3.1rem, 15vw, 6.2rem)/.84 var(--font-display) !important; letter-spacing: .005em; text-transform: uppercase; }
 .feed-title > span { display: block; max-width: 7.2em; }
 .feed-shot .page-shot-copy p { max-width: 36ch; font-size: 1.02rem; color: var(--text-2); }
@@ -831,7 +831,7 @@ html:not([data-session]) [data-member] { display: none !important; }
 
 @media (min-width: 768px) {
   .feed-shot { display: block; height: clamp(420px, 60svh, 600px); }
-  .feed-shot::after { display: block; background: linear-gradient(90deg, rgba(15,17,19,.92) 0%, rgba(15,17,19,.6) 40%, rgba(15,17,19,0) 70%), linear-gradient(180deg, rgba(15,17,19,0) 60%, var(--bg)); }
+  .feed-shot::after { display: block; background: linear-gradient(90deg, rgba(16,19,26,.92) 0%, rgba(16,19,26,.6) 40%, rgba(16,19,26,0) 70%), linear-gradient(180deg, rgba(16,19,26,0) 60%, var(--bg)); }
   .feed-shot .page-shot-copy { position: absolute; bottom: var(--space-7); padding-top: 0; }
   .feed-shot .page-shot-media { position: absolute; inset: 0; z-index: -2; height: auto; margin: 0; }
   .feed-shot .page-shot-media::after { display: none; }
@@ -855,3 +855,86 @@ html:not([data-session]) [data-member] { display: none !important; }
   .feed-shot .page-shot-copy p { font-size: 1.15rem; max-width: 40ch; }
 }
 .nf-actions { margin-top: var(--space-5) !important; }
+
+/* =====================================================================
+   Colour pass (Anuj, 29 Nov): floodlit and vivid. A night-match ground with a slight blue,
+   and each part of the game carries its own colour: the feed is ball red, Match Monster
+   turf green, Daily Monster sunshine yellow, points and ranks gold, live and info sky blue.
+   ===================================================================== */
+:root {
+  --bg: #10131a; --surface: #181c25; --surface-2: #1f2430; --surface-3: #29303d;
+  --line: #2a3140; --line-strong: #434c5e; --muted: #a2a9b8; --text-2: #dde1ea; --text: #f6f4ef;
+  --red: #e01e3c; --red-hover: #c4152f; --red-text: #ff5d72;
+  --turf: #22d36b; --turf-ink: #04240f; --sun: #ffc531; --sun-ink: #2a1d00;
+  --gold: #ffb020; --sky: #3fb8ff; --violet: #a98bff;
+  --accent: var(--red-text); --accent-fill: var(--red); --on-accent: #fff;
+}
+body[data-page='match'] { --accent: var(--turf); --accent-fill: var(--turf); --on-accent: var(--turf-ink); }
+body[data-page='daily'] { --accent: var(--sun); --accent-fill: var(--sun); --on-accent: var(--sun-ink); }
+body { background: var(--bg); }
+.site-header { background: rgba(16, 19, 26, .92); }
+.tabbar { background: rgba(16, 19, 26, .97); }
+.filter-bar { background: rgba(24, 28, 37, .95); }
+
+/* Every place has its colour in the navigation */
+.nav a[href='/'], .tabbar a[href='/'] { --tint: var(--red-text); }
+.nav a[href^='/daily'], .tabbar a[href^='/daily'] { --tint: var(--sun); }
+.nav a[href^='/match'], .tabbar a[href^='/match'] { --tint: var(--turf); }
+.tabbar a[href^='/profile'], .tabbar a[href^='/sign-in'] { --tint: var(--sky); }
+.nav a[aria-current='page']::after, .tabbar a[aria-current='page']::before { background: var(--tint, var(--red)); height: 3px; border-radius: 3px; }
+.tabbar a[aria-current='page'] { color: var(--tint, var(--text)); }
+@media (hover: hover) and (pointer: fine) { .nav a:hover { color: var(--tint, var(--text)); } }
+.acct-pts { color: var(--gold); }
+.sign-in-link { border-color: var(--red); color: var(--text); }
+
+/* Heroes: the label in the page's colour, a warmer grade on the footage */
+.page-shot-copy .label { color: var(--accent); }
+.page-shot-media video, .page-shot-media img { filter: saturate(1.25) contrast(1.04); }
+
+/* Avatars: bright team-shirt colours */
+.avatar { color: #10131a; font-weight: 700; }
+.avatar.a1 { --av: var(--sun); } .avatar.a2 { --av: #ff6b7d; } .avatar.a3 { --av: var(--sky); }
+.avatar.a4 { --av: var(--turf); } .avatar.a5 { --av: var(--violet); }
+.avatar:not([class*=' a']) { --av: #ffd7a8; }
+
+/* Feed: chips and post types in colour, applause in red */
+.chip[aria-pressed='true'], .chip.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.type-chip { border-color: transparent; }
+.type-discussion { color: var(--sky); background: rgba(63, 184, 255, .12); }
+.type-performance { color: var(--turf-ink); background: var(--turf); border-color: var(--turf); }
+.type-opinion { color: var(--gold); background: rgba(255, 176, 32, .12); }
+.type-meme { color: #ff8aa0; background: rgba(255, 93, 114, .13); }
+.post-actions [data-like][aria-pressed='true'] { color: var(--red-text); }
+.post-meme { background: linear-gradient(135deg, #2a1640, #3a1220 60%, #4a2408); border-color: transparent; }
+.fab { background: var(--red); color: #fff; }
+
+/* Primary actions take the page's colour (red on the feed, green on Match, yellow on Daily) */
+.btn-primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-fill); border-color: var(--accent-fill); filter: brightness(1.08); }
+
+/* Ranks and points */
+.board .pts, .dm-list .pts, .podium-score { color: var(--gold); }
+.board li:nth-child(1) .pos, .podium-1 .podium-pos, .dm-list li:nth-child(1) .pos { color: var(--gold); }
+.board li:nth-child(2) .pos, .podium-2 .podium-pos, .dm-list li:nth-child(2) .pos { color: #cfd6e4; }
+.board li:nth-child(3) .pos, .podium-3 .podium-pos, .dm-list li:nth-child(3) .pos { color: #e0925a; }
+.board li.me, .dm-list li.is-me { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.dm-list li.is-me .pos { color: var(--accent); }
+
+/* Match Monster: turf green picks and steps */
+.mm-option[aria-pressed='true'], .mm-steps button.now { background: var(--turf); border-color: var(--turf); color: var(--turf-ink); }
+.mm-steps button.done { border-color: var(--turf); color: var(--turf); background: rgba(34, 211, 107, .1); }
+.fx-status.live { background: var(--red); }
+
+/* Daily Monster: sunshine yellow tiles, timer and answers */
+.dm-tile .big { color: var(--sun); }
+.dm-timebar span { background: var(--sun); }
+.dm-timebar span.low { background: var(--red); }
+.dm-option[aria-pressed='true'] { border-color: var(--sun); background: rgba(255, 197, 49, .1); }
+.dm-option[aria-pressed='true'] .key { background: var(--sun); color: var(--sun-ink); }
+.dm-score strong { color: var(--sun); }
+
+/* The dusk footage takes a sunset sky: the frame keeps its light and shade (luminosity)
+   and borrows its colour from a purple-to-orange evening gradient behind it. */
+.feed-shot .page-shot-media, .shot-scene { background: linear-gradient(180deg, #4b2a8a 0%, #b8336a 38%, #ff6a3d 66%, #ffb347 84%, #2a1830 100%); }
+.feed-shot .page-shot-media video, .feed-shot .page-shot-media img,
+.shot-scene video, .shot-scene .shot-still img { mix-blend-mode: luminosity; filter: brightness(1.12) contrast(1.08); }

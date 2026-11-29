@@ -31,9 +31,11 @@
     dot.classList.add('is-set');
   };
 
-  // Reduced motion, and a second visit the same day: the held finish, the dot already in place.
+  // Reduced motion, a second visit the same day, or a signed-in member on an in-app page
+  // (data-guest-only): the held finish, the dot already in place.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce || store.get(SEEN_KEY) === istDay()) {
+  const member = 'guestOnly' in scene.dataset && document.documentElement.dataset.session === 'member';
+  if (reduce || member || store.get(SEEN_KEY) === istDay()) {
     scene.classList.add('is-still');
     finish();
     return;
