@@ -7,7 +7,7 @@
   <meta property="og:image" content="/assets/cricket-monster-og.png">
   <title>Cricket Monster — Call the match. Beat the quiz. Own the debate.</title>
   <link rel="icon" href="/assets/ball-32.png" type="image/png"><link rel="apple-touch-icon" href="/assets/ball-180.png">
-  <link rel="preload" href="/assets/hero-shot-poster.webp" as="image">
+  <link rel="preload" href="/assets/hero-shot-poster.webp" as="image"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/ball-spin.webp" as="image">
   <link rel="preload" href="/assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/scripts/session.js"></script><link rel="stylesheet" href="/styles/v3.css">
 </head><body data-page="home">
@@ -16,14 +16,14 @@
 <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Cricket Monster home"><span class="brand-word" aria-hidden="true">Cricket M<span class="brand-ball"></span>nster</span></a><nav class="nav" aria-label="Main navigation"><a aria-current="page" href="/">Home</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav><a class="sign-in-link" data-guest data-sign-in-link href="/sign-in/">Sign in</a><a class="account-link" data-member href="/profile/" aria-label="Open profile"><span class="avatar a1" data-initials>AK</span><span class="acct-pts num"><span data-member-points>320</span> pts</span><span class="chev" aria-hidden="true">⌄</span></a></div></header>
 
 <main id="main" class="home">
-  <section class="page-shot" data-page-shot data-hold="2.5" aria-labelledby="feedTitle">
+  <section class="page-shot feed-shot" data-shot data-ball-host data-seen-key="cm-feed-seen" data-arc="climb" aria-labelledby="feedTitle">
     <div class="page-shot-media" aria-hidden="true">
       <video muted playsinline preload="auto" poster="/assets/hero-shot-poster.webp"><source src="/assets/hero-shot.mp4" type="video/mp4"></video>
       <img class="page-shot-still" src="/assets/hero-shot-end.webp" alt="">
     </div>
     <div class="wrap page-shot-copy">
       <span class="label"><span data-guest>The feed</span><span data-member>Welcome back, <span data-member-name>fan</span></span></span>
-      <h1 id="feedTitle">From the stands.</h1>
+      <h1 id="feedTitle" class="feed-title" aria-label="From the stands"><span aria-hidden="true">Fr<span class="wordmark-ball" data-wordmark-ball><span class="wordmark-o">O</span></span>m the stands</span></h1>
       <p>Every take on tonight’s cricket. Post yours, applaud the best, argue the rest.</p>
     </div>
   </section>
@@ -64,5 +64,5 @@
 <div class="modal" id="reportModal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle"><div class="modal-head"><h2 id="reportTitle">Report this post</h2><button class="icon-button" data-close-modal aria-label="Close">×</button></div><p>Help keep the conversation respectful and on topic.</p><div class="report-options"><label><input type="radio" name="report" checked> <span><strong>Spam</strong><br><small>Irrelevant, repetitive or promotional content.</small></span></label><label><input type="radio" name="report"> <span><strong>Abuse</strong><br><small>Harassment, personal attacks or bullying.</small></span></label><label><input type="radio" name="report"> <span><strong>Hate</strong><br><small>Hateful or discriminatory language.</small></span></label><label><input type="radio" name="report"> <span><strong>Misinformation</strong><br><small>Clearly false or misleading information.</small></span></label><label><input type="radio" name="report"> <span><strong>Other</strong><br><small>Something else that breaks the community standards.</small></span></label></div><div class="modal-head"><button class="btn" data-close-modal>Cancel</button><button class="btn btn-primary" id="submitReport">Submit report</button></div></section></div>
 
 <script src="/scripts/v3.js" defer></script>
-<script src="/scripts/shot.js" defer></script>
+<script src="/scripts/signin-shot.js" defer></script>
 </body></html>

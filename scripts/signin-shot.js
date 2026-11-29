@@ -17,7 +17,7 @@
   };
   const cut = () => CUTS.desktop; // one clip, the dusk silhouette, at every width
 
-  const SEEN_KEY = 'cm-shot-seen';
+  const SEEN_KEY = scene.dataset.seenKey || 'cm-shot-seen'; // each page that uses the shot keeps its own day
   const SOUND_KEY = 'cm-shot-sound';
   const istDay = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const store = {
@@ -161,7 +161,8 @@
     // The top of the flight stays above the start, the wordmark and the form, so it never crosses the form.
     // When the wordmark sits above the footage (phones), the ball climbs out of the frame and only just
     // tops out over the full stop; when it sits beside it (desktop), it carries in a high arc.
-    const markAbove = d.top < scene.getBoundingClientRect().top + 24; // wordmark over the footage, not beside it
+    // wordmark over the footage (sign-in on phones), or a heading set above the bat inside it (the feed on phones)
+    const markAbove = d.top < scene.getBoundingClientRect().top + 24 || (scene.dataset.arc === 'climb' && d.bottom < p0.y - 40);
     const lift = markAbove ? 40 : Math.max(150, span * 0.3);
     // Above the footage the ball still leaves the bat up and to the left, as it does in the shot, then
     // carries back over the full stop.
@@ -194,7 +195,7 @@
     ball.setAttribute('aria-hidden', 'true');
     ball.style.width = ball.style.height = `${size}px`;
     ball.style.backgroundSize = `${size * FRAMES}px ${size}px`;
-    (scene.closest('.shot-shell') || document.body).append(ball); // inside the shell, so the wordmark can sit above it
+    (scene.closest('.shot-shell, [data-ball-host]') || document.body).append(ball); // inside the shell, so the wordmark can sit above it
     const flight = ball.animate(frames, { duration, easing: 'linear', fill: 'forwards' });
 
     // Backspin that slows as the ball lands and ends on the still's face, so the hand-off is seamless.

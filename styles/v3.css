@@ -887,3 +887,30 @@ html:not([data-session]) [data-member] { display: none !important; }
 @media (min-width: 768px) {
   .page-shot.is-image::after { background: linear-gradient(90deg, rgba(15,17,19,.92) 0%, rgba(15,17,19,.7) 45%, rgba(15,17,19,.25) 80%), linear-gradient(180deg, rgba(15,17,19,0) 55%, var(--bg)); }
 }
+
+/* =====================================================================
+   Feed hero: the sign-in shot again, landing in the O of FROM.
+   Phones: heading above the footage (the ball climbs into it). 768+: heading over the footage.
+   ===================================================================== */
+.feed-shot { display: flex; flex-direction: column; height: auto; background: var(--bg); }
+.feed-shot::after { display: none; }
+.feed-shot .page-shot-copy { position: relative; order: -1; z-index: 61; bottom: auto; padding-top: var(--space-6); }
+.feed-shot .page-shot-media { position: relative; z-index: 0; height: min(42svh, 100vw); margin-top: var(--space-2); }
+.feed-shot .page-shot-media::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, var(--bg) 0%, rgba(15,17,19,0) 24%, rgba(15,17,19,0) 70%, var(--bg) 100%); }
+.feed-title { margin: 10px 0 var(--space-3); font: 800 clamp(3.1rem, 15vw, 6.2rem)/.84 var(--font-display) !important; letter-spacing: .005em; text-transform: uppercase; }
+.feed-title > span { display: block; max-width: 7.2em; }
+.feed-shot .page-shot-copy p { max-width: 36ch; font-size: 1.02rem; color: var(--text-2); }
+.feed-shot .page-shot-copy .label { letter-spacing: .14em; }
+
+@media (min-width: 768px) {
+  .feed-shot { display: block; height: clamp(420px, 60svh, 600px); }
+  .feed-shot::after { display: block; background: linear-gradient(90deg, rgba(15,17,19,.92) 0%, rgba(15,17,19,.6) 40%, rgba(15,17,19,0) 70%), linear-gradient(180deg, rgba(15,17,19,0) 60%, var(--bg)); }
+  .feed-shot .page-shot-copy { position: absolute; bottom: var(--space-7); padding-top: 0; }
+  .feed-shot .page-shot-media { position: absolute; inset: 0; z-index: -2; height: auto; margin: 0; }
+  .feed-shot .page-shot-media::after { display: none; }
+  .feed-title > span { max-width: none; }
+  .feed-title { font-size: clamp(4rem, 7vw, 6.6rem) !important; }
+}
+.feed-shot .page-shot-media::before { content: ''; position: absolute; left: 0; right: 0; top: -2px; height: 6px; z-index: 1; background: var(--bg); }
+@media (min-width: 768px) { .feed-shot .page-shot-media::before { display: none; } }
