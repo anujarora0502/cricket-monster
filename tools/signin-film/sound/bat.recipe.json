@@ -1,0 +1,19 @@
+{
+ "name": "a_cricket_bat_hitting_a_leather_ball_a_c_parts",
+ "says": "a cricket bat hitting a leather ball, a clean wooden crack",
+ "layers": [
+  {
+   "sound": "slapstick/crack"
+  },
+  {
+   "sound": "hit/wood",
+   "pitch": -4.0,
+   "gain": -3.0
+  },
+  {
+   "sound": "ball/kick",
+   "gain": -9.0
+  }
+ ],
+ "built": "parts: slapstick/crack; hit/wood (-4 semitones); ball/kick"
+}

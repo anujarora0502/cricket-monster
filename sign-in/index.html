@@ -1,14 +1,32 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1113"><title>Sign in — Cricket Monster</title><link rel="icon" href="/assets/ball-mark.svg"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles/v3.css"></head>
-<body data-page="auth"><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-inner"><a class="brand" href="/"><img src="/assets/ball-mark.svg" alt=""><span>cricket.monster</span></a><nav class="nav" aria-label="Main navigation"><a href="/feed/">Feed</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav></div></header>
-<main class="auth-shell" id="main"><section class="auth-visual"><div><h1>Back in <em>the game.</em></h1><p>Sign in to post, play the daily quiz and make your match picks.</p></div></section><section class="auth-card">
-  <div class="auth-card-inner" id="authForm"><div class="eyebrow">Sign in</div><h1>Sign in with email</h1><p>We’ll email you a link. No password needed.</p><form id="magicLinkForm"><div class="field"><label for="email">Email address</label><input class="input" id="email" type="email" required placeholder="you@example.com"></div><button class="btn btn-primary" style="width:100%">Send sign-in link</button></form></div>
-  <div class="auth-card-inner success-view" id="inboxView" hidden><div class="state-icon">✉</div><h2>Check your inbox</h2><p>We sent a sign-in link to <strong id="sentEmail">you@example.com</strong>.</p><p>It works once and expires in <strong>15 minutes</strong>.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px"><button class="btn" id="differentEmail">Use a different email</button><button class="btn" disabled>Resend in 00:50</button></div></div>
-  <div class="auth-card-inner error-view" id="expiredView" hidden><div class="state-icon">!</div><h2 id="linkTitle">This link has expired</h2><p id="linkText">Sign-in links last 15 minutes. Get a new one to continue.</p><button class="btn btn-primary" id="newLink" style="width:100%;margin-top:20px">Send a new link</button><a class="btn btn-ghost" href="/feed/" style="width:100%;margin-top:10px">Back to the Feed</a></div>
-</section></main><nav class="tabbar" aria-label="Primary">
-  <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="/feed/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>Feed</a>
-  <a href="/daily-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5 20 5"/></svg>Daily</a>
-  <a href="/match-monster/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 4.2c2.5 2.3 2.5 13.3 0 15.6M16 4.2c-2.5 2.3-2.5 13.3 0 15.6"/></svg>Match</a>
-  <a href="/sign-in/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sign in</a>
-</nav>
-<script src="/scripts/v3.js" defer></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1113"><meta name="description" content="Sign in to Cricket Monster with your email to make match picks, play the daily quiz and post in the feed."><title>Sign in — Cricket Monster</title><link rel="icon" href="/assets/ball-mark.svg"><link rel="preload" href="/assets/signin-shot-poster.webp" as="image"><link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles/v3.css"><script src="/scripts/session.js"></script></head>
+<body data-page="auth"><a class="skip-link" href="#email">Skip to sign-in form</a>
+<header class="site-header"><div class="wrap header-inner"><a class="brand" href="/"><img src="/assets/ball-mark.svg" alt=""><span>cricket.monster</span></a><nav class="nav" aria-label="Main navigation"><a href="/">Home</a><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a></nav><a class="btn btn-small nav-back" href="/" data-back>Back</a></div></header>
+<main class="shot-shell" id="main">
+  <section class="shot-scene" data-shot aria-label="A batter plays a lofted shot under floodlights">
+    <video muted playsinline preload="auto" poster="/assets/signin-shot-first.webp" aria-hidden="true" width="1080" height="1080">
+      <source src="/assets/signin-shot.mp4" type="video/mp4">
+    </video>
+    <img class="shot-still" src="/assets/signin-shot-poster.webp" alt="" width="1080" height="1080">
+    <button class="shot-sound" type="button" data-sound aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Sound off</span></button>
+  </section>
+  <section class="shot-panel">
+    <div class="shot-panel-inner">
+      <p class="wordmark" aria-label="Cricket Monster"><span aria-hidden="true">cricket</span><span class="wordmark-dot" data-wordmark-dot aria-hidden="true"></span><span aria-hidden="true">monster</span></p>
+      <div id="authForm" data-auth-form>
+        <h1>Walk out to bat.</h1>
+        <p class="muted">Sign in with your email to make your picks, play today’s quiz and join the debate.</p>
+        <form id="magicLinkForm" novalidate>
+          <div class="field"><label for="email">Email address</label><input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" aria-describedby="emailError demoNote"><span class="form-error" id="emailError" role="alert" hidden>Enter an email address like name@example.com.</span></div>
+          <button class="btn btn-primary btn-block" type="submit">Continue with email</button>
+        </form>
+        <p class="form-note" id="demoNote">Demo: any email signs you in here. The real app emails you a one-time link that lasts 15 minutes.</p>
+      </div>
+      <div class="success-view" id="signedInView" hidden><h2>You’re in.</h2><p>Signed in as <strong data-session-email></strong>.</p><a class="btn btn-primary btn-block" href="/" data-next>Back to the match</a></div>
+      <div class="error-view" id="expiredView" hidden><h2 id="linkTitle">This link has expired</h2><p id="linkText">Sign-in links last 15 minutes. Get a new one to continue.</p><button class="btn btn-primary btn-block" id="newLink" type="button">Send a new link</button><a class="btn btn-ghost btn-block" href="/">Back to home</a></div>
+    </div>
+  </section>
+</main>
+<footer class="shot-credit"><small>Footage via Pexels: <a href="https://www.pexels.com/video/dynamic-cricket-practice-session-outdoors-32928952/">Gokuldham Nar</a> (batter), <a href="https://www.pexels.com/video/aerial-night-view-of-cricket-match-in-india-32311041/">Gokuldham Nar</a> (ground). Pitch and ball made by Cricket Monster.</small></footer>
+<script src="/scripts/signin.js" defer></script>
+<script src="/scripts/signin-shot.js" defer></script>
+</body></html>

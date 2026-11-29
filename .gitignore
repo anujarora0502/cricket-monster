@@ -7,3 +7,8 @@ tools/hero-motion/build/
 !*.example
 test-results/
 .playwright-mcp/
+tools/signin-film/out/
+tools/signin-film/public/batter/
+tools/signin-film/sound/bat.wav
+tools/batter/
+.studio/checkpoint-*/
