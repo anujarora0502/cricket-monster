@@ -12,3 +12,5 @@ tools/signin-film/public/batter/
 tools/signin-film/sound/bat.wav
 tools/batter/
 .studio/checkpoint-*/
+tools/signin-film/
+tools/hybrid/

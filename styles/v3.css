@@ -680,15 +680,15 @@ textarea.input { min-height: 140px; resize: vertical; }
 }
 
 /* =====================================================================
-   Sign-in shot: our batter's film, then the ball lands as the wordmark's full stop.
+   Sign-in shot: our landing footage plays once; the ball lands as the wordmark's full stop.
    ===================================================================== */
 .shot-shell { display: grid; grid-template-rows: auto 1fr; min-height: calc(100svh - var(--header-h)); }
-.shot-scene { position: relative; overflow: hidden; height: min(46svh, 108vw); background: var(--bg); }
-.shot-scene video, .shot-scene .shot-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 62%; }
+.shot-scene { position: relative; overflow: hidden; height: min(46svh, 108vw); background: var(--bg) url('/assets/hero-shot-mobile-poster.webp') 50% 70% / cover no-repeat; }
+.shot-scene video, .shot-scene .shot-still, .shot-scene .shot-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
 .shot-scene .shot-still { display: none; }
 .shot-scene.is-still .shot-still { display: block; }
 .shot-scene.is-still video { display: none; }
-.shot-scene::after { content: ''; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.shot-scene::after { content: ''; position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(rgba(15,17,19,0), var(--bg)); pointer-events: none; }
 .shot-sound { position: absolute; z-index: 2; right: var(--gutter); top: 12px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: rgba(15, 17, 19, 0.72); color: var(--text-2); font: 600 .875rem var(--font-ui); cursor: pointer; }
 .shot-sound svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shot-sound .wave { opacity: .35; }
@@ -706,19 +706,25 @@ textarea.input { min-height: 140px; resize: vertical; }
 .wordmark { margin: 0; font: 800 clamp(2.6rem, 9vw, 4.4rem)/.9 var(--font-display); letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
 .wordmark-dot { display: inline-block; width: .19em; height: .19em; margin: 0 .05em; border-radius: 50%; vertical-align: baseline; background: radial-gradient(circle at 36% 32%, #ffffff, #e7e2d8 55%, #9d988e); }
 .wordmark-dot.is-waiting { opacity: 0; }
-.wordmark-dot.is-set { animation: dot-settle 260ms cubic-bezier(0.23, 1, 0.32, 1); }
-@keyframes dot-settle { from { transform: translateY(-14%) scale(1.25); } }
-.flying-ball { position: fixed; z-index: 60; top: 0; left: 0; width: clamp(12px, 1.6vw, 18px); height: clamp(12px, 1.6vw, 18px); border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 36% 32%, #ffffff, #e7e2d8 55%, #9d988e); will-change: transform; }
+.wordmark-dot.is-set { animation: dot-settle 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes dot-settle { 0% { transform: translateY(-30%) scale(1.15, .82); } 45% { transform: translateY(0) scale(.92, 1.08); } }
+.flying-ball { position: fixed; z-index: 60; top: 0; left: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 36% 32%, #ffffff, #e7e2d8 55%, #9d988e); will-change: transform; }
+.flying-ball.ghost { opacity: .22; }
 .shot-credit { padding: 0 var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); text-align: center; color: var(--muted); font-size: .8rem; }
 .shot-credit a { color: var(--text-2); }
 
+@media (min-width: 768px) {
+  .shot-scene { background-image: url('/assets/hero-shot-poster.webp'); background-position: 70% 60%; }
+  .shot-scene video, .shot-scene .shot-still img { object-position: 70% 60%; }
+}
 @media (min-width: 1024px) {
-  .shot-shell { grid-template-rows: none; grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); height: calc(100svh - var(--header-h)); min-height: 620px; }
-  .shot-scene { height: auto; }
-  .shot-sound { top: auto; right: auto; left: 24px; bottom: 20px; }
-  .shot-scene::after { inset: 0 -1px 0 auto; width: 30%; height: auto; background: linear-gradient(90deg, rgba(15,17,19,0), var(--bg) 92%); }
+  .shot-shell { grid-template-rows: none; grid-template-columns: minmax(420px, 1fr) minmax(0, 1.2fr); height: calc(100svh - var(--header-h)); min-height: 620px; }
+  .shot-scene { order: 2; height: auto; background-position: 88% 60%; }
+  .shot-scene video, .shot-scene .shot-still img { object-position: 88% 60%; }
+  .shot-scene::after { inset: 0 auto 0 -1px; width: 26%; height: auto; background: linear-gradient(270deg, rgba(15,17,19,0), var(--bg) 92%); }
+  .shot-sound { top: auto; right: 24px; bottom: 20px; }
   .shot-panel { margin: 0; display: grid; place-items: center; padding: var(--space-7) clamp(32px, 5vw, 72px); }
-  .shot-credit { position: fixed; right: 20px; bottom: 12px; padding: 0; max-width: 34%; text-align: right; font-size: .72rem; }
+  .shot-credit { position: fixed; right: 24px; top: calc(var(--header-h) + 12px); padding: 0; text-align: right; font-size: .72rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wordmark-dot.is-set { animation: none; }

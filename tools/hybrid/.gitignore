@@ -1,8 +1,0 @@
-.venv/
-.models/
-src_frames/
-mattes/
-raw/
-frames/
-out/
-*.log

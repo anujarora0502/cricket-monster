@@ -142,3 +142,18 @@ Session: `localStorage['cm-session'] = { email, name, since }`, expires after 2 
 1. **Blender connection:** Blender 5.3 is open but the MCP add-on isn't connected (port 9876). Please press *3D Viewport sidebar → MCP for Blender → Connect to MCP server* before checkpoint 2. If MPFB isn't installed, may I install it (free, from the Blender extensions site) for the body base?
 2. **Weak-phone video:** you named Remotion or HyperFrames. Since the clip is just the Blender shot with no overlay, I'd render it straight from Blender (same model, lights and camera, so it is exactly the same shot) and encode with ffmpeg. OK, or do you want it routed through HyperFrames anyway?
 3. **Quick sheet submit:** the demo signs in immediately on *Continue* (with the line *the real app emails you a one-time link*), rather than showing a fake "check your inbox" step first. OK?
+
+## State (2026-11-29, compact summary for the next session)
+
+**Decided by Rachit**
+- No 3D model anywhere: the Blender batter looked unnatural (twisted hands, stiff motion). The Remotion composite (cut-out batter on a Blender plate) also read as two things glued together. Both were dropped.
+- `/sign-in/` uses the original landing-page footage as it was (`assets/hero-shot.mp4` desktop silhouette, `assets/hero-shot-mobile.mp4` phone), played once and held on the follow-through. At the moment of contact a ball leaves the real bat and lands as the full stop in *cricket.monster* (idea from the reviewer's demo; nothing of theirs copied).
+- Push only after each checkpoint is approved.
+
+**Built (sign-in, checkpoint 3)**
+- `sign-in/index.html`, `scripts/signin-shot.js` (contact times and points measured per clip: desktop 1.87 s at 650,372 heading up-left, hold 2.5 s; phone 2.93 s at 300,900 heading up-right, hold 5.2 s), `scripts/signin.js` (demo sign-in, `?next=`, `?state=expired|invalid`), `scripts/session.js` (demo session, 2 days, `?guest`, `?as=member`), styles at the end of `styles/v3.css`.
+- Desktop: form left, footage right, so the ball flies toward the wordmark. Phone: footage band on top.
+- Reduced motion and same-day return: held finish poster (`assets/hero-shot-end.webp`, `hero-shot-mobile-end.webp`), dot already set.
+- Optional bat sound `assets/bat-hit.mp3` (6.7 KB, built by earshot from public-domain wood and ball recordings, not yet listened to), off by default.
+
+**Still to do**: checkpoint 4 (open home feed, quick sign-in sheet, guest states on every page, /feed/ redirect), checkpoint 5 (critique, polish, originality audit), then push and verify live.
