@@ -92,8 +92,9 @@ h1, h2, h3 { text-wrap: balance; }
 body[data-page='home'] .site-header { position: fixed; left: 0; right: 0; background: linear-gradient(180deg, rgba(6,7,8,.75), rgba(6,7,8,0)); border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: background .2s ease, border-color .2s ease; }
 body[data-page='home'] .site-header.scrolled { background: rgba(15, 17, 19, .94); border-bottom-color: var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .header-inner { min-height: var(--header-h); display: flex; align-items: center; gap: var(--space-3); }
-.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font: 700 1.3rem/1 var(--font-display); letter-spacing: .01em; white-space: nowrap; }
-.brand-ball { display: inline-block; width: .34em; height: .34em; margin: 0 .04em; vertical-align: baseline; background: url("/assets/ball.webp") center / contain no-repeat; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font: 800 1.4rem/1 var(--font-display); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
+/* the ball is the O in MONSTER: cap-height round, sitting on the baseline like the letters */
+.brand-ball { display: inline-block; width: .7em; height: .7em; margin: 0 .015em; vertical-align: -.01em; background: url("/assets/ball.webp") center / contain no-repeat; }
 .nav { display: none; }
 .account-link, .sign-in-link { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; text-decoration: none; font-weight: 600; }
 .sign-in-link { padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
@@ -718,12 +719,10 @@ body[data-page="auth"] .header-inner { justify-content: flex-end; } /* the big w
 .form-error { color: var(--red-text); font-size: .92rem; }
 .input[aria-invalid="true"] { border-color: var(--red-text); }
 
-.wordmark { margin: 0; font: 800 clamp(2.6rem, 11vw, 3.6rem)/.9 var(--font-display); letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
-.wordmark-ball { position: relative; display: inline-block; width: .3em; height: .3em; margin: 0 .03em 0 .04em; vertical-align: baseline; background: url('/assets/ball.webp') center / contain no-repeat; }
-/* a soft contact shadow, as if the ball sits on the line */
-.wordmark-ball::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -.05em; height: .05em; border-radius: 50%; background: rgba(0, 0, 0, .6); filter: blur(1.5px); transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.wordmark { margin: 0; font: 800 clamp(3.6rem, 19vw, 5.4rem)/.82 var(--font-display); letter-spacing: .005em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+.wordmark-line { display: block; }
+.wordmark-ball { position: relative; display: inline-block; width: .7em; height: .7em; margin: 0 .015em; vertical-align: -.01em; background: url('/assets/ball.webp') center / contain no-repeat; }
 .wordmark-ball.is-waiting { background-image: none; }
-.wordmark-ball.is-waiting::after { opacity: 0; }
 .wordmark-ball.is-set { animation: ball-settle 420ms cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes ball-settle {
   0% { transform: translateY(-20%) scale(1.1, .86); }
@@ -742,7 +741,7 @@ body[data-page="auth"] .header-inner { justify-content: flex-end; } /* the big w
 }
 @media (min-width: 1024px) {
   .shot-shell { grid-template-areas: '. scene' 'mark scene' 'panel scene' '. scene'; grid-template-rows: 1fr auto auto 1fr; grid-template-columns: minmax(460px, 42%) 1fr; height: calc(100svh - var(--header-h)); min-height: 640px; }
-  .shot-mark { padding: 0 clamp(40px, 6vw, 112px) var(--space-6); }
+  .shot-mark { padding: 0 clamp(40px, 6vw, 112px) var(--space-7); }
   .shot-mark .wordmark { margin: 0; width: auto; }
   .shot-scene { height: auto; margin: 0; background-position: 88% 60%; }
   .shot-mark::after { content: none; }
@@ -756,7 +755,7 @@ body[data-page="auth"] .header-inner { justify-content: flex-end; } /* the big w
   .shot-sound { right: 24px; bottom: 20px; }
   .shot-panel { margin: 0; padding: 0 clamp(40px, 6vw, 112px); }
   .shot-panel-inner { margin: 0; width: min(460px, 100%); }
-  .wordmark { font-size: clamp(3.4rem, 5.4vw, 5.6rem); }
+  .wordmark { font-size: clamp(4.4rem, 6.6vw, 6.8rem); }
   .shot-panel h1 { margin-top: 0; }
   .shot-credit { position: absolute; left: clamp(40px, 6vw, 112px); bottom: 20px; padding: 0; text-align: left; }
 }
