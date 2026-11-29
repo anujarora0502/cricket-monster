@@ -72,6 +72,68 @@
     return { x: r.left + ox + fx * s, y: r.top + oy + fy * s };
   };
 
+  // The ball breaks the O: the letter splits into wedge-shaped shards from the point of impact,
+  // which burst outward, tumble and fall away while the ball settles into the slot.
+  const shatter = () => {
+    if (dot.classList.contains('is-broken')) return;
+    const r = dot.getBoundingClientRect();
+    const em = r.height / 0.7;
+    const cs = getComputedStyle(dot);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    // one canvas over the slot, drawn frame by frame (no per-shard layers)
+    const W = Math.round(em * 3), H = Math.round(em * 3);
+    const left = r.width / 2 - W / 2, top = r.height / 2 - H / 2;
+    const baseline = r.height + 0.01 * em - top; // the slot sits .01em below the baseline
+    const ox = W / 2, ix = ox + 0.06 * em, iy = baseline - 0.5 * em; // impact: upper right of the letter
+    const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#f5f1e8';
+    const c = document.createElement('canvas');
+    c.className = 'wordmark-shard';
+    c.width = W * dpr; c.height = H * dpr;
+    Object.assign(c.style, { width: `${W}px`, height: `${H}px`, left: `${left}px`, top: `${top}px` });
+    dot.append(c);
+    dot.classList.add('is-broken');
+    const g = c.getContext('2d');
+    const N = 9, R = em * 1.1;
+    const turn = Math.random() * Math.PI * 2;
+    const shards = Array.from({ length: N }, (_, i) => {
+      const a0 = turn + (i / N) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const a1 = turn + ((i + 1) / N) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const am = (a0 + a1) / 2;
+      const dist = em * (0.3 + Math.random() * 0.32);
+      return { a0, a1, am, dx: Math.cos(am) * dist, dy: Math.sin(am) * dist, rot: (Math.random() - 0.5) * 1.9 };
+    });
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const DUR = 720;
+    const t0 = performance.now();
+    const draw = (now) => {
+      const t = Math.min(1, (now - t0) / DUR);
+      const k = ease(t);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      g.font = font; g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      for (const s of shards) {
+        g.save();
+        // out along the wedge, then falling: x eases out, y adds gravity
+        g.globalAlpha = t < 0.45 ? 1 : 1 - (t - 0.45) / 0.55;
+        g.translate(ix + s.dx * k * 1.35, iy + s.dy * k * 1.35 + em * 0.6 * t * t);
+        g.rotate(s.rot * k);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(R * Math.cos(s.a0), R * Math.sin(s.a0));
+        g.lineTo(R * 1.2 * Math.cos(s.am), R * 1.2 * Math.sin(s.am));
+        g.lineTo(R * Math.cos(s.a1), R * Math.sin(s.a1));
+        g.closePath();
+        g.clip();
+        g.fillText('O', ox - ix, baseline - iy);
+        g.restore();
+      }
+      if (t < 1) requestAnimationFrame(draw); else c.remove();
+    };
+    draw(t0);
+    requestAnimationFrame(draw);
+  };
+
   // Screen-space projectile: x moves at a constant speed, y falls under constant gravity, through
   // a chosen apex. Returns y for t in 0..1 from start y0 to landing y3 with its top at yA.
   const parabola = (y0, y3, yA) => {
@@ -92,7 +154,8 @@
     const c = cut();
     const p0 = filmToPage(c, c.at.x, c.at.y);
     const d = dot.getBoundingClientRect();
-    const p3 = { x: d.left + d.width / 2, y: d.top + d.height / 2 };
+    // the slot is square once the ball is in (it is narrower while it holds the O)
+    const p3 = { x: d.left + d.height / 2, y: d.top + d.height / 2 };
     const form = document.querySelector('[data-auth-form]')?.getBoundingClientRect();
     const span = Math.hypot(p3.x - p0.x, p3.y - p0.y);
     // The top of the flight stays above the start, the wordmark and the form, so it never crosses the form.
@@ -105,7 +168,7 @@
     const swing = markAbove ? -Math.min(90, w(scene) * 0.18) : c.swing;
     const yA = Math.max(8, Math.min(p0.y, p3.y, form ? form.top : p3.y) - lift);
     const yAt = parabola(p0.y, p3.y, yA);
-    const size = d.width || 14;
+    const size = d.height || 14;
     const duration = Math.min(1300, Math.max(950, span * 1.1));
 
     const frames = [];
@@ -144,6 +207,8 @@
       if (t < 1) requestAnimationFrame(spin);
     };
     requestAnimationFrame(spin);
+    // break the O a beat before the ball arrives, so the ball flies through the burst into the slot
+    setTimeout(shatter, duration * 0.9);
     flight.onfinish = () => {
       finish();
       requestAnimationFrame(() => ball.remove());

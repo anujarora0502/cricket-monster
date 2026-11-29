@@ -722,7 +722,15 @@ body[data-page="auth"] .header-inner { justify-content: flex-end; } /* the big w
 .wordmark { margin: 0; font: 800 clamp(3.6rem, 19vw, 5.4rem)/.82 var(--font-display); letter-spacing: .005em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
 .wordmark-line { display: block; }
 .wordmark-ball { position: relative; display: inline-block; width: .7em; height: .7em; margin: 0 .015em; vertical-align: -.01em; background: url('/assets/ball.webp') center / contain no-repeat; }
-.wordmark-ball.is-waiting { background-image: none; }
+/* Before the ball arrives the slot holds an ordinary O; the ball breaks it and takes its place. */
+.wordmark-o { position: absolute; left: 0; right: 0; bottom: -.115em; text-align: center; line-height: 1; color: var(--text); pointer-events: none; }
+.wordmark-o { visibility: hidden; }
+.wordmark-ball.is-waiting { width: .45em; background-image: none; }
+/* the slot opens to the ball's width as it breaks through, nudging NSTER along */
+.wordmark-ball.is-waiting.is-broken { width: .7em; transition: width 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.wordmark-ball.is-waiting .wordmark-o { visibility: visible; }
+.wordmark-ball.is-broken .wordmark-o { visibility: hidden; }
+.wordmark-shard { position: absolute; pointer-events: none; }
 .wordmark-ball.is-set { animation: ball-settle 420ms cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes ball-settle {
   0% { transform: translateY(-20%) scale(1.1, .86); }
