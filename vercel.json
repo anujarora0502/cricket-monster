@@ -3,10 +3,6 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/feed",
-      "destination": "/feed/index.html"
-    },
-    {
       "source": "/sign-in",
       "destination": "/sign-in/index.html"
     },
@@ -53,6 +49,18 @@
           "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/feed",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/feed/",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }
