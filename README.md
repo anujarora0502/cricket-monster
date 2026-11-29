@@ -56,7 +56,7 @@ Mobile first: designed at 375px, with layouts added at 768px and 1024px. A botto
 | Hero video, mobile | `assets/hero-shot-mobile.mp4`, `assets/hero-shot-mobile-poster.webp` |
 | Night-ground loop | `assets/stadium-hero.mp4`, `assets/stadium-hero-poster.webp` |
 | Stadium photo | `assets/stadium.webp` |
-| Logo and share image | `assets/ball-mark.svg`, `assets/cricket-monster-og.png` |
+| Logo and share image | `assets/ball.webp`, `assets/ball-spin.webp`, `assets/ball-32.png`, `assets/ball-180.png`, `assets/cricket-monster-og.png` |
 | Fonts and licences | `assets/fonts/` |
 | Design tokens and components | `styles/v3.css`, `styles/fonts.css` |
 

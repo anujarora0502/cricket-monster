@@ -93,7 +93,7 @@ body[data-page='home'] .site-header { position: fixed; left: 0; right: 0; backgr
 body[data-page='home'] .site-header.scrolled { background: rgba(15, 17, 19, .94); border-bottom-color: var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .header-inner { min-height: var(--header-h); display: flex; align-items: center; gap: var(--space-3); }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font: 700 1.3rem/1 var(--font-display); letter-spacing: .01em; white-space: nowrap; }
-.brand img { width: 28px; height: 28px; border-radius: 6px; }
+.brand-ball { display: inline-block; width: .34em; height: .34em; margin: 0 .04em; vertical-align: baseline; background: url("/assets/ball.webp") center / contain no-repeat; }
 .nav { display: none; }
 .account-link, .sign-in-link { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; text-decoration: none; font-weight: 600; }
 .sign-in-link { padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
@@ -680,37 +680,53 @@ textarea.input { min-height: 140px; resize: vertical; }
 }
 
 /* =====================================================================
-   Sign-in shot: our landing footage plays once; the ball lands as the wordmark's full stop.
+   Sign-in shot: our landing footage plays once; the real ball lands as the wordmark's full stop.
    ===================================================================== */
-.shot-shell { display: grid; grid-template-rows: auto 1fr; min-height: calc(100svh - var(--header-h)); }
-.shot-scene { position: relative; overflow: hidden; height: min(46svh, 108vw); background: var(--bg) url('/assets/hero-shot-mobile-poster.webp') 50% 70% / cover no-repeat; }
-.shot-scene video, .shot-scene .shot-still, .shot-scene .shot-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+body[data-page="auth"] .site-header .brand { visibility: hidden; } /* the big wordmark is this page's logo */
+.shot-shell { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: calc(100svh - var(--header-h)); isolation: isolate; }
+/* faint film grain over footage and panel alike, so they read as one picture */
+.shot-shell::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.shot-scene { position: relative; overflow: hidden; height: min(52svh, 120vw); background: var(--bg) url('/assets/hero-shot-mobile-poster.webp') 42% 62% / cover no-repeat; }
+.shot-scene video, .shot-scene .shot-still, .shot-scene .shot-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 62%; }
 .shot-scene .shot-still { display: none; }
 .shot-scene.is-still .shot-still { display: block; }
 .shot-scene.is-still video { display: none; }
-.shot-scene::after { content: ''; position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(rgba(15,17,19,0), var(--bg)); pointer-events: none; }
-.shot-sound { position: absolute; z-index: 2; right: var(--gutter); top: 12px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: rgba(15, 17, 19, 0.72); color: var(--text-2); font: 600 .875rem var(--font-ui); cursor: pointer; }
+.shot-scene::after { content: ''; position: absolute; inset: auto 0 0; height: 42%; pointer-events: none;
+  background: linear-gradient(rgba(15,17,19,0), rgba(15,17,19,.35) 35%, rgba(15,17,19,.8) 70%, var(--bg)); }
+.shot-sound { position: absolute; z-index: 2; right: var(--gutter); bottom: 48px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: rgba(15, 17, 19, 0.72); color: var(--text-2); font: 600 .875rem var(--font-ui); cursor: pointer; }
 .shot-sound svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shot-sound .wave { opacity: .35; }
 .shot-sound[aria-pressed="true"] { color: var(--text); }
 .shot-sound[aria-pressed="true"] .wave { opacity: 1; }
-.shot-sound:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .shot-scene.is-still .shot-sound { display: none; }
-.shot-panel { position: relative; z-index: 1; padding: 0 var(--gutter) var(--space-7); margin-top: -28px; }
+.shot-panel { position: relative; z-index: 1; padding: 0 var(--gutter) var(--space-8); margin-top: -30px; }
 .shot-panel-inner { width: min(440px, 100%); margin: 0 auto; }
-.shot-panel h1, .shot-panel h2 { margin: var(--space-5) 0 var(--space-2); font: 700 var(--step-3)/1 var(--font-display); }
-.shot-panel .field { margin: var(--space-5) 0 var(--space-4); }
+.shot-panel h1, .shot-panel h2 { margin: var(--space-6) 0 var(--space-2); font: 700 var(--step-3)/1 var(--font-display); }
+.shot-panel .muted { margin: 0; color: var(--text-2); }
+.shot-panel .field { display: grid; gap: var(--space-2); margin: var(--space-6) 0 var(--space-4); }
+.shot-panel .input { min-height: 48px; }
+.shot-panel .input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-color: var(--text); }
+.shot-panel .form-note { margin: var(--space-5) 0 0; font-size: .85rem; line-height: 1.5; }
 .form-error { color: var(--red-text); font-size: .92rem; }
 .input[aria-invalid="true"] { border-color: var(--red-text); }
 
-.wordmark { margin: 0; font: 800 clamp(2.6rem, 9vw, 4.4rem)/.9 var(--font-display); letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
-.wordmark-dot { display: inline-block; width: .19em; height: .19em; margin: 0 .05em; border-radius: 50%; vertical-align: baseline; background: radial-gradient(circle at 36% 32%, #ffffff, #e7e2d8 55%, #9d988e); }
-.wordmark-dot.is-waiting { opacity: 0; }
-.wordmark-dot.is-set { animation: dot-settle 280ms cubic-bezier(0.23, 1, 0.32, 1); }
-@keyframes dot-settle { 0% { transform: translateY(-30%) scale(1.15, .82); } 45% { transform: translateY(0) scale(.92, 1.08); } }
-.flying-ball { position: fixed; z-index: 60; top: 0; left: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 36% 32%, #ffffff, #e7e2d8 55%, #9d988e); will-change: transform; }
-.flying-ball.ghost { opacity: .22; }
-.shot-credit { padding: 0 var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); text-align: center; color: var(--muted); font-size: .8rem; }
+.wordmark { margin: 0; font: 800 clamp(2.6rem, 11vw, 3.6rem)/.9 var(--font-display); letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
+.wordmark-ball { position: relative; display: inline-block; width: .25em; height: .25em; margin: 0 .04em 0 .05em; vertical-align: baseline; background: url('/assets/ball.webp') center / contain no-repeat; }
+/* a soft contact shadow, as if the ball sits on the line */
+.wordmark-ball::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -.05em; height: .05em; border-radius: 50%; background: rgba(0, 0, 0, .6); filter: blur(1.5px); transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.wordmark-ball.is-waiting { background-image: none; }
+.wordmark-ball.is-waiting::after { opacity: 0; }
+.wordmark-ball.is-set { animation: ball-settle 420ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes ball-settle {
+  0% { transform: translateY(-20%) scale(1.1, .86); }
+  32% { transform: translateY(0) scale(.95, 1.05); }
+  58% { transform: translateY(-14%) scale(1); }
+  80% { transform: translateY(0) scale(1.03, .97); }
+  100% { transform: none; }
+}
+.flying-ball { position: fixed; z-index: 60; top: 0; left: 0; pointer-events: none; background: url('/assets/ball-spin.webp') 0 0 no-repeat; will-change: transform, filter; }
+.shot-credit { padding: 0 var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); text-align: center; color: var(--muted); font-size: .75rem; }
 .shot-credit a { color: var(--text-2); }
 
 @media (min-width: 768px) {
@@ -718,14 +734,18 @@ textarea.input { min-height: 140px; resize: vertical; }
   .shot-scene video, .shot-scene .shot-still img { object-position: 70% 60%; }
 }
 @media (min-width: 1024px) {
-  .shot-shell { grid-template-rows: none; grid-template-columns: minmax(420px, 1fr) minmax(0, 1.2fr); height: calc(100svh - var(--header-h)); min-height: 620px; }
+  .shot-shell { grid-template-rows: none; grid-template-columns: minmax(460px, 42%) 1fr; height: calc(100svh - var(--header-h)); min-height: 640px; }
   .shot-scene { order: 2; height: auto; background-position: 88% 60%; }
   .shot-scene video, .shot-scene .shot-still img { object-position: 88% 60%; }
-  .shot-scene::after { inset: 0 auto 0 -1px; width: 26%; height: auto; background: linear-gradient(270deg, rgba(15,17,19,0), var(--bg) 92%); }
-  .shot-sound { top: auto; right: 24px; bottom: 20px; }
-  .shot-panel { margin: 0; display: grid; place-items: center; padding: var(--space-7) clamp(32px, 5vw, 72px); }
-  .shot-credit { position: fixed; right: 24px; top: calc(var(--header-h) + 12px); padding: 0; text-align: right; font-size: .72rem; }
+  /* a long, eased feather instead of a hard band */
+  .shot-scene::after { inset: 0 auto 0 -1px; width: 42%; height: auto;
+    background: linear-gradient(270deg, rgba(15,17,19,0), rgba(15,17,19,.18) 30%, rgba(15,17,19,.5) 55%, rgba(15,17,19,.85) 80%, var(--bg)); }
+  .shot-sound { right: 24px; bottom: 20px; }
+  .shot-panel { margin: 0; display: grid; align-items: center; padding: var(--space-8) clamp(40px, 6vw, 112px); }
+  .shot-panel-inner { margin: 0; width: min(460px, 100%); }
+  .wordmark { font-size: clamp(3.4rem, 5.4vw, 5.6rem); }
+  .shot-credit { position: absolute; left: clamp(40px, 6vw, 112px); bottom: 20px; padding: 0; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wordmark-dot.is-set { animation: none; }
+  .wordmark-ball.is-set { animation: none; }
 }

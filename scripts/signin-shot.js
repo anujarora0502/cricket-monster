@@ -1,18 +1,19 @@
 // Sign-in shot: our landing-page footage plays once; at the moment of contact a ball leaves the bat
-// and carries out of the film to land as the full stop in the cricket.monster wordmark.
+// (the same rendered white ball in both clips) and carries out of the film to land as the full stop
+// in the cricket.monster wordmark.
 // The form never waits for any of it.
 (() => {
   const scene = document.querySelector('[data-shot]');
   const video = scene?.querySelector('video');
-  const dot = document.querySelector('[data-wordmark-dot]');
+  const dot = document.querySelector('[data-wordmark-ball]');
   if (!scene || !video || !dot) return;
 
   // Measured on the two encodes in /assets (see tools/hero-motion): frame size, the moment the
-  // bat meets the ball, where that happens in the frame, which way the ball leaves, and the
-  // frame to hold on (the high follow-through, before the loop's fade).
+  // bat meets the ball, where that happens in the frame, and the
+  // frame to hold on (the high follow-through, before the loop's fade), and how lit the ball is there.
   const CUTS = {
-    desktop: { w: 1280, h: 720, contact: 1.87, at: { x: 650, y: 372 }, dir: { x: -0.62, y: -0.78 }, hold: 2.5 },
-    mobile: { w: 720, h: 1080, contact: 2.93, at: { x: 300, y: 900 }, dir: { x: 0.55, y: -0.83 }, hold: 5.2 },
+    desktop: { w: 1280, h: 720, contact: 1.87, at: { x: 650, y: 372 }, hold: 2.5, light: 0.45 },
+    mobile: { w: 720, h: 1080, contact: 2.93, at: { x: 300, y: 900 }, hold: 5.2, light: 0.9 },
   };
   const cut = () => (video.currentSrc.includes('mobile') ? CUTS.mobile : CUTS.desktop);
 
@@ -71,14 +72,16 @@
     return { x: r.left + ox + fx * s, y: r.top + oy + fy * s };
   };
 
-  const bezier = (p0, p1, p2, p3, t) => {
-    const u = 1 - t;
-    return {
-      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
-      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
-    };
+  // Screen-space projectile: x moves at a constant speed, y falls under constant gravity, through
+  // a chosen apex. Returns y for t in 0..1 from start y0 to landing y3 with its top at yA.
+  const parabola = (y0, y3, yA) => {
+    const h = Math.max(1, y0 - yA), h3 = Math.max(1, y3 - yA);
+    const a = (Math.sqrt(h) + Math.sqrt(h3)) ** 2;
+    const b = -2 * Math.sqrt(h) * (Math.sqrt(h) + Math.sqrt(h3));
+    return (t) => y0 + b * t + a * t * t;
   };
 
+  const FRAMES = 24; // ball-spin.webp: one turn of backspin, rendered in Blender (tools/ball)
   let launched = false;
   const launch = () => {
     if (launched) return;
@@ -91,39 +94,51 @@
     const p3 = { x: d.left + d.width / 2, y: d.top + d.height / 2 };
     const form = document.querySelector('[data-auth-form]')?.getBoundingClientRect();
     const span = Math.hypot(p3.x - p0.x, p3.y - p0.y);
-    // Leave along the bat's real direction, climb, then drop onto the dot from above.
-    // The highest point stays above the wordmark and the form, so the flight never crosses the form.
-    const ceiling = Math.min(p0.y, p3.y, form ? form.top : p3.y) - Math.max(90, span * 0.28);
-    const p1 = { x: p0.x + c.dir.x * span * 0.45, y: Math.max(ceiling, p0.y + c.dir.y * span * 0.6) };
-    const p2 = { x: p3.x - (p3.x - p0.x) * 0.12, y: ceiling };
-    const size = d.width || 12;
+    // The top of the flight stays above the start, the wordmark and the form, so it never crosses the form.
+    const yA = Math.max(16, Math.min(p0.y, p3.y, form ? form.top : p3.y) - Math.max(80, span * 0.26));
+    const yAt = parabola(p0.y, p3.y, yA);
+    const size = d.width || 14;
+    const duration = Math.min(1300, Math.max(950, span * 1.1));
+
     const frames = [];
-    const steps = 40;
+    const steps = 48;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const p = bezier(p0, p1, p2, p3, t);
-      // small off the bat (it is far away in the footage), full size as it reaches the wordmark
-      const k = 0.55 + 0.45 * t;
-      frames.push({ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${k})` });
+      const x = p0.x + (p3.x - p0.x) * t;
+      const y = yAt(t);
+      // far away in the footage, full size as it reaches the wordmark
+      const k = 0.3 + 0.7 * Math.pow(t, 0.8);
+      // the ball comes out of the film's light and into the page's, blurred only while it is fastest
+      const lift = Math.min(1, t / 0.28);
+      const light = c.light + (1 - c.light) * lift;
+      const blur = t < 0.14 ? (1 - t / 0.14) * 1.6 : 0;
+      frames.push({
+        transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`,
+        filter: `brightness(${light.toFixed(3)}) blur(${blur.toFixed(2)}px)`,
+      });
     }
-    const duration = Math.min(1100, Math.max(700, span * 0.9));
-    const make = (cls) => {
-      const el = document.createElement('span');
-      el.className = cls;
-      el.setAttribute('aria-hidden', 'true');
-      el.style.width = el.style.height = `${size}px`;
-      document.body.append(el);
-      return el;
+
+    const ball = document.createElement('span');
+    ball.className = 'flying-ball';
+    ball.setAttribute('aria-hidden', 'true');
+    ball.style.width = ball.style.height = `${size}px`;
+    ball.style.backgroundSize = `${size * FRAMES}px ${size}px`;
+    document.body.append(ball);
+    const flight = ball.animate(frames, { duration, easing: 'linear', fill: 'forwards' });
+
+    // Backspin that slows as the ball lands and ends on the still's face, so the hand-off is seamless.
+    const TURNS = 3;
+    const spin = () => {
+      const t = Math.min(1, (flight.currentTime || 0) / duration);
+      const eased = 1 - Math.pow(1 - t, 1.7);
+      const f = Math.round(TURNS * FRAMES * eased) % FRAMES;
+      ball.style.backgroundPositionX = `${-f * size}px`;
+      if (t < 1) requestAnimationFrame(spin);
     };
-    // two faint ghosts a frame or two behind read as speed without a cartoon trail
-    const ghosts = [make('flying-ball ghost'), make('flying-ball ghost')];
-    ghosts.forEach((g, i) => {
-      g.animate(frames, { duration, delay: 18 * (i + 1), easing: 'linear', fill: 'both' }).onfinish = () => g.remove();
-    });
-    const ball = make('flying-ball');
-    ball.animate(frames, { duration, easing: 'linear', fill: 'forwards' }).onfinish = () => {
-      ball.remove();
+    requestAnimationFrame(spin);
+    flight.onfinish = () => {
       finish();
+      requestAnimationFrame(() => ball.remove());
     };
   };
 
