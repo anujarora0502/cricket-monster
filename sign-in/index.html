@@ -3,18 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0a0f1f">
 <meta name="description" content="Log in or create an account on Cricket Monster: the fan feed, Daily Monster, Match Monster and the leaderboard.">
 <meta property="og:image" content="/assets/cricket-monster-og.png">
-<title>Log in — Cricket Monster</title>
-<link rel="icon" href="/assets/ball.svg">
+<title>Log in · Cricket Monster</title>
+<link rel="icon" href="/assets/logo-mark.svg" type="image/svg+xml">
 <script src="/scripts/session.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..800;1,900&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<!-- fetch the batter and every 3D file in parallel, instead of one after another -->
+<link rel="preload" href="/assets/3d/sweep-17ddc082.glb" as="fetch" crossorigin>
+<link rel="modulepreload" href="/scripts/hero3d.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body data-page="auth">
@@ -27,8 +34,9 @@
 
     <section class="auth-panel">
       <div class="auth-box">
-        <h1 class="auth-logo"><span class="eyebrow" id="heroEyebrow"><span class="pip" id="landingPip"></span></span><span class="auth-word">Cricket Monster</span></h1>
-        <p class="auth-sub" data-when="login">Pad up. Today’s Daily Monster closes in <span class="num" data-closes>--:--:--</span>.</p>
+        <!-- The ball lands in the O of MONSTER: the M is pushed left, NSTER right -->
+        <h1 class="auth-logo" id="heroEyebrow" aria-label="Cricket Monster"><span class="wm-l" aria-hidden="true">Cricket M</span><span class="wm-o" aria-hidden="true"><span class="wm-oletter">o</span><span class="pip" id="landingPip"></span></span><span class="wm-r" aria-hidden="true">nster</span></h1>
+        <p class="auth-sub" data-when="login">Pad up. Today’s Daily Monster closes in <span class="num" data-closes>00:00:00</span>.</p>
         <p class="auth-sub" data-when="signup" hidden>Join the dressing room. It takes ten seconds.</p>
 
         <!-- Log in -->
@@ -63,6 +71,7 @@
 
         <p class="auth-switch" data-when="login">New to Cricket Monster? <button type="button" data-mode="signup">Create an account</button></p>
         <p class="auth-switch" data-when="signup" hidden>Already have an account? <button type="button" data-mode="login">Log in</button></p>
+        <p class="auth-browse"><a href="/" data-browse>Just looking? Explore Cricket Monster</a></p>
       </div>
     </section>
   </div>

@@ -3,8 +3,12 @@
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const page = document.body.dataset.page;
   const params = new URLSearchParams(location.search);
-  const isGuest = params.has('guest');
+  const isGuest = !window.CM_SESSION;
+  const batter = (k) => dispatchEvent(new CustomEvent('cm:batter', { detail: k }));   // the batter at the crease reacts (feed)
+  if ($('.site-header .brand')) { try { sessionStorage.setItem('cm-brand-intro', '1'); } catch (e) {} }
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // readable lettering on a team colour: dark on light colours (e.g. CSK yellow), white on dark ones
+  const teamInk = (hex) => { const n = parseInt(String(hex).slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#1a1400' : '#fff'; };
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtCount = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(n));
   const pad = (n) => String(n).padStart(2, '0');
@@ -32,10 +36,43 @@
     return { name, handle: x.username || 'fan', email: x.email || '', initials: ini };
   })();
   const paintMe = () => {
+    if (isGuest) return;
     $$('.account-link .avatar, .tab-avatar, .composer .avatar, .board .me .avatar, .profile-head .avatar').forEach((n) => { n.textContent = ME.initials; });
     $$('.account-link').forEach((a) => a.setAttribute('aria-label', `Your profile, ${ME.name}`));
     const h = $('.profile-head h1'); if (h) h.textContent = ME.name;
   };
+  /* ---------- Guests: browse freely, sign in at the moment you act ---------- */
+  const here = () => location.pathname + location.search + location.hash;
+  const signInUrl = (why, signup) => `/sign-in/?${signup ? 'mode=signup&' : ''}next=${encodeURIComponent(here())}${why ? '&why=' + why : ''}`;
+  const GATE = {
+    applaud: ['Back this take', 'Log in to applaud posts you agree with.'],
+    reply: ['Join the conversation', 'Log in to reply to posts.'],
+    post: ['Share your take', 'Log in to post to the feed.'],
+    report: ['Report this post', 'Log in so we can review your report.'],
+    daily: ['Play today’s Daily Monster', 'Log in to play. Five questions, ninety seconds, and your score goes straight onto today’s leaderboard.'],
+    picks: ['Make your picks', 'Log in to make your picks. They lock at the first ball and score you points.'],
+  };
+  function gate(why) {
+    let sheet = $('#gateSheet');
+    if (!sheet) {
+      sheet = document.createElement('div');
+      sheet.className = 'sheet'; sheet.id = 'gateSheet'; sheet.hidden = true;
+      sheet.innerHTML = `<section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><div class="sheet-head"><h2 id="gateTitle"></h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="gate-text"></p><div class="gate-actions"><a class="btn btn-ball btn-lg btn-block" data-gate-login>Log in</a><a class="btn btn-lg btn-block" data-gate-signup>Create an account</a></div><p class="gate-note">It takes ten seconds. Any email works for now.</p></section>`;
+      document.body.appendChild(sheet);
+      sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-close]')) closeSheet(sheet); });
+    }
+    const [title, text] = GATE[why] || ['Log in to continue', 'Log in to do that.'];
+    $('#gateTitle', sheet).textContent = title; $('.gate-text', sheet).textContent = text;
+    $('[data-gate-login]', sheet).href = signInUrl(why); $('[data-gate-signup]', sheet).href = signInUrl(why, true);
+    openSheet(sheet);
+  }
+  if (isGuest) {
+    $$('.account-link').forEach((a) => { a.href = signInUrl(); a.classList.add('as-login'); a.setAttribute('aria-label', 'Log in'); a.innerHTML = '<span class="login-pill">Log in</span>'; });
+    $$('.points-chip').forEach((n) => { n.hidden = true; });
+    $$('[data-nav="profile"]').forEach((a) => { a.href = signInUrl(); a.setAttribute('aria-label', 'Log in'); const l = $('.lbl', a); if (l) l.textContent = 'Log in'; const av = $('.tab-avatar', a); if (av) { av.textContent = ''; av.classList.add('guest'); } });
+    $$('.board .me').forEach((n) => { n.hidden = true; });
+    const lb = $('.today-lb'); if (lb) { lb.innerHTML = '<img src="/assets/ball.svg" alt="" width="30" height="30">'; const meta = lb.parentElement.querySelector('.today-meta'); if (meta) meta.textContent = 'Play today to get ranked'; }
+  }
   const initials = (name) => name.replace(/^You · /, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const tone = (name) => 'a' + ((name.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 5) + 1);
 
@@ -125,7 +162,7 @@
   };
   const PROMPTS = ['Who’s your player of the match?', 'Best spell you’ve seen this week?', 'Your XI for the next Test?', 'Which chase will you remember?', 'Hot take on the impact-player rule?'];
   const posts = [
-    { id: 'impact-player', initials: 'RM', tone: 'a2', author: 'Riya M.', handle: 'riya_bowls', minutes: 18, type: 'discussion', title: 'Has the impact-player rule changed the soul of the IPL?', text: 'Teams are more flexible and chases feel open till the last over — but are we losing the genuine all-rounder? Where do you stand?', likes: 128, comments: 47 },
+    { id: 'impact-player', initials: 'RM', tone: 'a2', author: 'Riya M.', handle: 'riya_bowls', minutes: 18, type: 'discussion', title: 'Has the impact-player rule changed the soul of the IPL?', text: 'Teams are more flexible and chases feel open till the last over, but are we losing the genuine all-rounder? Where do you stand?', likes: 128, comments: 47 },
     { id: 'spell', initials: 'AK', tone: 'a1', author: 'Arjun K.', handle: 'arjun_k_42', minutes: 52, type: 'performance', title: 'The spell that turned the match.', text: '4-0-19-3 through the middle overs. Set the batter up with two outswingers, then the yorker. Masterclass.', likes: 86, comments: 21, image: '/assets/stadium.webp', alt: 'A floodlit cricket ground at night' },
     { id: 'meme-dls', initials: 'NK', tone: 'a3', author: 'Nikhil K.', handle: 'nikhil_cover', minutes: 95, type: 'meme', title: 'Me explaining DLS to my family', text: 'Every single rain delay.', meme: ['Target revised to 147', 'from 31 balls. Trust me.'], likes: 642, comments: 58 },
     { id: 'fielding', initials: 'DS', tone: 'a4', author: 'Dev S.', handle: 'devsays', minutes: 140, type: 'opinion', title: 'Fielding is still the most underrated skill.', text: 'We celebrate big scores and five-fors, but a direct hit from deep midwicket changes games just as often. Saving 15 runs is a fifty.', likes: 72, comments: 29 },
@@ -168,7 +205,7 @@
   }
 
   const promoDaily = `<aside class="promo" aria-label="Daily Monster"><span class="eyebrow">Daily Monster · Today</span><h3>Five questions. Ninety seconds.</h3><div class="row"><span>Closes in <span class="num" data-closes>${hms(secsToIstMidnight())}</span></span><a class="btn btn-sm" href="/daily-monster/">Play</a></div></aside>`;
-  const welcome = `<div class="welcome"><span class="eyebrow">Welcome to Cricket Monster</span><h2>Every fan has a take. What’s yours?</h2><p class="muted">Reading is free. Sign in with your email to post, applaud and reply, and to play Daily Monster and Match Monster.</p><div class="actions"><a class="btn btn-primary" href="/sign-in/">Join free</a><a class="btn" href="/daily-monster/">Try today’s quiz</a></div></div>`;
+  const welcome = `<div class="welcome"><span class="eyebrow">Welcome to Cricket Monster</span><h2>Every fan has a take. What’s yours?</h2><p class="muted">Reading is free. Log in to post, applaud and reply, and to play Daily Monster and Match Monster.</p><div class="actions"><a class="btn btn-primary" href="/sign-in/">Join free</a><a class="btn" href="/daily-monster/">Try today’s quiz</a></div></div>`;
   const skeletons = Array.from({ length: 3 }, () => '<div class="skeleton" aria-hidden="true"><div class="sk-row"><span class="sk sk-a"></span><span class="sk" style="width:40%"></span></div><span class="sk" style="width:90%;height:16px"></span><span class="sk" style="width:70%"></span></div>').join('');
   const EMPTY = { all: 'No posts yet. Open the batting.', discussion: 'No discussions yet. Start one.', performance: 'Seen a special innings or spell? Be the first to post it.', opinion: 'No hot takes yet. Got one?', meme: 'No memes yet. The dressing room is waiting.' };
 
@@ -195,18 +232,23 @@
       feedBox.innerHTML = (isGuest && !feedLimit ? welcome : '') + parts.join('') + (feedLimit ? '' : '<p class="end-of-feed">You’re all caught up</p>');
     }
     bindFeed(feedBox);
+    const end = $('.end-of-feed', feedBox);
+    if (end && 'IntersectionObserver' in window && !window.__cmEndSeen) {
+      const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { window.__cmEndSeen = true; io.disconnect(); batter('breather'); } }, { threshold: 1 });
+      io.observe(end);
+    }
   }
-  const requireSignIn = () => { if (!isGuest) return false; location.href = '/sign-in/'; return true; };
+  const requireSignIn = (why) => { if (!isGuest) return false; gate(why); return true; };
 
   function bindFeed(box) {
     $$('[data-like]', box).forEach((b) => b.addEventListener('click', () => {
-      if (requireSignIn()) return;
+      if (requireSignIn('applaud')) return;
       const p = posts.find((x) => x.id === b.closest('.post').dataset.postId);
       p.liked = !p.liked; p.likes += p.liked ? 1 : -1;
       b.setAttribute('aria-pressed', String(p.liked));
       b.setAttribute('aria-label', `Applaud, ${p.likes} applause`);
       $('span', b).textContent = fmtCount(p.likes);
-      if (p.liked) haptic(10);
+      if (p.liked) { haptic(10); batter('raise'); }
     }));
     $$('[data-comments]', box).forEach((b) => b.addEventListener('click', () => {
       const panel = $('[data-comments-panel]', b.closest('.post'));
@@ -216,7 +258,7 @@
     }));
     $$('[data-reply]', box).forEach((f) => f.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (requireSignIn()) return;
+      if (requireSignIn('reply')) return;
       const input = $('input', f), v = input.value.trim();
       if (!v) return;
       f.insertAdjacentHTML('afterend', `<div class="comment"><span class="avatar a1" aria-hidden="true">${esc(ME.initials)}</span><p><strong>${esc(ME.name)}</strong> <span class="muted">now</span><br>${esc(v)}</p></div>`);
@@ -224,6 +266,7 @@
       const p = posts.find((x) => x.id === f.closest('.post').dataset.postId);
       p.comments += 1;
       $('[data-comments] span', f.closest('.post')).textContent = fmtCount(p.comments);
+      batter('nod');
     }));
     $$('[data-share]', box).forEach((b) => b.addEventListener('click', async () => {
       const a = b.closest('.post');
@@ -234,7 +277,7 @@
         else { await navigator.clipboard.writeText(url); toast('Link copied'); }
       } catch {}
     }));
-    $$('[data-report]', box).forEach((b) => b.addEventListener('click', () => { if (!requireSignIn()) openSheet($('#reportSheet')); }));
+    $$('[data-report]', box).forEach((b) => b.addEventListener('click', () => { if (!requireSignIn('report')) openSheet($('#reportSheet')); }));
     $$('[data-open-composer]', box).forEach((b) => b.addEventListener('click', openComposer));
     $('[data-filter-reset]', box)?.addEventListener('click', () => setFilter('all'));
   }
@@ -266,7 +309,7 @@
     setTimeout(renderFeed, 450);
   }
 
-  function openComposer() { if (!requireSignIn()) openSheet($('#composerSheet')); }
+  function openComposer() { if (!requireSignIn('post')) openSheet($('#composerSheet')); }
   function initComposer() {
     const sheet = $('#composerSheet');
     if (!sheet) return;
@@ -285,7 +328,7 @@
       sort = 'newest';
       $$('[data-sort] span').forEach((s) => { s.textContent = 'Newest'; });
       setFilter('all');
-      toast('Posted to the feed');
+      toast('Posted to the feed'); batter('nod');
       feedBox?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
   }
@@ -320,6 +363,10 @@
      ========================================================= */
   if (page === 'auth') {
     const next = () => (window.CM_SAFE_NEXT ? window.CM_SAFE_NEXT(params.get('next')) : '/');
+    const WHY = { applaud: 'Log in to applaud posts.', reply: 'Log in to reply.', post: 'Log in to post your take.', report: 'Log in to report a post.', daily: 'Log in to play today’s Daily Monster.', picks: 'Log in to make your Match Monster picks.' };
+    const why = WHY[params.get('why')];
+    if (why) { const sub = $('.auth-sub[data-when=login]'); if (sub) sub.textContent = why; }
+    $$('[data-browse]').forEach((a) => { a.href = next(); if (params.get('next')) a.textContent = 'Not now, take me back'; });
     const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
     const titleCase = (v) => v.split(/[\s._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
     const handleOf = (v) => v.toLowerCase().replace(/@.*/, '').replace(/[^a-z0-9_.]/g, '').slice(0, 30) || 'fan';
@@ -341,7 +388,7 @@
     let method = 'password';
     const setMode = (m, focus = true) => {
       $$('[data-when]').forEach((n) => { n.hidden = n.dataset.when !== m; });
-      document.title = (m === 'signup' ? 'Create an account' : 'Log in') + ' — Cricket Monster';
+      document.title = (m === 'signup' ? 'Create an account' : 'Log in') + ' · Cricket Monster';
       if (focus) $(m === 'signup' ? '#suEmail' : (method === 'email' ? '#loginEmail' : '#loginId'))?.focus({ preventScroll: true });
     };
     $$('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -414,6 +461,9 @@
     const show = (v) => {
       Object.values(V).forEach((n) => { n.hidden = n !== v; });
       document.body.classList.toggle('immersive', v === V.quiz);
+      // Daily Monster is played at the crease: the intro, the quiz and the result sit in the floodlit stadium
+      document.body.classList.toggle('dm-night', v !== V.board);
+      dispatchEvent(new CustomEvent('cm:dm-view', { detail: Object.keys(V).find((k) => V[k] === v) }));
       scrollTo({ top: 0 });
     };
     $('#dmDate').textContent = `Daily Monster · ${istDate}`;
@@ -465,7 +515,7 @@
     function choose(i) {
       if (advancing || finished) return;
       answers[index] = i;
-      haptic();
+      haptic(); batter('ready');
       $$('[data-answer]', body).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.answer) === i)));
       renderDots();
       advancing = true;
@@ -522,6 +572,7 @@
         return `<details class="${g ? 'good' : 'bad'}"><summary><span class="dot" aria-label="${g ? 'Right' : 'Wrong'}"></span><span>${esc(q.q)}</span>${ICON.chevron}</summary><div class="body">${g ? '' : `<p>You said <strong>${esc(yours)}</strong></p>`}<p>Answer: <strong>${esc(q.options[q.answer])}</strong></p><p class="muted">${esc(q.explanation)}</p></div></details>`;
       }).join('');
       show(V.result);
+      dispatchEvent(new CustomEvent('cm:dm-outcome', { detail: { score, correct } }));
       const el = $('#resScore');
       if (reduceMotion || score === 0) el.textContent = String(score);
       else { const t0 = performance.now(); const stepf = (now) => { const p = Math.min(1, (now - t0) / 900); el.textContent = String(Math.round(score * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(stepf); }; requestAnimationFrame(stepf); }
@@ -549,7 +600,8 @@
       if (!reviewing && i !== -1 && Q[index].options[i] !== undefined) { e.preventDefault(); choose(i); }
     });
 
-    $('#startDaily').addEventListener('click', start);
+    // the quiz is timed and scored: you log in before it starts, never after
+    $('#startDaily').addEventListener('click', () => { if (requireSignIn('daily')) return; start(); });
     $('#toReview').addEventListener('click', () => { reviewing = true; renderQ(); });
     $('#exitQuiz').addEventListener('click', () => openSheet($('#exitSheet')));
     $('#confirmExit').addEventListener('click', () => { closeSheet($('#exitSheet')); finish(); });
@@ -692,7 +744,7 @@
         S.match.innerHTML = `<div class="wrap wrap-narrow pick">${top}
           <div class="pick-body">
             <div class="done-card"><span class="ball-check">${ICON.ball}</span><span class="eyebrow">All five in</span><h2 class="quiz-q" style="margin:0">Your team sheet</h2><p class="muted">Change any pick until the first ball.</p></div>
-            <ol class="sheet-rows card" style="padding:4px 16px">${m.questions.map((qq, i) => `<li><button type="button" data-step="${i}"><span>${qq.short}</span><strong>${esc(p[qq.key] || '—')}</strong></button></li>`).join('')}</ol>
+            <ol class="sheet-rows card" style="padding:4px 16px">${m.questions.map((qq, i) => `<li><button type="button" data-step="${i}"><span>${qq.short}</span><strong>${esc(p[qq.key] || 'Not picked')}</strong></button></li>`).join('')}</ol>
             <div style="margin-top:auto;padding-top:24px"><button class="btn btn-primary btn-lg btn-block" type="button" data-back>Done</button></div>
           </div></div>`;
       } else {
@@ -702,7 +754,7 @@
             <h2 class="quiz-q" id="pickQ">${esc(q.q)}</h2>
             ${locked ? `<div class="locked-note">${ICON.lock}<span><strong>Picks are locked.</strong> They closed at the first ball. Results arrive after the match.</span></div>` : ''}
             <div class="pick-opts ${two ? 'two' : ''}" role="group" aria-labelledby="pickQ">
-              ${q.options.map((o, i) => `<button class="option" type="button" data-value="${esc(o)}" aria-pressed="${p[q.key] === o}" ${locked ? 'disabled' : ''} ${two && teamColor(o) ? `style="--team:${teamColor(o)}"` : ''}><span class="key">${two && teamCode(o) ? teamCode(o) : 'ABCDE'[i]}</span>${esc(o)}</button>`).join('')}
+              ${q.options.map((o, i) => `<button class="option" type="button" data-value="${esc(o)}" aria-pressed="${p[q.key] === o}" ${locked ? 'disabled' : ''} ${two && teamColor(o) ? `style="--team:${teamColor(o)};--team-ink:${teamInk(teamColor(o))}"` : ''}><span class="key">${two && teamCode(o) ? teamCode(o) : 'ABCDE'[i]}</span>${esc(o)}</button>`).join('')}
             </div>
             <p class="saved ${p[q.key] && !locked ? 'ok' : ''}" aria-live="polite">${p[q.key] ? (locked ? 'Your pick: ' : 'Saved: ') + esc(p[q.key]) : locked ? 'No pick' : 'Tap an option. It saves straight away.'}</p>
             <div class="quiz-foot"><button class="btn btn-ghost" type="button" data-prev ${step === 0 ? 'disabled' : ''}>${ICON.back}Back</button><button class="btn" type="button" data-next>${step === 4 ? (locked ? 'Close' : 'Review') : 'Next'}</button></div>
@@ -718,6 +770,7 @@
         showDone = true; renderMatch();
       });
       if (!locked) $$('.pick-opts .option', r).forEach((b) => b.addEventListener('click', () => {
+        if (requireSignIn('picks')) return;   // picks are only ever made by someone signed in
         picks[q.key] = b.dataset.value; save(); haptic();
         $$('.pick-opts .option', r).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         const sv = $('.saved', r); sv.textContent = `Saved: ${b.dataset.value}`; sv.classList.add('ok');
@@ -743,7 +796,7 @@
           <div class="score-big"><strong>${m.points}</strong><span>/${m.available}</span></div>
           <p class="meta">One question was voided, so 40 points were available instead of 50.</p>
         </div>
-        <ol class="res-list">${m.results.map(([q, yours, actual, st]) => `<li class="res ${st}"><span class="q">${q}</span><span class="pts">${st === 'correct' ? '+10' : st === 'void' ? '—' : '0'}</span><span class="line">You: <strong>${esc(yours)}</strong> · Result: <strong>${esc(actual)}</strong> · <span class="sr-only">${BADGE[st]}</span>${BADGE[st]}</span>${st === 'void' ? '<span class="why">The selected batter didn’t bat, so this question doesn’t count.</span>' : ''}</li>`).join('')}</ol>`;
+        <ol class="res-list">${m.results.map(([q, yours, actual, st]) => `<li class="res ${st}"><span class="q">${q}</span><span class="pts">${st === 'correct' ? '+10' : st === 'void' ? 'Void' : '0'}</span><span class="line">You: <strong>${esc(yours)}</strong> · Result: <strong>${esc(actual)}</strong> · <span class="sr-only">${BADGE[st]}</span>${BADGE[st]}</span>${st === 'void' ? '<span class="why">The selected batter didn’t bat, so this question doesn’t count.</span>' : ''}</li>`).join('')}</ol>`;
     };
 
     const BOARDS = {
@@ -820,6 +873,6 @@
 (() => {
   document.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', () => {
     try { localStorage.removeItem('cm-session'); } catch (e) {}
-    location.replace('/sign-in/');
+    location.replace('/');
   }));
 })();

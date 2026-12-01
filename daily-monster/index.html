@@ -7,19 +7,31 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Daily Monster: five cricket questions, ninety seconds and one attempt each IST day.">
 <meta property="og:image" content="/assets/cricket-monster-og.png">
-<title>Daily Monster — Cricket Monster</title>
-<link rel="icon" href="/assets/ball.svg">
+<title>Daily Monster · Cricket Monster</title>
+<link rel="icon" href="/assets/logo-mark.svg" type="image/svg+xml">
 <script src="/scripts/session.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..800;1,900&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="/assets/3d/sweep-17ddc082.glb" as="fetch" crossorigin>
+<link rel="modulepreload" href="/scripts/crease.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
 <link rel="stylesheet" href="/styles/app.css">
 </head>
-<body data-page="daily">
+<body data-page="daily" class="dm-night">
+<!-- the stadium the quiz is played in -->
+<div class="dm-stage" aria-hidden="true"><div class="crease-scene" id="dmCrease"></div></div>
+<a class="dm-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</a>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header"><div class="wrap header-inner">
-  <a class="brand" href="/" aria-label="Cricket Monster home"><img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26"><b>Cricket Monster</b></a>
+  <a class="brand" href="/" aria-label="Cricket Monster home"><span class="brand-word" aria-hidden="true"><span class="brand-lines"><i></i><i></i><i></i></span>Cricket M<img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26">nster</span></a>
   <nav class="nav" aria-label="Main"><a href="/" data-nav="home">Home</a><a href="/daily-monster/" data-nav="daily">Daily Monster</a><a href="/match-monster/" data-nav="match">Match Monster</a><a href="/daily-monster/?view=leaderboard" data-nav="leaderboard">Leaderboard</a></nav>
   <div class="header-actions">
     <a class="points-chip" href="/daily-monster/?view=leaderboard" aria-label="Your points this week: 320"><img src="/assets/ball.svg" alt="" width="16" height="16">320</a>
@@ -35,7 +47,7 @@
     <div>
       <span class="eyebrow" id="dmDate">Daily Monster</span>
       <h1 class="h1" id="dmTitle">Five questions.<br>Ninety seconds.</h1>
-      <p class="closes">Today’s quiz closes in <strong data-closes>--:--:--</strong></p>
+      <p class="closes">Today’s quiz closes in <strong data-closes>00:00:00</strong></p>
     </div>
     <div class="tiles">
       <div class="tile"><strong>5</strong><span>questions</span></div>
@@ -88,7 +100,7 @@
       <span class="over lg" id="resOver" role="img"></span>
     </div>
     <div class="rank-strip">
-      <div><strong id="resRank">#—</strong><span>provisional rank today</span></div>
+      <div><strong id="resRank">#</strong><span>provisional rank today</span></div>
       <div><strong id="resTime">00:00</strong><span>your time</span></div>
     </div>
     <div style="display:grid;gap:8px">
@@ -99,7 +111,7 @@
       <h2 class="h3" style="margin-bottom:10px">Your answers</h2>
       <div class="answers" id="resAnswers"></div>
     </div>
-    <p class="note" style="text-align:center">Next quiz unlocks at midnight IST · <span class="num" data-closes>--:--:--</span></p>
+    <p class="note" style="text-align:center">Next quiz unlocks at midnight IST · <span class="num" data-closes>00:00:00</span></p>
     <button class="btn btn-ghost btn-block" type="button" id="dailyAgain">Back to Daily Monster</button>
   </div>
 </section>
@@ -121,7 +133,7 @@
 </main>
 
 <footer class="page-footer"><div class="wrap footer-inner">
-  <a class="brand" href="/"><img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26"><b>Cricket Monster</b></a>
+  <a class="brand" href="/" aria-label="Cricket Monster home"><span class="brand-word" aria-hidden="true"><span class="brand-lines"><i></i><i></i><i></i></span>Cricket M<img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26">nster</span></a>
   <nav aria-label="Footer"><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a><a href="/daily-monster/?view=leaderboard">Leaderboard</a><a href="/#standards">Community standards</a></nav>
   <small>© 2026 Cricket Monster</small>
 </div></footer>
@@ -134,5 +146,53 @@
   </section>
 </div>
 <script src="/scripts/app.js" defer></script>
+<script type="module">
+  import { createCrease } from '/scripts/crease.js';
+  const host = document.getElementById('dmCrease');
+  const wide = () => innerWidth >= 1000;
+  // where the batter stands: a band across the top on phones; the open space left of the questions on desktop
+  const region = () => {
+    const W = host.clientWidth, H = host.clientHeight;
+    // start below whatever sits on top: the site header, or the quiz's clock bar
+    const bar = document.querySelector('#dailyQuiz:not([hidden]) .timebar') || document.querySelector('body.dm-night .dm-home');
+    const top = bar && bar.offsetParent !== null ? Math.max(0, bar.getBoundingClientRect().bottom + 6) : 0;
+    if (!wide()) {
+      // phones: he stands in the space between the top bar and where the content begins, never behind the text
+      const first = document.querySelector('#dailyIntro:not([hidden]) .dm-intro, #dailyQuiz:not([hidden]) #quizBody > *, #dailyResult:not([hidden]) .result');
+      const bottom = first ? first.getBoundingClientRect().top + scrollY - 6 : H * 0.36;
+      return { x: 0, y: top, w: W, h: Math.max(90, bottom - top) };
+    }
+    const c = document.querySelector('#dailyIntro:not([hidden]) .dm-intro, #dailyQuiz:not([hidden]), #dailyResult:not([hidden]) .result');
+    const left = c ? c.getBoundingClientRect().left : W * 0.5;
+    return { x: 0, y: top, w: Math.max(320, left - 24), h: H - top };
+  };
+  const batter = window.__dmBatter = createCrease(host, { region, margin: 1.1, framePoses: [0, 1.36, 1.6, 2.0, 2.6], towers: [0.12, 0.88] });
+  window.__dmBatterBottom = () => batter.screenBottom();
+  addEventListener('cm:batter', (e) => batter.react(e.detail));
+  addEventListener('cm:dm-view', (e) => {
+    batter.pause(e.detail === 'board');
+    requestAnimationFrame(() => batter.refit());
+    if (e.detail === 'intro') batter.reset();
+    if (e.detail === 'quiz') batter.react('ready');
+  });
+  // the result: a good score and he sweeps it into your score; a low one and he is bowled
+  addEventListener('cm:dm-outcome', (e) => {
+    const { score } = e.detail;
+    if (score >= 30) batter.sweep((pt) => {
+      const target = document.getElementById('resScore'); if (!pt || !target) return;
+      const r = target.getBoundingClientRect(), ball = document.createElement('img');
+      ball.src = '/assets/ball.svg'; ball.className = 'dm-flying-ball'; ball.alt = '';
+      document.body.appendChild(ball);
+      const tx = r.left + r.width / 2, ty = r.top + r.height / 2, mx = (pt.x + tx) / 2, my = Math.min(pt.y, ty) - 120;
+      const a = ball.animate([
+        { transform: `translate(${pt.x - 14}px, ${pt.y - 14}px) scale(1.6) rotate(0deg)` },
+        { transform: `translate(${mx - 14}px, ${my - 14}px) scale(1.15) rotate(300deg)`, offset: .5 },
+        { transform: `translate(${tx - 14}px, ${ty - 14}px) scale(.55) rotate(620deg)` },
+      ], { duration: 900, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' });
+      a.onfinish = () => { ball.remove(); document.querySelector('.score-big')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); };
+    });
+    else batter.bowled();
+  });
+</script>
 </body>
 </html>

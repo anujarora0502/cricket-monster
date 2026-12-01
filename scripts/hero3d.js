@@ -7,73 +7,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // All shots built by tools/blender (build_cover.py --shot <name>); pick one with ?shot=<name>
-const SHOTS = {
- "pull": {
-  "model": "/assets/3d/pull-3d7dec7b.glb",
-  "launch": [
-   0.981,
-   -0.192,
-   5
-  ]
- },
- "leg_six": {
-  "model": "/assets/3d/leg_six-f1f353f1.glb",
-  "launch": [
-   0.988,
-   0.156,
-   9.5
-  ]
- },
- "lofted_straight": {
-  "model": "/assets/3d/lofted_straight-5ce23540.glb",
-  "launch": [
-   0.579,
-   0.816,
-   9.5
-  ]
- },
- "straight_drive": {
-  "model": "/assets/3d/straight_drive-4012647c.glb",
-  "launch": [
-   0.537,
-   0.844,
-   2.2
-  ]
- },
- "cover_drive": {
-  "model": "/assets/3d/cover_drive-34ae63ff.glb",
-  "launch": [
-   -0.453,
-   0.891,
-   2.2
-  ]
- },
- "on_drive": {
-  "model": "/assets/3d/on_drive-1c4638c4.glb",
-  "launch": [
-   0.875,
-   0.485,
-   2.2
-  ]
- },
- "sweep": {
-  "model": "/assets/3d/sweep-17ddc082.glb",
-  "launch": [
-   0.577,
-   -0.816,
-   3
-  ]
- },
- "cut": {
-  "model": "/assets/3d/cut-a633cc08.glb",
-  "launch": [
-   -0.967,
-   0.255,
-   2.2
-  ]
- }
-};
-const SHOT = SHOTS[new URLSearchParams(location.search).get("shot")] || SHOTS.sweep;
+// The one shot: the sweep (model and where the ball goes off the bat)
+const SHOTS = { sweep: { model: '/assets/3d/sweep-17ddc082.glb', launch: [0.577, -0.816, 3] } };
+const SHOT = SHOTS.sweep;
 const host = document.getElementById('heroScene');
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,7 +24,7 @@ try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPr
 
 if (host && renderer) {
   const small = innerWidth < 700;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, document.body.dataset.page === 'auth' && innerWidth < 900 ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -110,7 +46,7 @@ if (host && renderer) {
   // Strong cool rim from behind the batter: outlines the silhouette against the page
   const rim = new THREE.DirectionalLight(0xe4eeff, 2.6); rim.position.set(6, 5, -3.5); scene.add(rim);
   const kick = new THREE.DirectionalLight(0xffe6c4, .9); kick.position.set(1.5, 2, 6); scene.add(kick);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: document.body.dataset.page === 'auth' ? .42 : .2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   // the cast shadow fades out softly before the sides of the frame instead of being cut off by them
   const shadowRes = { value: new THREE.Vector2(1, 1) };
@@ -140,8 +76,133 @@ if (host && renderer) {
   themeSpot(); new MutationObserver(themeSpot).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', themeSpot);
 
+  // Sign-in: a real cricket field under the batter (mown outfield, the pitch, creases, stumps), fading into the night
+  let fieldBuilt = false;
+  function buildField(contact, dir, pelvis) {
+    if (fieldBuilt) return; fieldBuilt = true;
+    const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+    const noise = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
+    const yaw = Math.atan2(dir.x, dir.z);
+    const side = V(dir.z, 0, -dir.x);   // across the pitch
+    // the pitch runs along the line of the delivery; he has taken guard at the popping crease, the stumps right behind his legs
+    void contact;
+    const base = V(pelvis.x, 0, pelvis.z);
+    const sPop = .15;
+    const at = (s, l = 0) => base.clone().addScaledVector(dir, s).addScaledVector(side, l);
+    // outfield: mown stripes along the pitch
+    const grass = tex(256, 256, (g, w, h) => { g.fillStyle = '#1f5a2b'; g.fillRect(0, 0, w, h); g.fillStyle = '#286a34'; g.fillRect(0, 0, w / 2, h); noise(g, w, h, 5000, .06); });
+    grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(30, 30);
+    const flat = (w, h) => new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);   // lies on the ground; its +v runs along -z
+    const field = new THREE.Mesh(flat(400, 400), new THREE.MeshLambertMaterial({ map: grass, color: 0x93a093 }));
+    grass.repeat.set(80, 80);
+    field.rotation.y = yaw + Math.PI; field.position.copy(at(0)).setY(-.004); field.receiveShadow = true; scene.add(field);
+    // the pitch: 3.05 m wide, worn at the batting end, creases painted on (64 px per metre)
+    const PX = 64, W = 3.05, L0 = -5, L1 = 23.5, L = L1 - L0;
+    const pitchTex = tex(W * PX, L * PX, (g, w, h) => {
+      g.fillStyle = '#a89064'; g.fillRect(0, 0, w, h);
+      const y = (s) => (L1 - s) * PX;   // canvas runs from the far (bowler's) end down to behind the stumps
+      const wear = g.createRadialGradient(w / 2, y(sPop + .6), 4, w / 2, y(sPop + .6), PX * 2.2); wear.addColorStop(0, 'rgba(150,120,80,.55)'); wear.addColorStop(1, 'rgba(150,120,80,0)');
+      g.fillStyle = wear; g.fillRect(0, 0, w, h); noise(g, w, h, 9000, .08);
+      g.fillStyle = '#f4f1e8'; const lw = .05 * PX;
+      for (const [pop, k] of [[sPop, 1], [sPop + 20.12 - 2.44, -1]]) {        // the batter's end, then the bowler's end
+        g.fillRect(0, y(pop) - lw / 2, w, lw);                                                // popping crease
+        g.fillRect(w / 2 - 1.32 * PX, y(pop - k * 1.22) - lw / 2, 2.64 * PX, lw);             // bowling crease, through the stumps
+        for (const l of [-1.32, 1.32]) g.fillRect(w / 2 + l * PX - lw / 2, k > 0 ? y(pop) : y(pop + 2.44), lw, 2.44 * PX);   // return creases
+      }
+      // fade the strip's ends into the outfield
+      const fade = g.createLinearGradient(0, 0, 0, h); fade.addColorStop(0, 'rgba(40,106,52,1)'); fade.addColorStop(.1, 'rgba(40,106,52,0)'); fade.addColorStop(.86, 'rgba(40,106,52,0)'); fade.addColorStop(1, 'rgba(31,90,43,1)');
+      g.fillStyle = fade; g.fillRect(0, 0, w, h);
+    });
+    const pitch = new THREE.Mesh(flat(W, L), new THREE.MeshLambertMaterial({ map: pitchTex, color: 0xd2cabb, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    pitch.rotation.y = yaw + Math.PI;   // canvas top = the bowler's end
+    pitch.position.copy(at((L0 + L1) / 2)).setY(-.002); pitch.receiveShadow = true; scene.add(pitch);
+    // stumps and bails, 1.22 m behind the popping crease
+    const wood = new THREE.MeshStandardMaterial({ color: 0xf1e6cc, roughness: .5 });
+    for (const s0 of [sPop - 1.22, sPop - 1.22 + 20.12]) {
+      for (const l of [-.114, 0, .114]) {
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .71, 16), wood);
+        st.position.copy(at(s0, l)).setY(.355); st.castShadow = true; scene.add(st);
+      }
+      for (const l of [-.057, .057]) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .11, 10), wood);
+        b.quaternion.setFromUnitVectors(V(0, 1, 0), side); b.position.copy(at(s0, l)).setY(.716); b.castShadow = true; scene.add(b);
+      }
+    }
+    // the stands all round the ground, a dark crowd, with a row of boundary boards in front
+    const crowd = tex(1024, 128, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1129'); gr.addColorStop(1, '#141c3d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let r = 6; r < h; r += 7) for (let x = 0; x < w; x += 3 + Math.random() * 3) { const k = Math.random(); g.fillStyle = k < .06 ? 'rgba(239,59,47,.5)' : k < .1 ? 'rgba(255,210,120,.45)' : `rgba(170,185,230,${.06 + Math.random() * .14})`; g.fillRect(x, r + Math.random() * 2, 2, 2); }
+      g.fillStyle = '#05091a'; g.fillRect(0, 0, w, 5);   // roof edge
+    });
+    crowd.wrapS = THREE.RepeatWrapping; crowd.repeat.set(10, 1);
+    const R = 78;
+    const stands = new THREE.Mesh(new THREE.CylinderGeometry(R + 14, R, 6.5, 96, 1, true), new THREE.MeshBasicMaterial({ map: crowd, side: THREE.BackSide, fog: false }));
+    stands.position.copy(at(0)).setY(3.25); scene.add(stands);
+    const boardsTex = tex(1024, 32, (g, w, h) => {
+      const cols = ['#c8261c', '#0f2a6b', '#f2c14e', '#0b6e4f', '#e8e8e8', '#1d4fbf'];
+      for (let i = 0, x = 0; x < w; i++) { const cw = 90 + (i * 37) % 70; g.fillStyle = cols[i % cols.length]; g.fillRect(x, 0, cw, h); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 10, h * .38, cw - 20, h * .24); x += cw + 2; }
+    });
+    boardsTex.wrapS = THREE.RepeatWrapping; boardsTex.repeat.set(8, 1);
+    const boards = new THREE.Mesh(new THREE.CylinderGeometry(R - 8, R - 8, 1, 96, 1, true), new THREE.MeshBasicMaterial({ map: boardsTex, side: THREE.BackSide, color: 0x8a8a8a, fog: false }));
+    boards.position.copy(at(0)).setY(.5); scene.add(boards);
+    // floodlight towers inside the ground, in front of the stands: a mast, a tilted bank of lamps, and their glare
+    const lampTex = tex(384, 160, (g, w, h) => {
+      g.fillStyle = '#1c2340'; g.fillRect(0, 0, w, h);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) {
+        const x = 26 + c * 41.5, y = 24 + r * 37, gr = g.createRadialGradient(x, y, 0, x, y, 17);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(.45, '#fff4d6'); gr.addColorStop(.75, 'rgba(255,220,150,.5)'); gr.addColorStop(1, 'rgba(255,220,150,0)');
+        g.fillStyle = gr; g.fillRect(x - 18, y - 18, 36, 36);
+      }
+    });
+    const glowTex = tex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,244,214,.9)'); gr.addColorStop(.25, 'rgba(255,226,160,.35)'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const steel = new THREE.MeshBasicMaterial({ color: 0x161c38, fog: false, toneMapped: false });
+    const towers = [0, 1, 2].map(() => {
+      const t = new THREE.Group();
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(.22, .45, 1, 8), steel);
+      const head = new THREE.Group();
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(7.4, 3.4, .5), steel);
+      const lamps = new THREE.Mesh(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ map: lampTex, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+      lamps.position.z = .4; lamps.renderOrder = 2;
+      const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: .85 }));
+      glare.scale.set(13, 13, 1); glare.position.z = .6;
+      head.add(frame, lamps, glare); head.scale.setScalar(.5); t.add(mast, head); scene.add(t);
+      return { t, mast, head };
+    });
+    const RT = R - 12;
+    placeTowers = () => {
+      const hr = host.getBoundingClientRect(), region = host.closest('.auth-visual').getBoundingClientRect();
+      const wide = innerWidth >= 900;
+      // where across the screen each tower stands (fractions of the page width)
+      const xs = wide ? [(region.left + region.width * .12) / hr.width, (region.left + region.width * .84) / hr.width, .86] : [.15, .85];
+      const ray = new THREE.Raycaster(), poses = [0, 1];
+      setCam(0); camera.updateMatrixWorld();
+      towers.forEach((tw, i) => {
+        tw.t.visible = i < xs.length; if (!tw.t.visible) return;
+        ray.setFromCamera(new THREE.Vector2(xs[i] * 2 - 1, 0), camera);
+        const o = ray.ray.origin.clone().setY(0), d = ray.ray.direction.clone().setY(0).normalize();
+        // walk out along the sight line until we reach the ring the towers stand on
+        const oc = o.clone().sub(at(0)); const bq = oc.dot(d), cq = oc.lengthSq() - RT * RT; const tt = -bq + Math.sqrt(Math.max(0, bq * bq - cq));
+        const pos = o.addScaledVector(d, tt);
+        tw.t.position.set(pos.x, 0, pos.z);
+        // as tall as possible while the whole lamp bank stays in frame, at the start of the shot and after the zoom-in
+        let lo = 2.5, hi = 30;
+        const fits = (h) => poses.every((k) => { setCam(k); camera.updateMatrixWorld(); const q = new THREE.Vector3(pos.x, h + 1.4, pos.z).project(camera); return (1 - q.y) / 2 * hr.height > 14; });
+        if (!fits(lo)) hi = lo; else for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
+        const h = lo;
+        tw.mast.scale.y = h; tw.mast.position.y = h / 2;
+        tw.head.position.y = h;
+        const toward = at(0).setY(0); tw.head.lookAt(toward.x, h, toward.z); tw.head.rotateX(.32);   // face the pitch, tilted down onto it
+        setCam(0);
+      });
+      camera.updateMatrixWorld();
+    };
+    // the far field melts into the night sky
+    scene.fog = new THREE.Fog(0x0f1636, 12, 70);
+    floor.visible = false; spot.visible = false;
+      }
+
   // Camera where the source footage was filmed from: in front of the batter, who faces you
-  const camera = new THREE.PerspectiveCamera(24, 1, .05, 100);
+  const camera = new THREE.PerspectiveCamera(24, 1, .3, 160);
   // Side-on, square of the wicket on the off side (the classic cover-drive photo angle)
   // TV angle from the bowler's end (slightly off side): a right-hander, front shoulder to camera
   const CAM_LOOK = V(.012, .95, .44), CAM_POS = CAM_LOOK.clone().add(V(-.043 * 6.6, .8, .999 * 6.6));
@@ -150,7 +211,7 @@ if (host && renderer) {
   const camLook = CAM_LOOK.clone();
   // After the shot the camera eases in on the held finish
   // keep the batter centred: after framing, pan sideways so his body sits on the centre line
-  let trackBody = null;
+  let trackBody = null, placeTowers = null;
   function centreOnBody() {
     if (!trackBody) return;
     const fwd = camLook.clone().sub(camera.position).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
@@ -178,7 +239,14 @@ if (host && renderer) {
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h, false); renderer.getDrawingBufferSize(shadowRes.value);
-    camera.aspect = w / h;
+    const region = host.closest('.auth-visual');
+    if (region && document.body.dataset.page === 'auth') {
+      const r = region.getBoundingClientRect(), hr = host.getBoundingClientRect();
+      camera.aspect = r.width / r.height;
+      // phones: lower the frame a little so there is sky (and floodlights) above the stands
+      const drop = innerWidth < 900 ? Math.round(r.height * .14) : 0;
+      camera.setViewOffset(r.width, r.height, hr.left - r.left, hr.top - r.top - drop, w, h);
+    } else camera.aspect = w / h;
     camera.fov = camera.aspect < .9 ? 26 : camera.aspect < 1.3 ? 23 : 21;
     camera.updateProjectionMatrix();
   }
@@ -324,16 +392,15 @@ if (host && renderer) {
   // Seamless hand-off: the page ball takes over exactly where the 3D ball is (same spot, size, direction)
   // while it is still on screen, then curves down onto the page. The ball never leaves the frame.
   function returnToPage(h) {
-    if (!table.length) buildPath();   // measured before the shot, so the hand-off never stalls
+    if (!table.length || document.body.dataset.page === 'auth') buildPath();   // the sign-in logo may have reflowed (web font)
     jsvg.classList.add('flying');
     const to = { x: table[0].x, y: table[0].y };
     const p0 = { x: h.x + scrollX, y: h.y + scrollY };
     const desktop = innerWidth >= 900;
-    // the ball strikes the "Cricket Monster" wordmark, knocks it, and rebounds into its spot beside it
-    const word = document.querySelector('.auth-word');
-    let hit = null;
-    if (word) { const r = word.getBoundingClientRect(); hit = { x: r.left + scrollX - ballR + 3, y: to.y }; }
-    const aim = hit || to, start = performance.now();
+    // sign-in: the ball flies into the O of MONSTER and pushes the letters apart
+    const logo = document.querySelector('.auth-logo');
+    const hit = !!(logo && logo.querySelector('.wm-o'));
+    const aim = to, start = performance.now();
     placeJ(p0.x, p0.y, 0, h.r); jBall.setAttribute('opacity', '1');
     const arrive = () => (hit ? knock() : startJourney());
 
@@ -364,15 +431,24 @@ if (host && renderer) {
     }
 
     function knock() {
-      word.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(9px) rotate(1.2deg)', offset: .28 }, { transform: 'translateX(-2px) rotate(-.3deg)', offset: .68 }, { transform: 'translateX(0)' }], { duration: 560, easing: 'cubic-bezier(.25,.7,.35,1)' });
+      // the O gives way to the ball; M springs left, NSTER springs right, both settle snug around it
+      const fs = parseFloat(getComputedStyle(logo).fontSize);
+      const L = logo.querySelector('.wm-l'), R = logo.querySelector('.wm-r'), O = logo.querySelector('.wm-oletter');
+      logo.classList.add('reached');
+      // each half starts closed up (as in the CSS), overshoots outward, then settles
+      const push = (from, dir) => [{ transform: `translateX(${from}px)` }, { transform: `translateX(${dir * fs * .26}px)`, offset: .32 }, { transform: `translateX(${-dir * fs * .06}px)`, offset: .66 }, { transform: 'translateX(0)' }];
+      const opt = { duration: 720, easing: 'cubic-bezier(.22,.8,.3,1)' };
+      const em = (v) => parseFloat(getComputedStyle(logo).getPropertyValue(v)) * fs;
+      L.animate(push(em('--in-l'), -1), opt); R.animate(push(em('--in-r'), 1), opt);
+      O.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.4)' }], { duration: 140, easing: 'ease-in' });
       const t0 = performance.now();
-      const back = (now) => {
-        const k = clamp((now - t0) / 460, 0, 1), e = 1 - Math.pow(1 - k, 3);
-        const sq = k < .18 ? 1 + .22 * Math.sin(k / .18 * Math.PI) : 1;      // squash against the letters
-        placeJ(lerp(hit.x, to.x, e), lerp(hit.y, to.y, e) - Math.sin(k * Math.PI) * 10, 0, ballR, sq);
-        if (k < 1) requestAnimationFrame(back); else startJourney();
+      const settle = (now) => {
+        const k = clamp((now - t0) / 520, 0, 1);
+        const sq = 1 - .2 * Math.exp(-5 * k) * Math.cos(k * 3.2 * Math.PI);   // squashed wide by the impact, wobbles back to round
+        placeJ(to.x, to.y, 0, ballR, sq);
+        if (k < 1) requestAnimationFrame(settle); else startJourney();
       };
-      requestAnimationFrame(back);
+      requestAnimationFrame(settle);
     }
   }
 
@@ -417,6 +493,41 @@ if (host && renderer) {
   function stillFrame() { setTime(duration - .01); ball.visible = false; setCam(1); renderer.render(scene, camera); host.classList.add('done'); }
   function skipToJourney() { running = false; cancelAnimationFrame(raf); stillFrame(); buildPath(); startJourney(); }
 
+  // Sign-in: show the stadium straight away, framed exactly as it will be, while the batter downloads.
+  // The framing only depends on the outer hull of the swing and where he stands; those are baked here
+  // (from window.__cmBakeRaw), so when the model arrives the live framing comes out the same and nothing jumps.
+  const BAKED = SHOT === SHOTS.sweep ? {"all":[[-0.3215,0.025,-0.3062],[-0.7073,1.3837,-0.5134],[-0.023,0.0754,-0.2227],[0.1924,0.0009,0.0089],[-0.2926,-0.0635,-0.2352],[1.1177,0.9434,0.8319],[-0.3222,0.0246,-0.3062],[0.1011,0.8421,-0.1049],[1.0772,0.7399,1.0169],[0.5507,0.6348,1.6393],[0.2001,0.0264,1.0742],[0.2033,0.0259,1.0556],[0.9603,1.4389,0.9806],[-0.1805,0.3766,1.1678],[0.0223,0.6818,1.7181],[-0.6851,0.8361,1.0694],[-0.3247,1.7917,0.7338],[-0.8528,1.1648,0.8541],[-0.3432,1.548,1.1105],[-0.2528,0.9715,1.4987],[0.3038,1.9242,1.018],[-0.5897,0.2024,-0.2409],[0.1011,0.8423,-0.1049],[0.1011,0.8424,-0.1049],[0.6676,1.7098,1.0677],[-0.2241,1.9476,0.0391],[0.1759,0.9352,-0.018],[-0.2709,1.8718,-0.0594],[-0.0666,0.0463,0.8424],[0.1724,1.9365,0.9771],[-0.2804,1.9264,0.4035],[-0.6801,1.4896,-0.4779],[-0.7406,1.4632,0.1572],[-0.6574,1.5258,-0.431],[-0.2352,1.9609,0.1536],[-0.8195,1.3311,0.6319],[-0.656,1.5419,-0.2187],[-0.3494,-0.0028,-0.2971],[-0.7506,1.1861,-0.5045],[-0.7487,0.8044,-0.45],[-0.2526,1.9177,-0.0174],[0.1949,0.0256,1.0756],[0.1609,0.0254,1.072],[0.166,0.0234,1.0718],[-0.3371,0.0184,-0.3053],[-0.3491,0.0143,-0.3044],[-0.4079,-0.0352,-0.1817],[-0.318,-0.0595,-0.1962],[-0.6475,0.4241,-0.3749],[0.1727,0.0226,1.072],[-0.3543,-0.0208,-0.273],[-0.5578,0.1631,-0.2056],[-0.6032,0.2467,-0.2801],[0.1804,0.0234,1.0729],[0.1692,0.0228,1.0719],[-0.5709,0.1773,-0.2178],[-0.5768,0.2001,-0.2571],[-0.5822,0.1912,-0.2311],[-0.5852,0.2,-0.2446]],"fin":[[0.1052,1.2979,1.0152],[-0.5077,1.2204,0.9199],[0.1611,0.0254,1.0719],[-0.0408,0.055,0.7789],[-0.387,-0.0208,-0.1816],[-0.3869,-0.0209,-0.1816],[-0.3152,-0.0502,-0.233],[-0.5077,1.2206,0.9198],[0.0599,1.3753,0.9804],[-0.0965,1.038,0.6771],[-0.2938,0.0852,-0.1757],[-0.3153,-0.0502,-0.233],[-0.2938,0.0851,-0.1757],[0.3874,1.3081,0.9138],[0.06,1.3751,0.9805],[0.2427,1.2865,1.0132],[0.3122,1.0498,0.7477],[-0.1505,0.0009,-0.0059],[0.1616,0.0754,0.932],[0.4041,1.3036,0.937],[0.4019,1.3033,0.9397],[0.06,1.3752,0.9805],[0.394,1.3081,0.9317],[0.397,1.3078,0.9283],[0.3914,1.3089,0.9215],[0.3123,1.0497,0.7478],[0.404,1.3039,0.9367],[0.239,0.6674,1.0292],[0.0599,1.3752,0.9804],[0.4041,1.3038,0.9369],[0.4018,1.3036,0.9394],[0.4019,1.3034,0.9396],[0.4018,1.3034,0.9396],[0.404,1.3038,0.9369],[0.404,1.3038,0.9368],[0.404,1.3039,0.9368],[0.4041,1.3037,0.9369],[0.4041,1.3037,0.937],[0.4018,1.3035,0.9395],[0.4018,1.3035,0.9394]],"body0":[-0.1837,0.9366,0.061],"bodyEnd":[0.1247,0.6438,0.6057],"pelvis0":[-0.0449,0.8568,-0.0102]} : null;
+  if (BAKED && document.body.dataset.page === 'auth') {
+    const v3 = (a) => V(a[0], a[1], a[2]);
+    const camDir0 = CAM_POS.clone().sub(CAM_LOOK).normalize();
+    const fitHull = (pts, margin) => {
+      const fwd = camDir0.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
+      const vf = camera.fov * Math.PI / 180, tv = Math.tan(vf / 2) / margin, th = Math.tan(vf / 2) * camera.aspect / margin;
+      const c = new THREE.Box3().setFromPoints(pts).getCenter(V());
+      for (let it = 0; it < 2; it++) {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const q of pts) { const r = q.clone().sub(c); const x = r.dot(right), y = r.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        c.addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
+      }
+      c.addScaledVector(right, V().sub(c).dot(right));
+      let d = 0;
+      for (const q of pts) { const r = q.clone().sub(c); const z = r.dot(fwd); d = Math.max(d, Math.abs(r.dot(right)) / th - z, Math.abs(r.dot(up)) / tv - z); }
+      return { look: c, pos: c.clone().addScaledVector(camDir0, d) };
+    };
+    const ALL = BAKED.all.map(v3), FIN = BAKED.fin.map(v3);
+    buildField(null, BOWLER, v3(BAKED.pelvis0));
+    const early = () => {
+      trackBody = () => v3(BAKED.bodyEnd);   // as during the live fit, which samples up to the finish
+      const all = fitHull(ALL, 1.08), fin = fitHull(FIN, 1.3);
+      CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
+      fitSpot(); if (placeTowers) placeTowers();
+      trackBody = () => v3(BAKED.body0);     // then centred on his stance
+      setCam(0); renderer.render(scene, camera);
+    };
+    FIT = early; early();
+    host.classList.add('ready');
+  }
+
   loader.load(SHOT.model, (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
@@ -446,6 +557,7 @@ if (host && renderer) {
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
     launch = V(SHOT.launch[0], 0, SHOT.launch[1]).multiplyScalar(19).add(V(0, SHOT.launch[2], 0));
+    if (document.body.dataset.page === 'auth') { setTime(0); buildField(contactPos, bowlDir, root.getObjectByName('pelvis').getWorldPosition(V())); }
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
     const feet = [root.getObjectByName('pad_l'), root.getObjectByName('pad_r')];
@@ -473,7 +585,10 @@ if (host && renderer) {
     window.__cmSize = () => { const bb = new THREE.Box3(); for (const o of [helmet, ...feet, ...bodyParts]) if (o) bb.expandByObject(o); const a = bb.min.clone().project(camera), b = bb.max.clone().project(camera); return +((Math.max(a.y, b.y) - Math.min(a.y, b.y)) / 2).toFixed(3); };
     window.__cmBlade = () => { const bb = new THREE.Box3().setFromObject(blade); let m = 0; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const q = V(x, y, z).project(camera); m = Math.max(m, Math.abs(q.x), Math.abs(q.y)); } return +m.toFixed(3); };
     // debug: where the batter's body sits in the frame right now (normalised -1..1)
-    window.__cmBody = () => { const c = V(); for (const o of bodyParts) c.add(o.isBone ? o.getWorldPosition(V()) : new THREE.Box3().setFromObject(o).getCenter(V())); c.divideScalar(bodyParts.length).project(camera); return [+c.x.toFixed(3), +c.y.toFixed(3)]; };
+    window.__cmBody = () => { const c = V(); for (const o of bodyParts) c.add(o.isBone ? o.getWorldPosition(V()) : new THREE.Box3().setFromObject(o).getCenter(V())); c.divideScalar(bodyParts.length).project(camera);
+      const region = host.closest('.auth-visual');
+      if (region && camera.view) { const r = region.getBoundingClientRect(), hr = host.getBoundingClientRect(); const px = (c.x + 1) / 2 * hr.width + hr.left, py = (1 - c.y) / 2 * hr.height + hr.top - (innerWidth < 900 ? Math.round(r.height * .14) : 0); c.x = (px - r.left) / r.width * 2 - 1; c.y = 1 - (py - r.top) / r.height * 2; }
+      return [+c.x.toFixed(3), +c.y.toFixed(3)]; };
     const fitFor = (pts, margin, body) => {
       // Exact fit: project every sampled point into the camera's view and find the closest distance that keeps all of them in frame
       const fwd = camDir.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
@@ -496,7 +611,11 @@ if (host && renderer) {
       const fin = fitFor(sample(duration - .4, duration - .01, true, true), 1.3, V());
       CAM_LOOK.copy(all.look); CAM_POS.copy(all.pos); CAM_LOOK_END = fin.look; CAM_POS_END = fin.pos;
       fitSpot();
+      if (placeTowers) placeTowers();
     };
+    // dev: the numbers baked into BAKED below (outer hull of the swing, where the batter stands)
+    window.__cmBakeRaw = () => { const P = (v) => [v.x, v.y, v.z]; setTime(0); const body0 = P(trackBody()), pelvis0 = P(root.getObjectByName('pelvis').getWorldPosition(V()));
+      const all = sample(0, duration - .01, true, true).map(P), fin = sample(duration - .4, duration - .01, true, true).map(P); const bodyEnd = P(trackBody()); setTime(0); return { all, fin, body0, bodyEnd, pelvis0 }; };
     FIT(); setCam(0);
     // Final framing: centred on the finish pose, closer in
     setTime(duration - .01);
@@ -508,27 +627,30 @@ if (host && renderer) {
     fitSpot(); setCam(0);
     void ctr;
     setTime(0);
+    setCam(0);   // centre on the opening stance (the framing above was measured on the finish pose)
     renderer.render(scene, camera);
     host.classList.add('ready');
     // never hold the shot hostage to slow web fonts on a phone connection
-    const ready = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise((r) => setTimeout(r, 900))]);
+    const ready = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise((r) => setTimeout(r, 400))]);
     ready.then(() => {
       if (reduce) { stillFrame(); buildPath(); placeJ(table[0].x, table[0].y, 0, ballR); jBall.setAttribute('opacity', '1'); $('landingPip').style.visibility = 'hidden'; document.querySelectorAll('.eyebrow').forEach((n) => n.classList.add('reached')); return; }
-      if (scrollY > 120) { skipToJourney(); return; }
+      // (home page only: on sign-in the shot always plays, even if the page is scrolled or a field is focused)
+      if (scrollY > 120 && document.body.dataset.page !== 'auth') { skipToJourney(); return; }
       buildPath();                     // measure the ball's page path now, not mid-swing
-      setTimeout(play, 600);
+      setTimeout(play, 250);
     });
   }, undefined, (e) => { console.error('hero model failed', e); host.classList.add('no-3d'); const pip = $('landingPip'); if (pip) pip.style.visibility = 'visible'; });
 
-  addEventListener('scroll', () => { if (running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
+  addEventListener('scroll', () => { if (document.body.dataset.page !== 'auth' && running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
   const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if (FIT && mixer) { const keep = animT; FIT(); setTime(keep); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } if (!running && mixer) renderer.render(scene, camera); if (journeyOn) buildPath(); }, 120); };
   let lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 2 || Math.abs(innerHeight - lastH) > 120) { lastW = innerWidth; lastH = innerHeight; rebuild(); } });
   // keep the canvas matched to its box before the shot plays (fonts / layout settling); never during play or the exit
   let hz = 0;
-  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(hz); hz = setTimeout(() => { if (running || !mixer) return; resize(); if (FIT) { FIT(); setTime(animT); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } renderer.render(scene, camera); }, 100); }).observe(host);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(hz); hz = setTimeout(() => { if (running) return; if (!mixer) { resize(); if (FIT) FIT(); return; } resize(); if (FIT) { FIT(); setTime(animT); setCam(clamp((animT - (TC + .2)) / 1.4, 0, 1)); } renderer.render(scene, camera); }, 100); }).observe(host);
   let pz = 0;
   if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(pz); pz = setTimeout(() => { if (journeyOn) buildPath(); }, 150); }).observe(document.getElementById('main'));
+  window.__cmCam = () => [CAM_POS, CAM_LOOK, CAM_POS_END, CAM_LOOK_END].map((v) => v.toArray().map((n) => +n.toFixed(4)));
   window.__cmHero = { state: () => ({ animT, running, act: mixer ? mixer._actions.map(a => [a.time.toFixed(2), a.enabled, a.paused, a.isRunning()]) : null }), seek: (t) => { if (!mixer) return false; running = false; cancelAnimationFrame(raf); animT = t; setTime(t); setCam(clamp((t - (TC + .2)) / 1.4, 0, 1)); const bp = ballAt(t); ball.visible = !!bp; if (bp) ball.position.copy(bp); renderer.render(scene, camera); return true; } };
 }

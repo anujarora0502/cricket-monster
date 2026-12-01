@@ -9,18 +9,26 @@
 <meta property="og:title" content="Cricket Monster">
 <meta property="og:image" content="/assets/cricket-monster-og.png">
 <title>Cricket Monster</title>
-<link rel="icon" href="/assets/ball.svg">
+<link rel="icon" href="/assets/logo-mark.svg" type="image/svg+xml">
 <script src="/scripts/session.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..800;1,900&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="/scripts/crease.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
 <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body data-page="feed" data-home>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header"><div class="wrap header-inner">
-  <a class="brand" href="/" aria-label="Cricket Monster home"><img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26"><b>Cricket Monster</b></a>
+  <a class="brand" href="/" aria-label="Cricket Monster home"><span class="brand-word" aria-hidden="true"><span class="brand-lines"><i></i><i></i><i></i></span>Cricket M<img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26">nster</span></a>
   <nav class="nav" aria-label="Main"><a href="/" data-nav="home">Home</a><a href="/daily-monster/" data-nav="daily">Daily Monster</a><a href="/match-monster/" data-nav="match">Match Monster</a><a href="/daily-monster/?view=leaderboard" data-nav="leaderboard">Leaderboard</a></nav>
   <div class="header-actions">
     <a class="points-chip" href="/daily-monster/?view=leaderboard" aria-label="Your points this week: 320"><img src="/assets/ball.svg" alt="" width="16" height="16">320</a>
@@ -37,11 +45,11 @@
       <a class="today-card" href="/daily-monster/">
         <span class="today-ico today-dm"><img src="/assets/ball.svg" alt="" width="30" height="30"></span>
         <span class="today-name">Daily Monster</span>
-        <span class="today-meta">5 questions · closes in <span class="num" data-closes>--:--:--</span></span>
+        <span class="today-meta">5 questions · closes in <span class="num" data-closes>00:00:00</span></span>
         <span class="btn btn-ball btn-sm btn-block">Play</span>
       </a>
       <a class="today-card" href="/match-monster/?view=match&amp;m=brc">
-        <span class="today-ico today-mm"><i style="--team:#c8102e">BRC</i><i style="--team:#e0a800">CSK</i></span>
+        <span class="today-ico today-mm"><i style="--team:#c8102e">BRC</i><i style="--team:#e0a800;--team-ink:#1a1400">CSK</i></span>
         <span class="today-name">Match Monster</span>
         <span class="today-meta">BRC v CSK · locks in <span class="num" data-countdown="4356">01:12:36</span></span>
         <span class="btn btn-sm btn-block">Make picks</span>
@@ -54,6 +62,15 @@
       </a>
     </section>
 
+    <!-- The batter, warming up at the crease; he reacts to what you do in the feed -->
+    <section class="crease-card" aria-label="At the crease">
+      <div class="crease-scene" id="creaseFeed" role="img" aria-label="The Cricket Monster batter warming up at the crease under the floodlights"></div>
+      <div class="crease-cap">
+        <span class="crease-live" aria-hidden="true"></span>
+        <p><strong>At the crease</strong><span id="creaseMsg" aria-live="polite">Warming up for today’s quiz</span></p>
+        <a class="btn btn-sm crease-play" href="/daily-monster/"><span class="lg">Face the bowling</span><span class="sm">Play</span></a>
+      </div>
+    </section>
 
     <div class="composer">
       <span class="avatar a1" aria-hidden="true">AK</span>
@@ -103,7 +120,7 @@
 </main>
 
 <footer class="page-footer"><div class="wrap footer-inner">
-  <a class="brand" href="/"><img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26"><b>Cricket Monster</b></a>
+  <a class="brand" href="/" aria-label="Cricket Monster home"><span class="brand-word" aria-hidden="true"><span class="brand-lines"><i></i><i></i><i></i></span>Cricket M<img class="brand-ball" src="/assets/ball.svg" alt="" width="26" height="26">nster</span></a>
   <nav aria-label="Footer"><a href="/daily-monster/">Daily Monster</a><a href="/match-monster/">Match Monster</a><a href="/daily-monster/?view=leaderboard">Leaderboard</a><a href="/#standards">Community standards</a></nav>
   <small>© 2026 Cricket Monster</small>
 </div></footer>
@@ -136,5 +153,19 @@
   </section>
 </div>
 <script src="/scripts/app.js" defer></script>
+<script type="module">
+  import { createCrease } from '/scripts/crease.js';
+  const host = document.getElementById('creaseFeed');
+  if (host) {
+    const batter = window.__batter = createCrease(host, { margin: 1.06, towers: [0.1, 0.9], region: () => ({ x: 0, y: 0, w: host.clientWidth, h: Math.max(120, host.clientHeight - 52) }) });
+    const msg = document.getElementById('creaseMsg'); let t = 0;
+    const say = (text, ms = 3200) => { clearTimeout(t); msg.textContent = text; t = setTimeout(() => { msg.textContent = 'Warming up for today’s quiz'; }, ms); };
+    const LINES = { raise: 'Bat raised for your applause', nod: 'Good take. He’s nodding along.', poke: 'Easy, he’s on strike', breather: 'All caught up. Drinks break.', 'look-up': 'Eyes on today’s Daily Monster' };
+    addEventListener('cm:batter', (e) => { batter.react(e.detail); if (LINES[e.detail]) say(LINES[e.detail]); });
+    host.addEventListener('click', () => { batter.react('poke'); say(LINES.poke); });
+    // the Daily Monster closes within the hour: he looks up at it
+    setTimeout(() => { const c = document.querySelector('[data-closes]'); if (c && /^00:/.test(c.textContent)) { batter.react('look-up'); say('Daily Monster closes in ' + c.textContent.slice(3), 5000); } }, 7000);
+  }
+</script>
 </body>
 </html>
