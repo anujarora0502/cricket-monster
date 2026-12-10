@@ -3,8 +3,15 @@ import bpy
 import numpy as np
 
 
+# Toe of the blade below the top-hand pivot. With the handle above the hands this makes a
+# full-size bat of about 0.96 m (a Short Handle is 0.965 m) on a 1.75 m batter.
+TOE = .90
+SHOULDER = .206
+
+
 def make_blade(bat):
     # Distance from the top-hand pivot, half width, front camber and spine depth.
+    # Drawn for a toe at .820 and stretched below the shoulders to TOE.
     profile = [
         (.206, .014, .013, .014), (.228, .026, .016, .019),
         (.259, .049, .019, .025), (.280, .0535, .020, .030),
@@ -13,6 +20,8 @@ def make_blade(bat):
         (.820, .044, .015, .018),
     ]
     vertices = []
+    stretch = (TOE - SHOULDER) / (.820 - SHOULDER)
+    profile = [(l if l <= SHOULDER else SHOULDER + (l - SHOULDER) * stretch, w, f, b) for l, w, f, b in profile]
     for length, width, face, back in profile:
         for x, y in [(0, -face), (.88, -face+.002), (1, -face+.006),
                      (1, .008), (.76, .019), (0, back), (-.76, .019),
@@ -33,7 +42,7 @@ def make_blade(bat):
     uv = mesh.uv_layers.new(name="Blade")
     for loop in mesh.loops:
         x, _, z = vertices[loop.vertex_index]
-        uv.data[loop.index].uv = (x/.108+.5, (z+.820)/.614)
+        uv.data[loop.index].uv = (x/.108+.5, (z+TOE)/(TOE-SHOULDER))
 
     # Narrow lengthwise growth rings and a shoulder decal baked into one texture.
     y, x = np.mgrid[0:512, 0:128]
