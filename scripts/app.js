@@ -979,6 +979,9 @@
             <div class="quiz-foot"><button class="btn btn-ghost" type="button" data-prev ${step === 0 ? 'disabled' : ''}>${ICON.back}Back</button><button class="btn" type="button" data-next>${step === 4 ? (locked ? 'Close' : 'Review') : 'Next'}</button></div>
           </div></div>`;
       }
+      // the big screen in the stadium shows the same thing (scripts/stadium.js)
+      const st = { a: m.a, b: m.b, format: m.format, step, total: 5, question: q.q, pick: p[q.key] || null, locked, lockIn: locked ? 0 : Math.max(0, m.lockIn - Math.floor((Date.now() - opened) / 1000)), done: showDone, rows: m.questions.map((qq) => [qq.short, p[qq.key] || null]) };
+      window.__mmState = st; window.__mmStadium?.show(st);
       const r = S.match;
       $$('[data-back]', r).forEach((b) => b.addEventListener('click', () => { renderLists(); show('matches'); }));
       $$('[data-step]', r).forEach((b) => b.addEventListener('click', () => { step = Number(b.dataset.step); showDone = false; renderMatch(); }));
@@ -993,6 +996,7 @@
         picks[q.key] = b.dataset.value; save(); haptic();
         $$('.pick-opts .option', r).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         const sv = $('.saved', r); sv.textContent = `Saved: ${b.dataset.value}`; sv.classList.add('ok');
+        if (window.__mmState) { window.__mmState = { ...window.__mmState, pick: b.dataset.value }; window.__mmStadium?.show(window.__mmState); }
         const pp = valid(m);
         const next = m.questions.findIndex((qq, i) => i > step && !pp[qq.key]);
         const anyLeft = m.questions.findIndex((qq) => !pp[qq.key]);

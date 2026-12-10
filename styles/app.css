@@ -1606,3 +1606,51 @@ html.thread-open, html.thread-open body { overflow: hidden; }
 .fp-teaser .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fp-teaser strong { font-weight: 650; color: var(--ink); }
 .fp-teaser .all { flex: none; font-weight: 600; color: var(--muted); font-size: 13px; }
+
+/* =====================================================================
+   MATCH MONSTER: making picks under the floodlights. The question is on the big screen in the stands
+   (scripts/stadium.js); the answers stay below it on phones and in a panel on the right on desktop.
+   Only when the 3D ground loaded (.mm-3d); otherwise the plain layout stays.
+   ===================================================================== */
+.mm-stage { display: none; }
+body.mm-3d.immersive .mm-stage { display: block; position: fixed; inset: 0; z-index: -1; background: linear-gradient(180deg, #121a3d 0, #0f1736 40%, #0b1129 100%); }
+.mm-stage .stadium-scene { position: absolute; inset: 0; }
+.stadium-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s ease; }
+.stadium-scene.ready .stadium-canvas { opacity: 1; }
+.mm-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 12, 26, .35) 0, transparent 90px, transparent calc(var(--mm-cut, 50vh) - 30px), rgba(8, 12, 26, .82) calc(var(--mm-cut, 50vh) + 40px), rgba(8, 12, 26, .92) 100%); }
+html:has(body.mm-3d.immersive) { background: #0a0f1f; color-scheme: dark; }
+body[data-page="match"].mm-3d.immersive {
+  --bg: #0a0f1f; --surface: rgba(17, 24, 49, .86); --surface-2: #172040; --surface-3: #2a3666;
+  --ink: #f5f7fc; --ink-2: #d5dbeb; --muted: #97a2c0; --faint: #8a95b5; --line: #1e2849; --line-2: #2a365e;
+  --accent: #3d9bff; --accent-soft: rgba(61, 155, 255, .18); --primary: #f5f7fc; --on-primary: #0a0f1f;
+  color-scheme: dark; color: var(--ink); background: transparent; }
+/* the screen says the question, so the page only keeps it for screen readers */
+body.mm-3d.immersive #mmMatch :is(.pick-body > .eyebrow, #pickQ, .done-card) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.mm-3d.immersive #mmMatch .pick-top .bug { background: rgba(10, 15, 31, .6); border-color: rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body.mm-3d.immersive #mmMatch .pick-top .icon-btn { background: rgba(10, 15, 31, .6); color: #fff; }
+body.mm-3d.immersive #mmMatch .pick-body { padding-top: clamp(170px, 30svh, 300px); }
+body.mm-3d.immersive #mmMatch .pick-opts { padding-top: 0; }
+body.mm-3d.immersive #mmMatch .option { background: rgba(23, 32, 64, .92); border-color: #2a365e; color: var(--ink); }
+body.mm-3d.immersive #mmMatch .option .key { background: #222d58; color: #c9d2ee; }
+body.mm-3d.immersive #mmMatch .option[aria-pressed="true"] { border-color: var(--accent); background: #16305e; }
+body.mm-3d.immersive #mmMatch .option[aria-pressed="true"] .key { background: var(--accent); color: #fff; }
+body.mm-3d.immersive #mmMatch .pick-opts.two .option .key { background: var(--team, #222d58); color: var(--team-ink, #fff); }
+body.mm-3d.immersive #mmMatch .sheet-rows.card { background: rgba(17, 24, 49, .9); }
+@media (min-width: 1000px) {
+  .mm-stage::after { background: linear-gradient(90deg, transparent 0, transparent 52%, rgba(8, 12, 26, .7) 64%, rgba(8, 12, 26, .86) 100%); }
+  body.mm-3d.immersive #mmMatch .pick { margin-left: auto; margin-right: max(4vw, calc(50vw - 620px)); max-width: 460px; }
+  body.mm-3d.immersive #mmMatch .pick-body { padding-top: 40px; }
+  body.mm-3d.immersive #mmMatch .pick-opts { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .stadium-canvas { transition: none; } }
+/* phones: the screen and all five answers on one screen, down to the iPhone SE */
+@media (max-width: 999px) {
+  body.mm-3d.immersive #mmMatch .pick-body { padding-top: clamp(150px, 26svh, 300px); }
+  body.mm-3d.immersive #mmMatch .pick-opts { gap: 8px; }
+  body.mm-3d.immersive #mmMatch .pick-opts:not(.two) .option { min-height: 46px; padding-block: 6px; }
+  body.mm-3d.immersive #mmMatch .pick-opts.two .option { min-height: 96px; }
+  body.mm-3d.immersive #mmMatch .saved { margin-top: 8px; font-size: 13px; }
+  body.mm-3d.immersive #mmMatch .quiz-foot { margin-top: 6px; }
+}
+@media (max-width: 999px) and (max-height: 700px) { body.mm-3d.immersive #mmMatch .pick-top { height: 52px; } }
