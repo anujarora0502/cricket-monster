@@ -137,7 +137,9 @@ class Rig:
         P = self.pelvis0.copy()
         piv = P.translation.copy()
         R = Ry.to_matrix().to_4x4()
-        P = Matrix.Translation(piv + F(k.get("hip", (0, 0, 0)))) @ R @ Matrix.Translation(-piv) @ P
+        # hinge: bend forward from the hips (the whole upper body tips toward the bowler, legs stay on the feet)
+        Rh = Quaternion(U.cross(B).normalized(), math.radians(k.get("hinge", 0))).to_matrix().to_4x4()
+        P = Matrix.Translation(piv + F(k.get("hip", (0, 0, 0)))) @ Rh @ R @ Matrix.Translation(-piv) @ P
         self.set_world("pelvis", P)
         # spine: lean forward (to the bowler), over (to the off side), twist the shoulders
         fwd, side = [math.radians(a) for a in k.get("lean", (0, 0))]
@@ -240,8 +242,18 @@ class Rig:
         xb = yb.cross(zb)
         return Matrix((xb, yb, zb)).transposed().to_quaternion()
 
+    def full(self, k):
+        """every control present, with the stance's own values where a key leaves one out (so nothing pops on)"""
+        d = {"hinge": 0, "yaw": 0, "twist": 0, "lean": (0, 0), "hip": (0, 0, 0), "fl": (0, 0, 0), "fr": (0, 0, 0), "toe_l": 0, "toe_r": 0}
+        for sd in "lr":
+            d["knee_" + sd] = tuple(self.pole0["calf_" + sd])
+            d["elbow_" + sd] = tuple(self.pole0["lowerarm_" + sd])
+        d.update(k)
+        return d
+
     def at(self, keys, t):
         """the shot's parameters at time t (seconds)"""
+        keys = [self.full(x) for x in keys]
         if t <= keys[0]["t"]:
             a = b = keys[0]
             f = 0.0

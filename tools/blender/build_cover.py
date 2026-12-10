@@ -537,7 +537,7 @@ if SHOT == "leg_six":
 
 
 else:
-    exec(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])), "shots.py")).read(), globals())
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])), "hero_shots.py")).read(), globals())
     FINAL_LOOK = CONTACT_PT + LO * 10 + UPV * 2
 print("SHOT", SHOT, "LAUNCH_DIR_THREE", round(LO.x, 3), 0, round(-LO.y, 3))
 
