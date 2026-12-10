@@ -628,7 +628,7 @@
       if (!isEmail(em)) return fail(f, 'Enter a valid email address.', $('#suEmail'));
       if (!nm) return fail(f, 'Enter your name.', $('#suName'));
       if (!/^[A-Za-z0-9_.]{3,30}$/.test(un)) return fail(f, 'Usernames are 3–30 letters, numbers, dots or underscores.', $('#suUser'));
-      if (pw.length < 6) return fail(f, 'Use at least 6 characters for your password.', $('#suPw'));
+      if (pw.length < 8) return fail(f, 'Use at least 8 characters for your password.', $('#suPw'));
       signIn(f, { name: nm, username: un.toLowerCase(), email: em });
     });
     setMode(params.get('mode') === 'signup' ? 'signup' : 'login', false);   // no focus on load: it would pop the phone keyboard over the animation
