@@ -69,7 +69,8 @@ CLIP = [
 
 # 6 runs: the lofted straight hit (matched to slow-motion nets footage, front on). High upright backlift, the bat
 # swings like a pendulum in one upright plane along the line of the ball, vertical at contact in front of the front
-# pad, through toward the bowler and up, finishing over the front shoulder, chest open, back heel up.
+# pad, through toward the bowler and up, finishing with the hands just above the helmet (so the face stays clear from
+# the front) and the bat wrapped down behind the shoulders, chest open, back heel up.
 LOFT = [
     k(0.0),
     k(0.42, grip=(-0.06, 0.32, 1.10), bat=((-0.30, 0.15, 0.94), (0.20, 0.98, 0.0))),
@@ -84,10 +85,10 @@ LOFT = [
           fr=(0.02, 0, 0.03), toe_l=26, toe_r=22, elbow_l=(0.5, 0.3, 0.8), elbow_r=(0.6, 0.3, -0.6), look=(7.0, 0.1, 4.0)),
     front(1.40, (0.40, 0.0), 6, (0.29, -0.02, -0.03), yaw=26, twist=20, grip=(0.50, 0.06, 1.58), bat=((0.25, -0.25, 0.94), (-0.90, 0.0, 0.25)),
           fr=(0.08, 0, 0.07), toe_l=26, toe_r=34, elbow_l=(0.3, -0.2, 1.0), elbow_r=(0.6, 0.2, 0.4), look=(11.0, 0.0, 7.0)),
-    front(1.66, (0.40, 0.0), 3, (0.28, -0.03, -0.02), yaw=38, twist=28, grip=(0.20, -0.04, 1.50), bat=((-0.72, -0.38, 0.58), (-0.55, 0.78, 0.20)),
-          fr=(0.12, 0.0, 0.09), toe_l=26, toe_r=44, elbow_l=(0.6, -0.5, 0.3), elbow_r=(0.7, 0.5, -0.2), look=(18.0, 0.0, 12.0)),
-    front(2.40, (0.40, 0.0), 3, (0.27, -0.03, -0.02), yaw=38, twist=28, grip=(0.19, -0.04, 1.49), bat=((-0.74, -0.38, 0.56), (-0.55, 0.78, 0.20)),
-          fr=(0.12, 0.0, 0.09), toe_l=26, toe_r=44, elbow_l=(0.6, -0.5, 0.3), elbow_r=(0.7, 0.5, -0.2), look=(24.0, 0.0, 15.0)),
+    front(1.66, (0.40, 0.0), 3, (0.28, -0.03, -0.02), yaw=38, twist=28, grip=(0.20, -0.05, 1.66), bat=((-0.609, -0.609, -0.508), (-0.665, 0.741, -0.091)),
+          fr=(0.12, 0.0, 0.09), toe_l=26, toe_r=44, elbow_l=(0.4, -0.4, 1.0), elbow_r=(0.7, 0.4, 0.4), look=(18.0, 0.0, 12.0)),
+    front(2.40, (0.40, 0.0), 3, (0.27, -0.03, -0.02), yaw=38, twist=28, grip=(0.20, -0.05, 1.66), bat=((-0.609, -0.609, -0.508), (-0.665, 0.741, -0.091)),
+          fr=(0.12, 0.0, 0.09), toe_l=26, toe_r=44, elbow_l=(0.4, -0.4, 1.0), elbow_r=(0.7, 0.4, 0.4), look=(24.0, 0.0, 15.0)),
 ]
 
 SHOTS = {"push": PUSH, "clip": CLIP, "loft": LOFT}
