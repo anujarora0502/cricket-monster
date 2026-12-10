@@ -2,7 +2,9 @@
    Everything he does is built from his one real recording (the sweep):
      - idle: he taps the bat (the two real taps at 0–0.85 s loop seamlessly back to his stance), then waits
      - "raise": he lifts the bat high (the real backlift pose at 1.36 s), e.g. when you applaud a post
-     - "shot": the full sweep with the ball, struck for 1, 2, 4 or 6 (Daily Monster, by how many you got right)
+     - "shot": a real shot for each result of a Daily Monster over: the forward defensive push for 1, the clip off the
+       pads for 2, the sweep for 4 and the lofted straight hit for 6 (the push, clip and loft are built in Blender on
+       this skeleton from key moments, see tools/blender/shots.py; the sweep is his recording)
      - "bowled": he plays and misses; the ball hits the stumps and the bails fly (Daily Monster, 2 right or fewer)
    Small things are done in code on top: head turns and glances, nods, breathing, a lift of the body.
    The bat and gloves are one object in the recording, so after any of that they are re-attached to his hands. */
@@ -15,13 +17,17 @@ const MODEL = '/assets/3d/sweep-17ddc082.glb';
 const REST = '/assets/3d/rest-pose.json';   // his resting pose between balls (built in Blender from a reference photo)
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
+// his frame on the ground: toward the bowler, toward the off side, toward the leg side
+const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
-// how the ball leaves the bat for each result: speed along the ground and speed upward (m/s), and a little angle
+// each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
+const SHOT_FILES = { 1: '/assets/3d/shot-push-d3c7ae64.glb', 2: '/assets/3d/shot-clip-ceae07dc.glb', 6: '/assets/3d/shot-loft-62eda03b.glb' };
+const SHOT_CONTACT = 1.0;
 const STRIKES = {
-  1: { speed: 6.5, up: 0.5, turn: 0.35 },    // a gentle dab, rolls into the gap for one
-  2: { speed: 13, up: 1.0, turn: 0.15 },     // swept firmly into the gap
-  4: { speed: 27, up: 1.4, turn: 0 },        // along the ground, all the way to the rope
-  6: { speed: 19, up: 15.5, turn: -0.1 },    // the slog sweep: high into the stands
+  1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
+  2: { dir: B3.clone().multiplyScalar(0.35).add(LEG3.clone().multiplyScalar(0.94)).normalize(), speed: 14, up: 0.8 },     // clipped firmly to midwicket
+  4: { dir: SWEEP_DIR, speed: 27, up: 1.4 },                                                                                 // swept along the ground to the rope
+  6: { dir: B3.clone().add(LEG3.clone().multiplyScalar(0.25)).normalize(), speed: 16, up: 17 },                           // lofted high over long-on
 };
 const BALL_R = 0.036 * 1.6;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -156,6 +162,7 @@ export function createCrease(host, opts = {}) {
 
   /* ---------------- the batter ---------------- */
   let root, mixer, bones = [], bat, handR, head, neck, pelvis, spine2, blade, sweet, duration = 4.1;
+  let sweepActions = [], shotActions = {}, shotPts = [];
   // A clean copy of the recorded poses, taken once. Idle always rebuilds his pose from this, so nothing done on
   // top (a head turn, a lift) can carry over into the next frame. (The mixer only rewrites a value when it changes,
   // so reading the pose back from the skeleton would keep yesterday's head turn and let turns pile up.)
@@ -196,6 +203,7 @@ export function createCrease(host, opts = {}) {
     // every point the batter (and bat) reaches in the poses this scene uses
     const pts = [];
     for (const t of framePoses) { mixer.setTime(t); root.updateMatrixWorld(true); for (const b of bones) pts.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); pts.push(bb.min.clone(), bb.max.clone()); }
+    for (const q of shotPts) pts.push(q.clone());
     if (restPose) { applyPose(0, 0, 1); root.updateMatrixWorld(true); for (const b of bones) pts.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); pts.push(bb.min.clone(), bb.max.clone()); }
     mixer.setTime(0); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
     const fwd = CAM_DIR.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
@@ -253,9 +261,19 @@ export function createCrease(host, opts = {}) {
     ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.036, 32, 20), new THREE.MeshStandardMaterial({ map: t, roughness: 0.32 }));
     ballMesh.scale.setScalar(1.6); ballMesh.castShadow = true; ballMesh.visible = false; scene.add(ballMesh);
   }
+  // which recording plays: the sweep's, or one of the built shots
+  function useShot(runs) {
+    const own = runs && shotActions[runs];
+    sweepActions.forEach((a) => { a.enabled = !own; });
+    Object.values(shotActions).flat().forEach((a) => { a.enabled = false; });
+    if (own) own.forEach((a) => { a.enabled = true; a.reset(); a.play(); });
+    S.tc = own ? SHOT_CONTACT : T_CONTACT;
+    S.dur = own ? Math.max(...own.map((a) => a.getClip().duration)) : duration;
+  }
   function deliver(kind, onCall, runs = 4) {
     if (!root) { onCall && onCall(); return; }
-    applyPose(0, 0); mixer.setTime(0.0001);
+    applyPose(0, 0); useShot(kind === 'sweep' ? runs : 0); mixer.setTime(0.0001);
+    const T_CONTACT = S.tc;
     S.mode = kind; S.clipT = 0; S.onCall = onCall; S.runs = runs; S.sim = null; S.raise = S.raiseTo = 0; S.yawTo = S.pitchTo = 0; S.glanceUntil = Infinity;
     // the moment to call the result: just after the ball is struck (a little later for the slower ones)
     S.callAt = kind === 'sweep' ? T_CONTACT + (runs >= 4 ? 0.28 : 0.42) : Infinity;
@@ -338,12 +356,12 @@ export function createCrease(host, opts = {}) {
       applyPose(S.idlePlaying ? S.idleT : 0, S.raise > 0.001 ? smooth(clamp(S.raise, 0, 1)) : 0, smooth(clamp(S.rest, 0, 1)));
     } else {
       S.clipT += dt;
-      mixer.setTime(Math.min(S.clipT, duration - 0.001));
+      mixer.setTime(Math.min(S.clipT, S.dur - 0.001));
       let p = S.ball && S.ball(S.clipT);
-      if (S.mode === 'sweep' && S.clipT >= T_CONTACT) {
+      if (S.mode === 'sweep' && S.clipT >= S.tc) {
         if (!S.sim && S.contact) {
-          const k = STRIKES[S.runs] || STRIKES[4], d = SWEEP_DIR.clone().applyAxisAngle(V(0, 1, 0), k.turn);
-          S.sim = { p: S.contact.clone(), v: d.multiplyScalar(k.speed).setY(k.up), t: 0, live: true };
+          const k = STRIKES[S.runs] || STRIKES[4];
+          S.sim = { p: S.contact.clone(), v: k.dir.clone().multiplyScalar(k.speed).setY(k.up), t: 0, live: true };
         }
         if (S.sim && S.sim.live) {
           flight(S.sim, dt); p = S.sim.p;
@@ -356,7 +374,7 @@ export function createCrease(host, opts = {}) {
       ballMesh.visible = !!p; if (p) { ballMesh.position.copy(p); ballMesh.rotation.x -= dt * (S.sim ? Math.hypot(S.sim.v.x, S.sim.v.z) * 2.5 : 30); }
       for (const b of bails) if (b.userData.v) { b.userData.v.y -= G * dt; b.position.addScaledVector(b.userData.v, dt); b.rotation.x += b.userData.w.x * dt; b.rotation.z += b.userData.w.z * dt; if (b.position.y < 0.01) { b.position.y = 0.01; b.userData.v.multiplyScalar(0.35); b.userData.v.y = Math.abs(b.userData.v.y) * 0.4; b.userData.w.multiplyScalar(0.5); } }
       for (const s of stumps) if (s.userData.tilt) { const tl = s.userData.tilt; tl.t = Math.min(1, tl.t + dt * 5); s.quaternion.setFromAxisAngle(tl.axis, tl.to * (1 - Math.pow(1 - tl.t, 3))); s.position.y = 0.355 * Math.cos(tl.to * tl.t); }
-      if (S.clipT > duration + 1.2 && S.mode !== 'held' && !(S.sim && S.sim.live)) { if (S.onCall) { S.onCall(); S.onCall = null; } S.mode = 'held'; ballMesh.visible = false; }
+      if (S.clipT > S.dur + 1.2 && S.mode !== 'held' && !(S.sim && S.sim.live)) { if (S.onCall) { S.onCall(); S.onCall = null; } S.mode = 'held'; ballMesh.visible = false; }
     }
     root.updateMatrixWorld(true);
     // small moves on top, with the bat kept in his hands
@@ -412,7 +430,8 @@ export function createCrease(host, opts = {}) {
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.8; if (/crest/.test(o.name)) o.visible = false; } if (o.isBone) bones.push(o); });
     scene.add(root);
     mixer = new THREE.AnimationMixer(root); duration = 0;
-    for (const c of gltf.animations) { duration = Math.max(duration, c.duration); const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play(); }
+    for (const c of gltf.animations) { duration = Math.max(duration, c.duration); const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play(); sweepActions.push(a); }
+    S.tc = T_CONTACT; S.dur = duration;
     bat = root.getObjectByName('Bat'); handR = root.getObjectByName('hand_r'); head = root.getObjectByName('head'); neck = root.getObjectByName('neck_01');
     pelvis = root.getObjectByName('pelvis'); spine2 = root.getObjectByName('spine_02'); blade = root.getObjectByName('bat_blade'); sweet = root.getObjectByName('SweetSpot');
     cachePoses(rest); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
@@ -430,6 +449,17 @@ export function createCrease(host, opts = {}) {
     running = true; S.idleHold = 0.6; schedule();
     if (reduce) { running = false; renderer.render(scene, camera); }
   });
+  // the built shots (Daily Monster): loaded with the batter, and the camera frames their reach too
+  const shotsReady = !opts.shots ? Promise.resolve() : ready.then(() => Promise.all(Object.entries(SHOT_FILES).map(([runs, url]) =>
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then((g) => {
+      shotActions[runs] = g.animations.map((c) => { const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.enabled = false; return a; });
+    }).catch(() => {})))).then(() => {
+      for (const runs of Object.keys(shotActions)) {
+        useShot(+runs);
+        for (const t of [0.36, 0.7, 1.0, 1.26, 1.4, 1.62, S.dur - 0.01]) { mixer.setTime(Math.min(t, S.dur - 0.01)); root.updateMatrixWorld(true); for (const b of bones) shotPts.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); shotPts.push(bb.min.clone(), bb.max.clone()); }
+      }
+      useShot(0); mixer.setTime(0); applyPose(0, 0, S.rest); fit();
+    });
 
   // test hook: how far the head is turned from the chest, in degrees (yaw, pitch)
   const headAngle = () => { if (!root) return null; const f = V(0, 0, 1), hq = head.getWorldQuaternion(new THREE.Quaternion()), cq = root.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()); const rel = cq.invert().multiply(hq); const e = new THREE.Euler().setFromQuaternion(rel, 'YXZ'); void f; return [+(e.y * 57.3).toFixed(1), +(e.x * 57.3).toFixed(1), +(e.z * 57.3).toFixed(1)]; };
@@ -444,13 +474,13 @@ export function createCrease(host, opts = {}) {
     react: (k) => { if (!reduce) { react(k); schedule(); } },
     // the result of a Daily Monster over: 0 runs and he is bowled; 1, 2, 4 or 6 and he sweeps it for that many.
     // onCall fires at the moment to show the result (the ball struck, or the bails flying)
-    shot: (runs, onCall) => ready.then(() => { resetStumps(); if (reduce) { onCall && onCall(); return; } running = true; fromRest(() => deliver(runs ? 'sweep' : 'bowled', onCall, runs)); schedule(); }),
+    shot: (runs, onCall) => ready.then(() => shotsReady).then(() => { resetStumps(); if (reduce) { onCall && onCall(); return; } running = true; fromRest(() => deliver(runs ? 'sweep' : 'bowled', onCall, runs)); schedule(); }),
     rest: (on) => ready.then(() => { S.restTo = on ? 1 : 0; schedule(); }),
     state: () => ({ rest: +S.rest.toFixed(3), restTo: S.restTo, mode: S.mode, tapping: S.idlePlaying }),
     // test hook: centimetres between the raised glove and his left fist, and from the bat's toe to the ground
     gloveGap: () => { if (!root) return null; root.updateMatrixWorld(true); const g = root.getObjectByName('glove_bottom').getWorldPosition(V()), h = root.getObjectByName('hand_l').getWorldPosition(V()); return +(g.distanceTo(h) * 100).toFixed(1); },
     toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade); return +(bb.min.y * 100).toFixed(1); },
-    reset: () => ready.then(() => { resetStumps(); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
+    reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
     refit: () => fit(),
     pause: (p) => { running = !p && !reduce; if (running) schedule(); },
   };

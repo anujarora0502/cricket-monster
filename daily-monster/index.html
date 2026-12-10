@@ -171,7 +171,7 @@
     const left = c ? c.getBoundingClientRect().left : W * 0.5;
     return { x: 0, y: top, w: Math.max(320, left - 24), h: H - top };
   };
-  const batter = window.__dmBatter = createCrease(host, { resting: true, region, margin: 1.1, framePoses: [0, 1.36, 1.6, 2.0, 2.6], towers: [0.12, 0.88] });
+  const batter = window.__dmBatter = createCrease(host, { resting: true, shots: true, region, margin: 1.1, framePoses: [0, 1.36, 1.6, 2.0, 2.6], towers: [0.12, 0.88] });
   window.__dmBatterBottom = () => batter.screenBottom();
   // during the quiz he rests; an answer gets a small glove adjustment, not a full guard
   addEventListener('cm:batter', (e) => batter.react(e.detail === 'ready' ? 'adjust' : e.detail));
@@ -182,7 +182,7 @@
     if (e.detail === 'quiz') batter.react('adjust');
   });
   // the result of the over: he sweeps it for 1, 2, 4 or 6, or is bowled; the call goes up on screen as it happens
-  const CALL = { 0: ['Bowled', '0 runs'], 1: ['1 run', 'Off the mark'], 2: ['2 runs', 'Into the gap'], 4: ['Four', '4 runs'], 6: ['Six', '6 runs'] };
+  const CALL = { 0: ['Bowled', '0 runs'], 1: ['1 run', 'Pushed to cover'], 2: ['2 runs', 'Clipped to midwicket'], 4: ['Four', 'Swept to fine leg'], 6: ['Six', 'Over long-on'] };
   function call(runs) {
     document.querySelector('.dm-call')?.remove();
     const r = region(), box = host.getBoundingClientRect();

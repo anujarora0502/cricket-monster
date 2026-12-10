@@ -1,0 +1,304 @@
+"""Batting shots built from key moments, solved every frame on the batter's real skeleton (Blender).
+
+A shot is a list of keys. Each key says, in the batter's own frame (b: toward the bowler, o: toward the off side,
+u: up; origin: the middle of his feet in his stance, on the ground):
+  hip   (b, o, u) move of the pelvis from his stance, and yaw (deg, + opens the chest to the bowler)
+  lean  (forward to the bowler, over to the off side) deg, twist (deg, shoulders against hips)
+  fl/fr front (left) and back (right) foot, (b, o, u) moves from the stance
+  grip  where his top (left) hand is, (b, o, u) absolute
+  bat   (axis, face): the bat's direction from handle to toe, and where its hitting face points, both (b, o, u)
+  look  (b, o, u) the point he watches
+Between keys every value is eased; the bat turns by slerp. Then, every frame: pelvis and spine are set, the legs
+reach the feet, the bat is placed, both hands are put on the handle (where they hold it in his stance), the
+arms reach them, and the head looks. So the bat never leaves his hands and his feet stay where they are put.
+"""
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+
+B = Vector((0.493, -0.870, 0.0)).normalized()     # toward the bowler (from the recorded stance)
+O = Vector((-0.870, -0.493, 0.0)).normalized()    # toward the off side (his chest faces it)
+U = Vector((0.0, 0.0, 1.0))
+FPS = 24
+
+
+def F(v):
+    """batter frame (b, o, u) -> world vector"""
+    return B * v[0] + O * v[1] + U * v[2]
+
+
+def toF(w):
+    return (round(w.dot(B), 3), round(w.dot(O), 3), round(w.dot(U), 3))
+
+
+class Rig:
+    def __init__(self, rig_name="Human.rig.001", bat_name="Bat.001", stance_action="Human.rig.001", bat_action="Bat.001"):
+        self.rig = bpy.data.objects[rig_name]
+        self.bat = bpy.data.objects[bat_name]
+        self.pb = self.rig.pose.bones
+        self.W = self.rig.matrix_world.copy()
+        self.Wi = self.W.inverted()
+        sc = bpy.context.scene
+        # his stance: the first frame of the recording
+        for o, a in ((self.rig, stance_action), (self.bat, bat_action)):
+            ad = o.animation_data or o.animation_data_create()
+            ad.action = bpy.data.actions[a]
+            if hasattr(ad, "action_slot") and ad.action.slots:
+                ad.action_slot = ad.action.slots[0]
+        sc.frame_set(0)
+        bpy.context.view_layer.update()
+        self.stance = {b.name: b.matrix_basis.copy() for b in self.pb}
+        self.bat0 = self.bat.matrix_world.copy()
+        self.C0 = (self.hw("foot_l") + self.hw("foot_r")) / 2
+        self.C0.z = 0
+        self.feet0 = {s: self.hw("foot_" + s) for s in "lr"}
+        self.footrot0 = {s: (self.W @ self.pb["foot_" + s].matrix).to_3x3().normalized() for s in "lr"}
+        self.pelvis0 = (self.W @ self.pb["pelvis"].matrix).copy()
+        binv = self.bat0.inverted()
+        # where each hand holds the handle, and how it is turned on it (from the stance)
+        self.grip_local = {s: binv @ self.hw("hand_" + s) for s in "lr"}
+        self.hand_on_bat = {s: binv.to_3x3().normalized() @ (self.W @ self.pb["hand_" + s].matrix).to_3x3().normalized() for s in "lr"}
+        self.sweet = next(o for o in self.bat.children_recursive if o.name.startswith("SweetSpot"))
+        # which way he looks in his stance (at the bowler), carried in the head's own frame
+        hp = self.hw("head")
+        g0 = ((self.C0 + F((12, 0.2, 1.4))) - hp).normalized()
+        self.gaze_local = (self.W @ self.pb["head"].matrix).to_3x3().normalized().inverted() @ g0
+        # which way his knees and elbows bend in the stance (used unless a key says otherwise)
+        self.pole0 = {}
+        for up, lo, end in (("thigh_l", "calf_l", "foot_l"), ("thigh_r", "calf_r", "foot_r"), ("upperarm_l", "lowerarm_l", "hand_l"), ("upperarm_r", "lowerarm_r", "hand_r")):
+            a, m, e = self.hw(up), self.hw(lo), self.hw(end)
+            ax = (e - a).normalized()
+            v = (m - a) - ax * (m - a).dot(ax)
+            self.pole0[lo] = Vector((v.dot(B), v.dot(O), v.dot(U))).normalized()
+        # the blade's ends in the bat's own frame (for the clearance check)
+        bl = next(o for o in self.bat.children_recursive if o.name.startswith("bat_blade"))
+        binv2 = self.bat0.inverted()
+        ws = [bl.matrix_world @ Vector(c) for c in bl.bound_box]
+        loc = [binv2 @ w for w in ws]
+        self.blade_top = Vector((0, 0, max(v.z for v in loc)))
+        self.blade_toe = Vector((0, 0, min(v.z for v in loc)))
+        for o in (self.rig, self.bat):
+            o.animation_data.action = None
+        self.reset()
+
+    # ---------- basics ----------
+    def upd(self):
+        bpy.context.view_layer.update()
+
+    def hw(self, n):
+        return self.W @ self.pb[n].head
+
+    def tw(self, n):
+        return self.W @ self.pb[n].tail
+
+    def reset(self):
+        for b in self.pb:
+            b.rotation_mode = 'QUATERNION'
+            b.matrix_basis = self.stance[b.name]
+        self.bat.matrix_world = self.bat0
+        self.upd()
+
+    def set_world(self, n, M):
+        self.pb[n].matrix = self.Wi @ M
+        self.upd()
+
+    def rotate_world(self, n, R, pivot=None):
+        """turn bone n by world rotation R about its head"""
+        M = self.W @ self.pb[n].matrix
+        p = M.translation.copy() if pivot is None else pivot
+        rot = R.to_matrix().to_4x4() if isinstance(R, Quaternion) else R.to_4x4()
+        N = Matrix.Translation(p) @ rot @ Matrix.Translation(-p) @ M
+        self.set_world(n, N)
+
+    def aim(self, n, d):
+        cur = (self.tw(n) - self.hw(n)).normalized()
+        self.rotate_world(n, cur.rotation_difference(d.normalized()))
+
+    def limb(self, up, lo, end, pole):
+        s = self.hw(up)
+        l1 = (self.tw(up) - self.hw(up)).length
+        l2 = (self.tw(lo) - self.hw(lo)).length
+        ax = end - s
+        d = min(ax.length, l1 + l2 - 1e-4)
+        ax.normalize()
+        x = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+        h = math.sqrt(max(0.0, l1 * l1 - x * x))
+        p = pole - ax * pole.dot(ax)
+        p.normalize()
+        mid = s + ax * x + p * h
+        self.aim(up, mid - s)
+        self.aim(lo, s + ax * d - self.hw(lo))
+
+    # ---------- one pose ----------
+    def pose(self, k):
+        self.reset()
+        yaw = math.radians(k.get("yaw", 0))
+        Ry = Quaternion(U, yaw)
+        # pelvis: moved and turned (about the vertical through it)
+        P = self.pelvis0.copy()
+        piv = P.translation.copy()
+        R = Ry.to_matrix().to_4x4()
+        P = Matrix.Translation(piv + F(k.get("hip", (0, 0, 0)))) @ R @ Matrix.Translation(-piv) @ P
+        self.set_world("pelvis", P)
+        # spine: lean forward (to the bowler), over (to the off side), twist the shoulders
+        fwd, side = [math.radians(a) for a in k.get("lean", (0, 0))]
+        tw_ = math.radians(k.get("twist", 0))
+        axis_fwd = U.cross(B).normalized()            # turning about this tips the top toward the bowler
+        axis_side = U.cross(O).normalized()
+        for n, f in (("spine_01", 0.3), ("spine_02", 0.35), ("spine_03", 0.35)):
+            q = Quaternion(U, tw_ * f) @ Quaternion(axis_side, side * f) @ Quaternion(axis_fwd, fwd * f)
+            self.rotate_world(n, q)
+        # legs to the feet; knees bend forward over the toes (toward the off side, a little to the bowler)
+        for s, key in (("l", "fl"), ("r", "fr")):
+            tgt = self.feet0[s] + F(k.get(key, (0, 0, 0)))
+            pole = F(k.get("knee_" + s, tuple(self.pole0["calf_" + s])))
+            self.limb("thigh_" + s, "calf_" + s, tgt, pole)
+            turn = Quaternion(U, math.radians(k.get("toe_" + s, 0)))
+            Mf = (turn.to_matrix() @ self.footrot0[s]).to_4x4()
+            Mf.translation = self.hw("foot_" + s)
+            self.set_world("foot_" + s, Mf)
+        # eyes on the ball: turn the neck a little and the head the rest, from where his eyes already point
+        look = self.C0 + F(k.get("look", (12, 0.2, 1.4)))
+        for n, share in (("neck_01", 0.4), ("head", 1.0)):
+            Rh = (self.W @ self.pb["head"].matrix).to_3x3().normalized()
+            gaze = (Rh @ self.gaze_local).normalized()
+            want = (look - self.hw("head")).normalized()
+            q = Quaternion((1, 0, 0, 0)).slerp(gaze.rotation_difference(want), share)
+            self.rotate_world(n, q)
+        # the bat
+        axis = F(k["bat"][0]).normalized()
+        face = F(k["bat"][1])
+        face = (face - axis * face.dot(axis)).normalized()
+        zb = -axis
+        yb = -face
+        xb = yb.cross(zb)
+        Rb = Matrix((xb, yb, zb)).transposed()
+        g = self.C0 + F(k["grip"])
+        Mb = Rb.to_4x4()
+        Mb.translation = g - Rb @ self.grip_local["l"]
+        self.bat.matrix_world = Mb
+        self.upd()
+        # arms to the handle, hands turned on it as in the stance
+        err = 0.0
+        for s in "lr":
+            target = Mb @ self.grip_local[s]
+            pole = F(k.get("elbow_" + s, tuple(self.pole0["lowerarm_" + s])))
+            self.limb("upperarm_" + s, "lowerarm_" + s, target, pole)
+            Mh = (Rb @ self.hand_on_bat[s]).to_4x4()
+            Mh.translation = self.hw("hand_" + s)
+            self.set_world("hand_" + s, Mh)
+            err = max(err, (self.hw("hand_" + s) - target).length)
+        # head: watches the ball
+        return err
+
+    def clearance(self):
+        """closest the blade gets to his body (cm): legs with pads, hips, chest, head"""
+        Mb = self.bat.matrix_world
+        a, b = Mb @ self.blade_top, Mb @ self.blade_toe
+        pts = [a.lerp(b, i / 12) for i in range(13)]
+        parts = [("thigh_l", 0.10), ("calf_l", 0.10), ("thigh_r", 0.10), ("calf_r", 0.10), ("pelvis", 0.15), ("spine_01", 0.15), ("spine_02", 0.15), ("spine_03", 0.15), ("neck_01", 0.08), ("head", 0.12)]
+        best = (9.0, "")
+        for n, r in parts:
+            h, t = self.hw(n), self.tw(n)
+            if n == "pelvis":
+                t = h + U * 0.15
+            seg = t - h
+            L2 = max(seg.length_squared, 1e-9)
+            for p in pts:
+                u = max(0.0, min(1.0, (p - h).dot(seg) / L2))
+                d = (p - (h + seg * u)).length - r
+                if d < best[0]:
+                    best = (d, n)
+        toe = (Mb @ self.blade_toe).z
+        if toe < 0.0 and toe * 100 < best[0] * 100:
+            return round(toe * 100, 1), "ground"
+        return round(best[0] * 100, 1), best[1]
+
+    # ---------- a whole shot ----------
+    @staticmethod
+    def lerp_key(a, b, t):
+        e = t * t * (3 - 2 * t)
+        out = {}
+        for key in a:
+            va, vb = a[key], b.get(key, a[key])
+            if key == "t":
+                continue
+            if key == "bat":
+                out[key] = va if e < 0 else None   # handled by the caller (slerp)
+                continue
+            if isinstance(va, (int, float)):
+                out[key] = va + (vb - va) * e
+            else:
+                out[key] = tuple(x + (y - x) * e for x, y in zip(va, vb))
+        return out, e
+
+    def bat_quat(self, k):
+        axis = F(k["bat"][0]).normalized()
+        face = F(k["bat"][1])
+        face = (face - axis * face.dot(axis)).normalized()
+        zb = -axis
+        yb = -face
+        xb = yb.cross(zb)
+        return Matrix((xb, yb, zb)).transposed().to_quaternion()
+
+    def at(self, keys, t):
+        """the shot's parameters at time t (seconds)"""
+        if t <= keys[0]["t"]:
+            a = b = keys[0]
+            f = 0.0
+        elif t >= keys[-1]["t"]:
+            a = b = keys[-1]
+            f = 0.0
+        else:
+            i = max(j for j in range(len(keys)) if keys[j]["t"] <= t)
+            a, b = keys[i], keys[i + 1]
+            f = (t - a["t"]) / (b["t"] - a["t"])
+        k, e = self.lerp_key(a, b, f)
+        qa, qb = self.bat_quat(a), self.bat_quat(b)
+        if qa.dot(qb) < 0:
+            qb = -qb
+        q = qa.slerp(qb, e)
+        M = q.to_matrix()
+        axis = -(M.col[2])
+        face = -(M.col[1])
+        k["bat"] = (toF(axis), toF(face))
+        return k
+
+    def bake(self, keys, action_name, fps=FPS):
+        """solve every frame and key it on the rig and the bat"""
+        dur = keys[-1]["t"]
+        n = int(round(dur * fps))
+        for o in (self.rig, self.bat):
+            o.animation_data_create().action = None
+        worst = 0.0
+        clear = (999, "", -1)
+        for f in range(n + 1):
+            k = self.at(keys, f / fps)
+            worst = max(worst, self.pose(k))
+            c = self.clearance()
+            if c[0] < clear[0]:
+                clear = (c[0], c[1], f)
+            for b in self.pb:
+                b.keyframe_insert("rotation_quaternion", frame=f)
+                b.keyframe_insert("location", frame=f)
+            self.bat.rotation_mode = 'QUATERNION'
+            self.bat.keyframe_insert("location", frame=f)
+            self.bat.keyframe_insert("rotation_quaternion", frame=f)
+        self.rig.animation_data.action.name = action_name
+        self.bat.animation_data.action.name = action_name + "Bat"
+        for o in (self.rig, self.bat):
+            for fc in o.animation_data.action.fcurves if hasattr(o.animation_data.action, "fcurves") else []:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = 'LINEAR'
+        return {"frames": n + 1, "worst_hand_gap_cm": round(worst * 100, 2), "closest_blade_to_body_cm": clear}
+
+    def stance_report(self):
+        self.reset()
+        bm = self.bat0.to_3x3()
+        return {
+            "pelvis": toF(self.hw("pelvis") - self.C0), "foot_l": toF(self.feet0["l"] - self.C0), "foot_r": toF(self.feet0["r"] - self.C0),
+            "grip_l": toF(self.hw("hand_l") - self.C0), "hand_r": toF(self.hw("hand_r") - self.C0), "head": toF(self.hw("head") - self.C0),
+            "shoulder_l": toF(self.hw("upperarm_l") - self.C0), "shoulder_r": toF(self.hw("upperarm_r") - self.C0),
+            "bat_axis": toF(-bm.col[2].normalized()), "bat_face": toF(-bm.col[1].normalized()),
+            "sweet": toF(self.sweet.matrix_world.translation - self.C0),
+            "grip_to_sweet": round((self.sweet.matrix_world.translation - self.hw("hand_l")).length, 3),
+        }

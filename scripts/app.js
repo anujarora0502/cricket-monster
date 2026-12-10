@@ -565,7 +565,7 @@
       const res = Q.map((q, i) => answers[i] === q.answer);
       const correct = res.filter(Boolean).length, runs = RUNS[correct];
       const elapsed = Math.min(TOTAL, Math.round((Date.now() - startedAt) / 1000));
-      const VERDICT = { 0: 'Bowled. Tough day at the crease.', 1: 'Off the mark with a single.', 2: 'Swept into the gap for two.', 4: 'Swept away for four.', 6: 'Six! Out of the ground.' };
+      const VERDICT = { 0: 'Bowled. Tough day at the crease.', 1: 'Pushed into the off side for one.', 2: 'Clipped off the pads for two.', 4: 'Swept away for four.', 6: 'Six! Lofted out of the ground.' };
       const RANK = [1980, 1760, 1610, 1120, 540, 18, 4];
       $('#resVerdict').textContent = VERDICT[runs];
       $('#resMeta').textContent = `${correct} of 6 right · ${mmss(elapsed)}`;
