@@ -2,6 +2,7 @@ import bpy, sys
 out = sys.argv[sys.argv.index("--") + 1]
 keep = set()
 rig = bpy.data.objects["Human.rig"]
+keep.update(o.name for o in bpy.data.objects["Bat"].children_recursive)
 for o in bpy.data.objects:
     if o == rig or o.parent == rig or o.name in ("Bat", "SweetSpot") or (o.parent and o.parent.name == "Bat") or (o.parent and o.parent.name.startswith("Human")):
         keep.add(o.name)

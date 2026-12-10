@@ -93,7 +93,7 @@
     document.body.classList.add('mm-3d');
     if (window.__mmState) stage.show(window.__mmState);
     // the page under it changes with each question: keep the screen framed
-    new MutationObserver(() => requestAnimationFrame(() => stage.resize())).observe(document.getElementById('mmMatch'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => requestAnimationFrame(() => stage.resize())).observe(document.getElementById('mmMatch'), { childList: true, attributes: true, attributeFilter: ['hidden'] });
   } catch (e) { console.warn('stadium unavailable', e); }
 </script>
 </body>

@@ -1,6 +1,7 @@
 /* Home hero: a realistic batter (built in Blender with MPFB, see tools/blender/).
    He waits in his stance, comes down the track, and drives the ball straight back
    into your face. The ball then drops onto the page and travels down every section. */
+import { paintGrass, paintPitch } from './turf.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -8,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // All shots built by tools/blender (build_cover.py --shot <name>); pick one with ?shot=<name>
 // The one shot: the sweep (model and where the ball goes off the bat)
-const SHOTS = { sweep: { model: '/assets/3d/sweep-17ddc082.glb', launch: [0.577, -0.816, 3] } };
+const SHOTS = { sweep: { model: '/assets/3d/sweep-beb5839e.glb', launch: [0.577, -0.816, 3] } };
 const SHOT = SHOTS.sweep;
 const host = document.getElementById('heroScene');
 const $ = (id) => document.getElementById(id);
@@ -24,11 +25,11 @@ try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPr
 
 if (host && renderer) {
   const small = innerWidth < 700;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, document.body.dataset.page === 'auth' && innerWidth < 900 ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.prepend(renderer.domElement);
@@ -44,8 +45,8 @@ if (host && renderer) {
   key.shadow.bias = -.0005; key.shadow.normalBias = .02;
   scene.add(key);
   // Strong cool rim from behind the batter: outlines the silhouette against the page
-  const rim = new THREE.DirectionalLight(0xe4eeff, 2.6); rim.position.set(6, 5, -3.5); scene.add(rim);
-  const kick = new THREE.DirectionalLight(0xffe6c4, .9); kick.position.set(1.5, 2, 6); scene.add(kick);
+  const rim = new THREE.DirectionalLight(0xdeebff, 1.45); rim.position.set(6, 5, -3.5); scene.add(rim);
+  const kick = new THREE.DirectionalLight(0xffebd2, .65); kick.position.set(1.5, 2, 6); scene.add(kick);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: document.body.dataset.page === 'auth' ? .42 : .2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   // the cast shadow fades out softly before the sides of the frame instead of being cut off by them
@@ -81,7 +82,6 @@ if (host && renderer) {
   function buildField(contact, dir, pelvis) {
     if (fieldBuilt) return; fieldBuilt = true;
     const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
-    const noise = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
     const yaw = Math.atan2(dir.x, dir.z);
     const side = V(dir.z, 0, -dir.x);   // across the pitch
     // the pitch runs along the line of the delivery; he has taken guard at the popping crease, the stumps right behind his legs
@@ -90,41 +90,27 @@ if (host && renderer) {
     const sPop = .15;
     const at = (s, l = 0) => base.clone().addScaledVector(dir, s).addScaledVector(side, l);
     // outfield: mown stripes along the pitch
-    const grass = tex(256, 256, (g, w, h) => { g.fillStyle = '#1f5a2b'; g.fillRect(0, 0, w, h); g.fillStyle = '#286a34'; g.fillRect(0, 0, w / 2, h); noise(g, w, h, 5000, .06); });
-    grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(30, 30);
+    const grass = tex(512, 512, paintGrass);
+    grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
+    grass.repeat.set(36, 36);
     const flat = (w, h) => new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);   // lies on the ground; its +v runs along -z
     const field = new THREE.Mesh(flat(400, 400), new THREE.MeshLambertMaterial({ map: grass, color: 0x93a093 }));
-    grass.repeat.set(80, 80);
     field.rotation.y = yaw + Math.PI; field.position.copy(at(0)).setY(-.004); field.receiveShadow = true; scene.add(field);
     // the pitch: 3.05 m wide, worn at the batting end, creases painted on (64 px per metre)
-    const PX = 64, W = 3.05, L0 = -5, L1 = 23.5, L = L1 - L0;
-    const pitchTex = tex(W * PX, L * PX, (g, w, h) => {
-      g.fillStyle = '#a89064'; g.fillRect(0, 0, w, h);
-      const y = (s) => (L1 - s) * PX;   // canvas runs from the far (bowler's) end down to behind the stumps
-      const wear = g.createRadialGradient(w / 2, y(sPop + .6), 4, w / 2, y(sPop + .6), PX * 2.2); wear.addColorStop(0, 'rgba(150,120,80,.55)'); wear.addColorStop(1, 'rgba(150,120,80,0)');
-      g.fillStyle = wear; g.fillRect(0, 0, w, h); noise(g, w, h, 9000, .08);
-      g.fillStyle = '#f4f1e8'; const lw = .05 * PX;
-      for (const [pop, k] of [[sPop, 1], [sPop + 20.12 - 2.44, -1]]) {        // the batter's end, then the bowler's end
-        g.fillRect(0, y(pop) - lw / 2, w, lw);                                                // popping crease
-        g.fillRect(w / 2 - 1.32 * PX, y(pop - k * 1.22) - lw / 2, 2.64 * PX, lw);             // bowling crease, through the stumps
-        for (const l of [-1.32, 1.32]) g.fillRect(w / 2 + l * PX - lw / 2, k > 0 ? y(pop) : y(pop + 2.44), lw, 2.44 * PX);   // return creases
-      }
-      // fade the strip's ends into the outfield
-      const fade = g.createLinearGradient(0, 0, 0, h); fade.addColorStop(0, 'rgba(40,106,52,1)'); fade.addColorStop(.1, 'rgba(40,106,52,0)'); fade.addColorStop(.86, 'rgba(40,106,52,0)'); fade.addColorStop(1, 'rgba(31,90,43,1)');
-      g.fillStyle = fade; g.fillRect(0, 0, w, h);
-    });
-    const pitch = new THREE.Mesh(flat(W, L), new THREE.MeshLambertMaterial({ map: pitchTex, color: 0xd2cabb, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    const PX = 96, W = 3.76, L0 = sPop - 2.8, L1 = sPop + 20.6, L = L1 - L0;
+    const pitchTex = tex(W * PX, L * PX, (g, w, h) => paintPitch(g, w, h, PX, L1, sPop));
+    const pitch = new THREE.Mesh(flat(W, L), new THREE.MeshLambertMaterial({ map: pitchTex, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     pitch.rotation.y = yaw + Math.PI;   // canvas top = the bowler's end
     pitch.position.copy(at((L0 + L1) / 2)).setY(-.002); pitch.receiveShadow = true; scene.add(pitch);
     // stumps and bails, 1.22 m behind the popping crease
     const wood = new THREE.MeshStandardMaterial({ color: 0xf1e6cc, roughness: .5 });
     for (const s0 of [sPop - 1.22, sPop - 1.22 + 20.12]) {
-      for (const l of [-.114, 0, .114]) {
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .71, 16), wood);
+      for (const l of [-.095, 0, .095]) {
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(.019, .019, .71, 16), wood);
         st.position.copy(at(s0, l)).setY(.355); st.castShadow = true; scene.add(st);
       }
-      for (const l of [-.057, .057]) {
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .11, 10), wood);
+      for (const l of [-.0475, .0475]) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .095, 10), wood);
         b.quaternion.setFromUnitVectors(V(0, 1, 0), side); b.position.copy(at(s0, l)).setY(.716); b.castShadow = true; scene.add(b);
       }
     }
@@ -163,7 +149,7 @@ if (host && renderer) {
       const frame = new THREE.Mesh(new THREE.BoxGeometry(7.4, 3.4, .5), steel);
       const lamps = new THREE.Mesh(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ map: lampTex, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       lamps.position.z = .4; lamps.renderOrder = 2;
-      const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: .85 }));
+      const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true, opacity: .85 }));
       glare.scale.set(13, 13, 1); glare.position.z = .6;
       head.add(frame, lamps, glare); head.scale.setScalar(.5); t.add(mast, head); scene.add(t);
       return { t, mast, head };

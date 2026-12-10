@@ -14,6 +14,15 @@ def k(t, **kw):
     return d
 
 
+# Relaxed guard between deliveries. Both gloves stay on the handle and the eyes stay level.
+GUARD = k(0, hip=(.015, .01, -.06), hinge=0, grip=(.02, .34, .7566),
+          bat=((-0.26, .18, -.95), (.95, .12, -.15)), look=(12, .15, 1.7))
+LIFT = dict(GUARD, hip=(.018, .01, -.048), hinge=1, grip=(.065, .35, .805),
+            bat=((-0.51, .25, -.82), (.83, .14, -.51)))
+TAP = [GUARD, dict(LIFT, t=.34), dict(GUARD, t=.54), dict(GUARD, t=.63),
+       dict(LIFT, t=.87, grip=(.065, .35, .79)), dict(GUARD, t=1.08)]
+
+
 # Each shot is matched phase by phase against real footage (slow-motion nets and broadcast clips, side and
 # front views): backlift, stride, downswing, contact, follow-through, finish. Knee and elbow directions are set
 # explicitly: the stance's own knee directions (to the off side) splay the knees apart once he strides.

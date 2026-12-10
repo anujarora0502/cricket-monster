@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService as H
 from bl_ext.blender_org.mpfb.services.targetservice import TargetService as T
+from bl_ext.blender_org.mpfb.services.locationservice import LocationService
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = ARGS[0]
@@ -28,7 +29,12 @@ try:
     T.bake_targets(human)
 except Exception as e:
     print("BAKE_WARN", e)
-H.set_character_skin(f"{U}/skins/young_african_male/young_african_male.mhmat", human, skin_type="GAMEENGINE")
+# Subtle mouth-corner lift and relaxed lids carry through every batting pose.
+for unit, weight in (("mouth-corner-puller", .33), ("eye-left-slit", .08), ("eye-right-slit", .08)):
+    target = os.path.join(LocationService.get_mpfb_data("targets"), "expression", "units", "african", unit + ".target.gz")
+    T.load_target(human, target, weight=weight)
+T.bake_targets(human)
+H.set_character_skin(f"{U}/skins/young_asian_male/young_asian_male.mhmat", human, skin_type="GAMEENGINE")
 rig = H.add_builtin_rig(human, "game_engine")
 H.add_mhclo_asset(f"{U}/eyes/high-poly/high-poly.mhclo", human, asset_type="Eyes")
 H.add_mhclo_asset(f"{U}/eyebrows/eyebrow001/eyebrow001.mhclo", human, asset_type="Eyebrows")
@@ -51,8 +57,8 @@ def mat(name, color, rough=0.6, metal=0.0):
 
 M_PAD = mat("pad", (0.93, 0.92, 0.88), 0.55)
 M_STRAP = mat("strap", (0.01, 0.03, 0.12), 0.6)
-M_HELMET = mat("helmet", (0.008, 0.018, 0.07), 0.22, 0.1)
-M_GRILLE = mat("grille", (0.07, 0.08, 0.1), 0.35, 0.7)
+M_HELMET = mat("helmet", (0.008, 0.018, 0.07), 0.42, 0.1)
+M_GRILLE = mat("grille", (0.13, 0.15, 0.18), 0.48, 0.52)
 M_GLOVE = mat("glove", (0.94, 0.93, 0.9), 0.6)
 M_GLOVE2 = mat("glove_trim", (0.01, 0.03, 0.12), 0.6)
 M_WILLOW = mat("willow", (0.86, 0.72, 0.48), 0.5)
@@ -144,21 +150,11 @@ def bar(p0, p1, name):
     g = cyl(name, 0.0032, (p1 - p0).length + 0.004, M_GRILLE, 8); align(g, p0, p1, FWD); return g
 ANGS = [math.radians(a) for a in range(-78, 79, 13)]
 for i, dz in enumerate((0.012, -0.018, -0.046, -0.072, -0.096, -0.118)):
+    if i % 2 == 0: continue
     for j in range(len(ANGS) - 1):
         parts.append(bar(gpt(ANGS[j], dz, 0.142 - i * .002), gpt(ANGS[j + 1], dz, 0.142 - i * .002), f"grille_h{i}_{j}"))
-for k, a_ in enumerate((-0.42, 0.0, 0.42)):
+for k, a_ in enumerate((-0.42, 0.42)):
     parts.append(bar(gpt(a_, 0.02), gpt(a_, -0.124), f"grille_v{k}"))
-# shadowed visor zone behind the grille (real helmets read dark through the bars)
-M_SHADE = mat("visor_shade", (0.015, 0.02, 0.03), 0.9)
-bmv = bmesh.new()
-for i in range(len(ANGS)):
-    for dz in (0.03, -0.13):
-        bmv.verts.new(gpt(ANGS[i], dz, 0.132))
-bmv.verts.ensure_lookup_table()
-for i in range(len(ANGS) - 1):
-    a0, b0, a1, b1 = bmv.verts[2 * i], bmv.verts[2 * i + 1], bmv.verts[2 * i + 2], bmv.verts[2 * i + 3]
-    bmv.faces.new((a0, a1, b1, b0))
-shade = obj_from_bm("visor_shade", bmv, M_SHADE); parts.append(shade)
 for dx in (-0.115, 0.115):
     e = box("earflap", (0.035, 0.09, 0.1), M_HELMET, bevel=0.01); e.location = hc + Vector((dx, -0.03, -0.045)); parts.append(e)
 guard = box("neckguard", (0.17, 0.05, 0.05), M_HELMET, bevel=0.01); guard.location = hc + Vector((0, 0.12, -0.05)); parts.append(guard)
@@ -176,13 +172,20 @@ for side in ("l", "r"):
 # Bat: origin at the top-hand grip, local -Z down the bat, -Y is the hitting face
 bat = bpy.data.objects.new("Bat", None); scene.collection.objects.link(bat)
 handle = cyl("bat_handle", 0.017, 0.32, M_GRIP, 12); handle.parent = bat; handle.location = (0, 0, -0.1)
-blade = box("bat_blade", (0.108, 0.045, 0.56), M_WILLOW, bevel=0.012); blade.parent = bat; blade.location = (0, 0, -0.54)
-spine_ = box("bat_spine", (0.04, 0.03, 0.42), M_WILLOW, bevel=0.012); spine_.parent = bat; spine_.location = (0, 0.03, -0.52)
-sticker = box("bat_sticker", (0.11, 0.047, 0.07), M_STICKER); sticker.parent = bat; sticker.location = (0, 0, -0.3)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from willow import make_blade
+blade = make_blade(bat)
 # Gloves wrapped around the handle: top hand and bottom hand, padded, with a trim band
 for k, z in (("top", -0.035), ("bottom", -0.145)):
     g = box(f"glove_{k}", (0.088, 0.1, 0.098), M_GLOVE, bevel=0.032); g.parent = bat; g.location = (0, 0.008, z)
-    knuck = box(f"glove_{k}_knuckle", (0.07, 0.03, 0.08), M_GLOVE, bevel=0.012); knuck.parent = bat; knuck.location = (0, -0.05, z)
+    knuck = bpy.data.objects.new(f"glove_{k}_knuckle", None)
+    scene.collection.objects.link(knuck)
+    knuck.parent = bat
+    knuck.location = (0, -0.05, z)
+    for i in range(4):
+        roll = box(f"glove_{k}_roll_{i}", (0.016, 0.03, 0.08 - abs(i - 1.5) * 0.006), M_GLOVE, bevel=0.006)
+        roll.parent = knuck
+        roll.location.x = (i - 1.5) * 0.0175
     band = box(f"glove_{k}_band", (0.09, 0.102, 0.014), M_GLOVE2, bevel=0.004); band.parent = bat; band.location = (0, 0.008, z + 0.043)
 sweet = bpy.data.objects.new("SweetSpot", None); scene.collection.objects.link(sweet); sweet.parent = bat; sweet.location = (0, -0.04, -0.62)
 # ---------------------------------------------------------------- coloured kit

@@ -8,20 +8,22 @@
      - "bowled": he plays and misses; the ball hits the stumps and the bails fly (Daily Monster, 2 right or fewer)
    Small things are done in code on top: head turns and glances, nods, breathing, a lift of the body.
    The bat and gloves are one object in the recording, so after any of that they are re-attached to his hands. */
+import { paintGrass, paintPitch } from './turf.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-17ddc082.glb';
-const REST = '/assets/3d/rest-pose.json';   // his resting pose between balls (built in Blender from a reference photo)
+const MODEL = '/assets/3d/sweep-beb5839e.glb';
+const TAP = '/assets/3d/shot-tap-a377b380.glb';
+const REST = '/assets/3d/rest-pose.json?v=d09ddea1';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 // his frame on the ground: toward the bowler, toward the off side, toward the leg side
 const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
 // each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
-const SHOT_FILES = { 1: '/assets/3d/shot-push-02e247c0.glb', 2: '/assets/3d/shot-clip-4b1679fa.glb', 6: '/assets/3d/shot-loft-9e5d48e8.glb' };
+const SHOT_FILES = { 1: '/assets/3d/shot-push-d5e8afdb.glb', 2: '/assets/3d/shot-clip-395d5149.glb', 6: '/assets/3d/shot-loft-8817bf1e.glb' };
 const SHOT_CONTACT = 1.0;
 const STRIKES = {
   1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
@@ -29,7 +31,7 @@ const STRIKES = {
   4: { dir: SWEEP_DIR, speed: 27, up: 1.4 },                                                                                 // swept along the ground to the rope
   6: { dir: B3.clone().add(LEG3.clone().multiplyScalar(0.25)).normalize(), speed: 16, up: 17 },                           // lofted high over long-on
 };
-const BALL_R = 0.036 * 1.6;
+const BALL_R = 0.036;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -41,11 +43,11 @@ export function createCrease(host, opts = {}) {
   const framePoses = opts.framePoses || [0, T_RAISE];
   const margin = opts.margin || 1.12;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 900 ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = 'crease-canvas';
@@ -61,15 +63,14 @@ export function createCrease(host, opts = {}) {
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2, near: 0.5, far: 25 });
   key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xe4eeff, 2.6); rim.position.set(6, 5, -3.5); scene.add(rim);
-  const kick = new THREE.DirectionalLight(0xffe6c4, 0.9); kick.position.set(1.5, 2, 6); scene.add(kick);
+  const rim = new THREE.DirectionalLight(0xdeebff, 1.45); rim.position.set(6, 5, -3.5); scene.add(rim);
+  const kick = new THREE.DirectionalLight(0xffebd2, 0.65); kick.position.set(1.5, 2, 6); scene.add(kick);
 
   const camera = new THREE.PerspectiveCamera(22, 1, 0.3, 200);
-  const CAM_DIR = V(-0.043 * 6.6, 0.8, 0.999 * 6.6).normalize();
+  const CAM_DIR = V(-0.12, 0.18, 0.98).normalize();
 
   /* ---------------- the ground ---------------- */
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
-  const noise = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
   const flat = (w, h) => new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
   const bails = [], stumps = [];
   let groundBase = V(), towers = [];
@@ -77,36 +78,24 @@ export function createCrease(host, opts = {}) {
     const dir = BOWLER, yaw = Math.atan2(dir.x, dir.z), side = V(dir.z, 0, -dir.x);
     const base = V(pelvis.x, 0, pelvis.z); groundBase = base;
     const sPop = 0.15, at = (s, l = 0) => base.clone().addScaledVector(dir, s).addScaledVector(side, l);
-    const grass = tex(256, 256, (g, w, h) => { g.fillStyle = '#1f5a2b'; g.fillRect(0, 0, w, h); g.fillStyle = '#286a34'; g.fillRect(0, 0, w / 2, h); noise(g, w, h, 5000, 0.06); });
-    grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(80, 80);
+    const grass = tex(512, 512, paintGrass);
+    grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
+    grass.repeat.set(36, 36);
     const field = new THREE.Mesh(flat(400, 400), new THREE.MeshLambertMaterial({ map: grass, color: 0x93a093 }));
     field.rotation.y = yaw + Math.PI; field.position.copy(at(0)).setY(-0.004); field.receiveShadow = true; scene.add(field);
-    const PX = 64, W = 3.05, L0 = -5, L1 = 23.5, L = L1 - L0;
-    const pitchTex = tex(W * PX, L * PX, (g, w, h) => {
-      g.fillStyle = '#a89064'; g.fillRect(0, 0, w, h);
-      const y = (s) => (L1 - s) * PX;
-      const wear = g.createRadialGradient(w / 2, y(sPop + 0.6), 4, w / 2, y(sPop + 0.6), PX * 2.2); wear.addColorStop(0, 'rgba(150,120,80,.55)'); wear.addColorStop(1, 'rgba(150,120,80,0)');
-      g.fillStyle = wear; g.fillRect(0, 0, w, h); noise(g, w, h, 9000, 0.08);
-      g.fillStyle = '#f4f1e8'; const lw = 0.05 * PX;
-      for (const [pop, k] of [[sPop, 1], [sPop + 20.12 - 2.44, -1]]) {
-        g.fillRect(0, y(pop) - lw / 2, w, lw);
-        g.fillRect(w / 2 - 1.32 * PX, y(pop - k * 1.22) - lw / 2, 2.64 * PX, lw);
-        for (const l of [-1.32, 1.32]) g.fillRect(w / 2 + l * PX - lw / 2, k > 0 ? y(pop) : y(pop + 2.44), lw, 2.44 * PX);
-      }
-      const fade = g.createLinearGradient(0, 0, 0, h); fade.addColorStop(0, 'rgba(40,106,52,1)'); fade.addColorStop(0.1, 'rgba(40,106,52,0)'); fade.addColorStop(0.86, 'rgba(40,106,52,0)'); fade.addColorStop(1, 'rgba(31,90,43,1)');
-      g.fillStyle = fade; g.fillRect(0, 0, w, h);
-    });
-    const pitch = new THREE.Mesh(flat(W, L), new THREE.MeshLambertMaterial({ map: pitchTex, color: 0xd2cabb, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    const PX = 96, W = 3.76, L0 = sPop - 2.8, L1 = sPop + 20.6, L = L1 - L0;
+    const pitchTex = tex(W * PX, L * PX, (g, w, h) => paintPitch(g, w, h, PX, L1, sPop));
+    const pitch = new THREE.Mesh(flat(W, L), new THREE.MeshLambertMaterial({ map: pitchTex, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     pitch.rotation.y = yaw + Math.PI; pitch.position.copy(at((L0 + L1) / 2)).setY(-0.002); pitch.receiveShadow = true; scene.add(pitch);
     const wood = new THREE.MeshStandardMaterial({ color: 0xf1e6cc, roughness: 0.5 });
     [sPop - 1.22, sPop - 1.22 + 20.12].forEach((s0, end) => {
-      for (const l of [-0.114, 0, 0.114]) {
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.71, 16), wood);
+      for (const l of [-0.095, 0, 0.095]) {
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.71, 16), wood);
         st.position.copy(at(s0, l)).setY(0.355); st.castShadow = true; scene.add(st);
         if (!end) stumps.push(st);
       }
-      for (const l of [-0.057, 0.057]) {
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.11, 10), wood);
+      for (const l of [-0.0475, 0.0475]) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.095, 10), wood);
         b.quaternion.setFromUnitVectors(V(0, 1, 0), side); b.position.copy(at(s0, l)).setY(0.716); b.castShadow = true; scene.add(b);
         if (!end) { b.userData.home = { p: b.position.clone(), q: b.quaternion.clone() }; bails.push(b); }
       }
@@ -133,7 +122,7 @@ export function createCrease(host, opts = {}) {
       const t = new THREE.Group(), mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 1, 8), steel), head = new THREE.Group();
       const lamps = new THREE.Mesh(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ map: lampTex, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       lamps.position.z = 0.4; lamps.renderOrder = 2;
-      const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.85 }));
+      const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true, opacity: 0.85 }));
       glare.scale.set(13, 13, 1); glare.position.z = 0.6;
       head.add(new THREE.Mesh(new THREE.BoxGeometry(7.4, 3.4, 0.5), steel), lamps, glare); head.scale.setScalar(0.5);
       t.add(mast, head); scene.add(t); return { t, mast, head };
@@ -167,30 +156,57 @@ export function createCrease(host, opts = {}) {
   // top (a head turn, a lift) can carry over into the next frame. (The mixer only rewrites a value when it changes,
   // so reading the pose back from the skeleton would keep yesterday's head turn and let turns pile up.)
   const STEP = 1 / 60; let parts = [], frames = [], raisePose = null, restPose = null;
-  const GLOVES = ['glove_bottom', 'glove_bottom_band', 'glove_bottom_knuckle', 'glove_top', 'glove_top_band', 'glove_top_knuckle'];
+
+  const tapFrames = [];
   const snap = () => parts.map((o) => [o.quaternion.clone(), o.position.clone()]);
-  function cachePoses(rest) {
-    parts = [...bones, bat, ...GLOVES.map((n) => root.getObjectByName(n)).filter(Boolean)];
-    // a full-size bat (the blade from the resting pose: 12% longer), for every pose
-    for (const n of ['bat_blade', 'bat_spine']) { const o = root.getObjectByName(n), v = rest && rest[n]; if (o && v) { if (v.p) o.position.fromArray(v.p); if (v.s) o.scale.fromArray(v.s); } }
+  function cachePoses(rest, tap) {
+    parts = [...bones, bat];
     for (let t = 0; t <= T_TAPS + STEP; t += STEP) { mixer.setTime(t); frames.push(snap()); }
     mixer.setTime(T_RAISE); raisePose = snap();
     mixer.setTime(0.0001); mixer.setTime(0);
     if (rest) restPose = parts.map((o, j) => { const v = rest[o.name]; return v ? [new THREE.Quaternion().fromArray(v.q || frames[0][j][0].toArray()), v.p ? V().fromArray(v.p) : frames[0][j][1].clone()] : frames[0][j]; });
+    if (tap) {
+      sweepActions.forEach(action => { action.enabled = false; });
+      const actions = tap.animations.map(clip => mixer.clipAction(clip).play());
+      const count = Math.round(1.08 / STEP);
+      for (let i = 0; i <= count; i++) {
+        mixer.setTime(Math.min(i * STEP, 1.079));
+        tapFrames.push(snap());
+      }
+      actions.forEach(action => action.stop());
+      sweepActions.forEach(action => { action.enabled = true; });
+      mixer.setTime(0);
+    }
   }
-  const qa = new THREE.Quaternion(), pa = V();
+  const qa = new THREE.Quaternion(), pa = V(), tapQ = new THREE.Quaternion(), tapP = V();
   // t: time in the bat-tap loop; w: how far toward the raised bat; r: how far into the resting pose
-  function applyPose(t, w, r = 0) {
+  function applyPose(t, w, r = 0, tapTime = 0) {
     const f = clamp(t / STEP, 0, frames.length - 1.001), i = Math.floor(f), k = f - i, A = frames[i], B = frames[i + 1];
+    const tf = clamp(tapTime / STEP, 0, Math.max(0, tapFrames.length - 1.001));
+    const lo = Math.floor(tf), mix = tf - lo;
     for (let j = 0; j < parts.length; j++) {
       qa.copy(A[j][0]).slerp(B[j][0], k); pa.copy(A[j][1]).lerp(B[j][1], k);
       if (w > 0) { qa.slerp(raisePose[j][0], w); pa.lerp(raisePose[j][1], w); }
-      if (r > 0 && restPose) { qa.slerp(restPose[j][0], r); pa.lerp(restPose[j][1], r); }
+      if (r > 0 && restPose) {
+        if (tapTime > 0 && tapFrames.length) {
+          tapQ.copy(tapFrames[lo][j][0]).slerp(tapFrames[lo+1][j][0], mix);
+          tapP.copy(tapFrames[lo][j][1]).lerp(tapFrames[lo+1][j][1], mix);
+          qa.slerp(tapQ, r); pa.lerp(tapP, r);
+        } else { qa.slerp(restPose[j][0], r); pa.lerp(restPose[j][1], r); }
+      }
       parts[j].quaternion.copy(qa); parts[j].position.copy(pa);
     }
   }
 
   /* ---------------- framing ---------------- */
+  const guardPoints = [];
+  let stanceCenter;
+  function measureGuard() {
+    for (const t of framePoses) { mixer.setTime(t); root.updateMatrixWorld(true); for (const b of bones) guardPoints.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); guardPoints.push(bb.min.clone(), bb.max.clone()); }
+    if (restPose) { applyPose(0, 0, 1); root.updateMatrixWorld(true); for (const b of bones) guardPoints.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); guardPoints.push(bb.min.clone(), bb.max.clone()); }
+    mixer.setTime(0); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
+    stanceCenter = pelvis.getWorldPosition(V());
+  }
   function fit() {
     if (!root) return;
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
@@ -200,21 +216,17 @@ export function createCrease(host, opts = {}) {
     camera.fov = camera.aspect < 0.9 ? 26 : camera.aspect < 1.3 ? 23 : 21;
     camera.setViewOffset(r.w, r.h, -r.x, -r.y, w, h);
     camera.updateProjectionMatrix();
-    // every point the batter (and bat) reaches in the poses this scene uses
-    const pts = [];
-    for (const t of framePoses) { mixer.setTime(t); root.updateMatrixWorld(true); for (const b of bones) pts.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); pts.push(bb.min.clone(), bb.max.clone()); }
-    for (const q of shotPts) pts.push(q.clone());
-    if (restPose) { applyPose(0, 0, 1); root.updateMatrixWorld(true); for (const b of bones) pts.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); pts.push(bb.min.clone(), bb.max.clone()); }
-    mixer.setTime(0); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
+    const pts = [...guardPoints, ...shotPts];
     const fwd = CAM_DIR.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
     const vf = camera.fov * Math.PI / 180, tv = Math.tan(vf / 2) / margin, th = Math.tan(vf / 2) * camera.aspect / margin;
     const c = new THREE.Box3().setFromPoints(pts).getCenter(V());
     for (let it = 0; it < 2; it++) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const q of pts) { const rr = q.clone().sub(c); const x = rr.dot(right), y = rr.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } c.addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2); }
-    const body = pelvis.getWorldPosition(V()); c.addScaledVector(right, body.clone().sub(c).dot(right));
+    c.addScaledVector(right, stanceCenter.clone().sub(c).dot(right));
     let d = 0; for (const q of pts) { const rr = q.clone().sub(c); const z = rr.dot(fwd); d = Math.max(d, Math.abs(rr.dot(right)) / th - z, Math.abs(rr.dot(up)) / tv - z); }
     camera.position.copy(c).addScaledVector(CAM_DIR, d); camera.lookAt(c);
     placeTowers();
     dirty = true;
+    if (reduce) renderer.render(scene, camera);
   }
 
   /* ---------------- behaviour ---------------- */
@@ -223,14 +235,13 @@ export function createCrease(host, opts = {}) {
     raise: 0, raiseTo: 0, lift: 0, liftTo: 0,
     yaw: 0, pitch: 0, yawTo: 0, pitchTo: 0, glanceUntil: 0, nod: 0, nodT: -1,
     pointer: null, mode: 'idle', clipT: 0, onCall: null, ball: null, sim: null, runs: 0, callAt: Infinity,
-    rest: opts.resting ? 1 : 0, restTo: opts.resting ? 1 : 0, adjustT: -1, nextAdjust: 3 + Math.random() * 3,
-    guardEvery: opts.takesGuard ? 9 : 0, nextGuard: 6,
+    rest: opts.resting ? 1 : 0, restTo: opts.resting ? 1 : 0,
   };
   const timeline = []; // [{ at, fn }]
   const later = (dt, fn) => timeline.push({ at: S.clock + dt, fn });
   function react(kind) {
     if (!root || S.mode !== 'idle') return;
-    if (kind === 'adjust') { if (S.rest > 0.5) S.adjustT = 0; return; }
+    if (kind === 'adjust') { if (S.rest > 0.5) S.nodT = 0; return; }
     if (kind === 'rest') { S.restTo = 1; return; }
     if (kind === 'guard') { S.restTo = 0; return; }
     if (S.rest > 0.05 || S.restTo > 0) {
@@ -259,7 +270,7 @@ export function createCrease(host, opts = {}) {
     g.fillStyle = '#7a120e'; g.fillRect(0, 62, 256, 4); g.fillStyle = '#f4e6c8'; for (let x = 0; x < 256; x += 6) { g.fillRect(x, 56, 3, 3); g.fillRect(x + 3, 69, 3, 3); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.036, 32, 20), new THREE.MeshStandardMaterial({ map: t, roughness: 0.32 }));
-    ballMesh.scale.setScalar(1.6); ballMesh.castShadow = true; ballMesh.visible = false; scene.add(ballMesh);
+    ballMesh.castShadow = true; ballMesh.visible = false; scene.add(ballMesh);
   }
   // which recording plays: the sweep's, or one of the built shots
   function useShot(runs) {
@@ -274,6 +285,7 @@ export function createCrease(host, opts = {}) {
     if (!root) { onCall && onCall(); return; }
     applyPose(0, 0); useShot(kind === 'sweep' ? runs : 0); mixer.setTime(0.0001);
     const T_CONTACT = S.tc;
+    S.lift = S.liftTo = 0;
     S.mode = kind; S.clipT = 0; S.onCall = onCall; S.runs = runs; S.sim = null; S.raise = S.raiseTo = 0; S.yawTo = S.pitchTo = 0; S.glanceUntil = Infinity;
     // the moment to call the result: just after the ball is struck (a little later for the slower ones)
     S.callAt = kind === 'sweep' ? T_CONTACT + (runs >= 4 ? 0.28 : 0.42) : Infinity;
@@ -310,8 +322,16 @@ export function createCrease(host, opts = {}) {
       else { v.y = 0; const sp = Math.hypot(v.x, v.z), k = sp > 0 ? Math.max(0, sp - 3.2 * dt) / sp : 0; v.x *= k; v.z *= k; }
     }
   }
-  // settle out of the resting pose into his stance, then go
-  function fromRest(go) { if (S.rest < 0.01 && S.restTo === 0) { go(); return; } S.restTo = 0; S.mode = 'idle'; const t0 = S.clock; const wait = () => { if (S.rest < 0.01) { S.idlePlaying = false; go(); } else later(0.05, wait); }; later(0.05, wait); void t0; }
+  function fromRest(go) {
+    if (S.rest < 0.01 && S.restTo === 0) { go(); return; }
+    S.restTo = 0;
+    S.mode = 'idle';
+    const wait = () => {
+      if (S.rest < 0.01) { S.idlePlaying = false; go(); }
+      else later(0.05, wait);
+    };
+    later(0.05, wait);
+  }
   function knockBails() {
     bails.forEach((b, i) => { b.userData.v = BOWLER.clone().negate().multiplyScalar(2.2 + i * 0.6).add(V((i ? 1 : -1) * 0.8, 3.2 + i * 0.5, 0)); b.userData.w = V(8 + i * 5, 3, 11 - i * 4); });
     stumps.forEach((s, i) => { s.userData.tilt = { axis: V(BOWLER.z, 0, -BOWLER.x).normalize(), to: (i === 1 ? -0.32 : i === 0 ? -0.18 : -0.12), t: 0 }; });
@@ -319,7 +339,7 @@ export function createCrease(host, opts = {}) {
   function resetStumps() { bails.forEach((b) => { b.position.copy(b.userData.home.p); b.quaternion.copy(b.userData.home.q); b.userData.v = null; }); stumps.forEach((s) => { s.rotation.set(0, 0, 0); s.position.y = 0.355; s.userData.tilt = null; }); }
 
   /* ---------------- the loop ---------------- */
-  let raf = 0, last = 0, visible = true, dirty = true, running = false, frameSkip = 0, gloveOnFist = null;
+  let raf = 0, last = 0, visible = true, dirty = true, running = false, frameSkip = 0;
   const tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), qW = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion();
   function turnWorld(bone, yaw, pitch) {
     if (!yaw && !pitch) return;
@@ -333,18 +353,20 @@ export function createCrease(host, opts = {}) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     S.clock += dt;
     for (let i = timeline.length - 1; i >= 0; i--) if (timeline[i].at <= S.clock) { const f = timeline[i].fn; timeline.splice(i, 1); f(); }
-    const busy = S.mode !== 'idle' || S.idlePlaying || S.rest !== S.restTo || S.adjustT >= 0 || Math.abs(S.raise - S.raiseTo) > 0.002 || S.nodT >= 0 || timeline.length || Math.abs(S.yaw - S.yawTo) > 0.002 || Math.abs(S.pitch - S.pitchTo) > 0.002;
+    const busy = S.mode !== 'idle' || S.idlePlaying || S.rest !== S.restTo || Math.abs(S.raise - S.raiseTo) > 0.002 || S.nodT >= 0 || timeline.length || Math.abs(S.yaw - S.yawTo) > 0.002 || Math.abs(S.pitch - S.pitchTo) > 0.002;
     // idle: 30 fps is plenty and saves battery
-    if (!busy && !dirty && (frameSkip = (frameSkip + 1) % 2)) { schedule(); return; }
+    if (!busy && !dirty && (frameSkip = (frameSkip + 1) % 2)) { S.idleHold -= dt; schedule(); return; }
     if (S.mode === 'idle') {
       // between rest and his stance, at a natural pace (about 0.7 s)
       const dr = S.restTo - S.rest; S.rest = Math.abs(dr) < 0.002 ? S.restTo : S.rest + Math.sign(dr) * Math.min(Math.abs(dr), dt / 0.7);
-      if (S.rest > 0.001) { S.idlePlaying = false; S.idleHold = 1.2; }
-      else if (S.idlePlaying) { S.idleT += dt * S.tapSpeed; if (S.idleT >= S.tapEnd) { S.idleT = 0; S.idlePlaying = false; S.idleHold = 1.6 + Math.random() * 2.6; } }
-      else if ((S.idleHold -= dt) <= 0) startTaps(Math.random() < 0.6 ? T_TAPS : T_TAP1, 0.9 + Math.random() * 0.25);
-      // resting: now and then he adjusts the raised glove; in the feed he sometimes takes guard and taps the bat
-      if (S.rest > 0.99 && S.adjustT < 0 && (S.nextAdjust -= dt) <= 0) { S.adjustT = 0; S.nextAdjust = 5 + Math.random() * 5; }
-      if (S.guardEvery && S.restTo === 1 && S.rest > 0.99 && (S.nextGuard -= dt) <= 0) { S.nextGuard = S.guardEvery + Math.random() * 6; S.restTo = 0; later(0.8, () => startTaps(T_TAPS, 1)); later(4, () => { if (S.mode === 'idle') S.restTo = 1; }); }
+      if (S.idlePlaying) {
+        S.idleT += dt * S.tapSpeed;
+        if (S.idleT >= S.tapEnd) {
+          S.idleT = 0; S.idlePlaying = false; S.idleHold = 1.25 + Math.random() * 1.3;
+        }
+      } else if (S.rest === S.restTo && (S.idleHold -= dt) <= 0) {
+        startTaps(S.rest > .5 ? 1.08 : T_TAPS);
+      }
       // glances round the ground, or follow the pointer
       if (S.clock > S.glanceUntil) {
         // now and then a short look round the ground, then back down the pitch
@@ -353,7 +375,7 @@ export function createCrease(host, opts = {}) {
       }
       S.raise += (S.raiseTo - S.raise) * Math.min(1, dt * 6);
       S.lift += (S.liftTo - S.lift) * Math.min(1, dt * 6);
-      applyPose(S.idlePlaying ? S.idleT : 0, S.raise > 0.001 ? smooth(clamp(S.raise, 0, 1)) : 0, smooth(clamp(S.rest, 0, 1)));
+      applyPose(S.idlePlaying ? S.idleT : 0, S.raise > 0.001 ? smooth(clamp(S.raise, 0, 1)) : 0, smooth(clamp(S.rest, 0, 1)), S.idlePlaying ? S.idleT : 0);
     } else {
       S.clipT += dt;
       mixer.setTime(Math.min(S.clipT, S.dur - 0.001));
@@ -364,7 +386,7 @@ export function createCrease(host, opts = {}) {
           S.sim = { p: S.contact.clone(), v: k.dir.clone().multiplyScalar(k.speed).setY(k.up), t: 0, live: true };
         }
         if (S.sim && S.sim.live) {
-          flight(S.sim, dt); p = S.sim.p;
+          flight(S.sim, Math.min(dt, S.clipT - S.tc)); p = S.sim.p;
           const q = p.clone().project(camera);
           // gone once it leaves the picture, stops, or after a few seconds
           if (q.x < -1.15 || q.x > 1.15 || q.y > 1.15 || q.y < -1.15 || S.sim.t > 4 || (S.sim.t > 0.5 && Math.hypot(S.sim.v.x, S.sim.v.z) < 0.05)) S.sim.live = false;
@@ -388,21 +410,6 @@ export function createCrease(host, opts = {}) {
       const fixed = handR.matrixWorld.clone().multiply(M0.clone().invert()).multiply(B0);
       bat.parent.updateWorldMatrix(true, false);
       bat.matrix.copy(bat.parent.matrixWorld.clone().invert().multiply(fixed)); bat.matrix.decompose(bat.position, bat.quaternion, bat.scale);
-      if (S.adjustT >= 0) {   // a little tug on the glove: the wrist turns and comes back
-        S.adjustT += dt; const k = S.adjustT / 0.9; if (k >= 1) S.adjustT = -1;
-        else { const hl = root.getObjectByName('hand_l'); hl.rotateX(Math.sin(k * Math.PI) * 0.35); hl.rotateZ(Math.sin(k * Math.PI * 2) * 0.12); }
-      }
-      if (S.rest > 0.01 && gloveOnFist) {
-        root.updateMatrixWorld(true); bat.updateMatrixWorld(true);
-        const hl = root.getObjectByName('hand_l');
-        for (const [o, off] of gloveOnFist) {
-          const want = hl.matrixWorld.clone().multiply(off), cur = o.matrixWorld.clone();
-          const wp = V(), wq = new THREE.Quaternion(), ws = V(), cp = V(), cq = new THREE.Quaternion(), cs = V();
-          want.decompose(wp, wq, ws); cur.decompose(cp, cq, cs);
-          const k = smooth(clamp(S.rest, 0, 1)); cp.lerp(wp, k); cq.slerp(wq, k);
-          o.matrixWorld.compose(cp, cq, cs); o.matrix.copy(o.parent.matrixWorld.clone().invert().multiply(o.matrixWorld)); o.matrix.decompose(o.position, o.quaternion, o.scale);
-        }
-      }
       // the head: glances, the pointer, nods
       S.yaw += (S.yawTo - S.yaw) * Math.min(1, dt * 2.2); S.pitch += (S.pitchTo - S.pitch) * Math.min(1, dt * 2.2);
       let nodP = 0; if (S.nodT >= 0) { S.nodT += dt; nodP = Math.sin(S.nodT / 0.8 * Math.PI * 2) * 0.1 * (1 - S.nodT / 0.8); if (S.nodT > 0.8) S.nodT = -1; }
@@ -425,7 +432,8 @@ export function createCrease(host, opts = {}) {
   }
 
   const restData = fetch(REST).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const ready = Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(opts.model || MODEL), restData]).then(([gltf, rest]) => {
+  const tapData = reduce ? null : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(TAP).catch(() => null);
+  const ready = Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(opts.model || MODEL), restData, tapData]).then(([gltf, rest, tap]) => {
     root = gltf.scene;
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.8; if (/crest/.test(o.name)) o.visible = false; } if (o.isBone) bones.push(o); });
     scene.add(root);
@@ -434,16 +442,10 @@ export function createCrease(host, opts = {}) {
     S.tc = T_CONTACT; S.dur = duration;
     bat = root.getObjectByName('Bat'); handR = root.getObjectByName('hand_r'); head = root.getObjectByName('head'); neck = root.getObjectByName('neck_01');
     pelvis = root.getObjectByName('pelvis'); spine2 = root.getObjectByName('spine_02'); blade = root.getObjectByName('bat_blade'); sweet = root.getObjectByName('SweetSpot');
-    cachePoses(rest); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
-    if (restPose) {
-      // where the raised glove sits on his left fist in the resting pose (kept there while he rests)
-      applyPose(0, 0, 1); root.updateMatrixWorld(true);
-      const hl = root.getObjectByName('hand_l'), inv = hl.matrixWorld.clone().invert();
-      gloveOnFist = ['glove_bottom', 'glove_bottom_band', 'glove_bottom_knuckle'].map((n) => root.getObjectByName(n)).filter(Boolean).map((o) => [o, inv.clone().multiply(o.matrixWorld)]);
-      applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
-    }
+    cachePoses(rest, tap); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
     buildGround(pelvis.getWorldPosition(V()));
     makeBall();
+    measureGuard();
     fit();
     host.classList.add('ready');
     running = true; S.idleHold = 0.6; schedule();
@@ -477,8 +479,8 @@ export function createCrease(host, opts = {}) {
     shot: (runs, onCall) => ready.then(() => shotsReady).then(() => { resetStumps(); if (reduce) { onCall && onCall(); return; } running = true; fromRest(() => deliver(runs ? 'sweep' : 'bowled', onCall, runs)); schedule(); }),
     rest: (on) => ready.then(() => { S.restTo = on ? 1 : 0; schedule(); }),
     state: () => ({ rest: +S.rest.toFixed(3), restTo: S.restTo, mode: S.mode, tapping: S.idlePlaying }),
-    // test hook: centimetres between the raised glove and his left fist, and from the bat's toe to the ground
-    gloveGap: () => { if (!root) return null; root.updateMatrixWorld(true); const g = root.getObjectByName('glove_bottom').getWorldPosition(V()), h = root.getObjectByName('hand_l').getWorldPosition(V()); return +(g.distanceTo(h) * 100).toFixed(1); },
+    // test hook: centimetres between the top glove and his left hand, and from the bat's toe to the ground
+    gloveGap: () => { if (!root) return null; root.updateMatrixWorld(true); const g = root.getObjectByName('glove_top').getWorldPosition(V()), h = root.getObjectByName('hand_l').getWorldPosition(V()); return +(g.distanceTo(h) * 100).toFixed(1); },
     toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade); return +(bb.min.y * 100).toFixed(1); },
     reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
     refit: () => fit(),

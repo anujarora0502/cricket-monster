@@ -16,7 +16,7 @@ export function createStadium(host, opts = {}) {
   let region = opts.region || (() => ({ x: 0, y: 0, w: host.clientWidth, h: host.clientHeight }));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 900 ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -74,7 +74,7 @@ export function createStadium(host, opts = {}) {
     for (let r = 0; r < h; r += 36) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, r, w, 3); }
   });
   function buildStands(a, b) {
-    stands.forEach((m) => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
+    stands.forEach((m) => { scene.remove(m); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); });
     if (crowdTex) crowdTex.dispose();
     crowdTex = crowd(a, b); crowdTex.wrapS = THREE.RepeatWrapping; crowdTex.repeat.set(5, 1);
     const tier = (r0, r1, y0, y1, rep) => { const t = crowdTex.clone(); t.needsUpdate = true; t.repeat.set(rep, 1); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, 128, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, color: 0xd4daee })); m.position.y = (y0 + y1) / 2; scene.add(m); return m; };
@@ -98,16 +98,15 @@ export function createStadium(host, opts = {}) {
   const glowTex = tex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,248,226,1)'); gr.addColorStop(0.18, 'rgba(255,236,190,.55)'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
   const lampTex = tex(256, 128, (g, w, h) => { g.fillStyle = '#1a2140'; g.fillRect(0, 0, w, h); for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { const x = 24 + c * 42, y = 24 + r * 40, gr = g.createRadialGradient(x, y, 0, x, y, 18); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#fff1cf'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(x - 19, y - 19, 38, 38); } });
   const steel = new THREE.MeshBasicMaterial({ color: 0x141a33 });
-  const glares = [];
   // four round the ground, and one beside the screen to frame it
   const spots = [0.95, 2.55, 3.73, 5.33].map((a) => [Math.sin(a) * (R + 40), Math.cos(a) * (R + 40), 52]).concat([[-46, -140, 60]]);   // (none on the right: the answers sit there on desktop)
   for (const [x, z, H] of spots) {
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, H, 8), steel); mast.position.set(x, H / 2, z); scene.add(mast);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, H - 3, 8), steel); mast.position.set(x, (H - 3) / 2, z); scene.add(mast);
     const head = new THREE.Group(); head.position.set(x, H, z); head.lookAt(0, 0, 0);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ map: lampTex, toneMapped: false })); panel.position.z = 0.5;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ map: lampTex, toneMapped: false })); panel.position.z = 0.62;
     head.add(new THREE.Mesh(new THREE.BoxGeometry(15, 8, 1), steel), panel); scene.add(head);
-    const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9, fog: false }));
-    glare.scale.set(46, 46, 1); glare.position.set(x * 0.985, H, z * 0.985); scene.add(glare); glares.push(glare);
+    const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.60, depthTest: false, fog: false }));
+    glare.scale.set(46, 46, 1); glare.position.set(x * 0.985, H, z * 0.985); scene.add(glare);
   }
 
   // the glow the floodlights throw into the night air over the far stand
@@ -130,8 +129,6 @@ export function createStadium(host, opts = {}) {
   const camPos = SCREEN_C.clone().addScaledVector(CAM_DIR, CAM_D);
   screen.lookAt(camPos.x, SCREEN_C.y, camPos.z);
 
-  // the LED look: a fine grid of dark gaps between the "pixels"
-  const dots = (() => { const c = document.createElement('canvas'); c.width = c.height = 5; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(0, 4, 5, 1); g.fillRect(4, 0, 1, 5); return sg.createPattern(c, 'repeat'); })();
   const FONT = 'Inter, system-ui, -apple-system, sans-serif';
   const wrap = (text, size, maxW, weight = 800) => {
     sg.font = `${weight} ${size}px ${FONT}`;
@@ -146,7 +143,7 @@ export function createStadium(host, opts = {}) {
   const pill = (g, x, y, w, h, r, fill) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
   const hms = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
-  let state = null, shownAt = 0, opened = performance.now();
+  let state = null, opened = performance.now();
   function paint(g, st) {
     const W = TEX_W, H = TEX_H;
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#060a18'); bg.addColorStop(1, '#0c1430'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -154,7 +151,7 @@ export function createStadium(host, opts = {}) {
     // top bar: the two teams in their colours, the format and which question
     const top = 112;
     g.fillStyle = '#0f1838'; g.fillRect(0, 0, W, top);
-    const team = (t, x, align) => { pill(g, align === 'left' ? x : x - 150, 22, 150, 68, 14, t.color); g.fillStyle = '#fff'; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.code, align === 'left' ? x + 75 : x - 75, 58); };
+    const team = (t, x, align) => { const color = new THREE.Color(t.color); const luminance = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b; pill(g, align === 'left' ? x : x - 150, 22, 150, 68, 14, t.color); g.fillStyle = luminance > 0.24 ? '#10182b' : '#fff'; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.code, align === 'left' ? x + 75 : x - 75, 58); };
     team(st.a, 40, 'left'); g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `700 32px ${FONT}`; g.textAlign = 'left'; g.fillText('v', 208, 58); team(st.b, 236 + 150, 'right');
     g.textAlign = 'right'; g.fillStyle = '#ffd34d'; g.font = `800 40px ${FONT}`;
     g.fillText(st.done ? 'YOUR TEAM SHEET' : `QUESTION ${st.step + 1}/${st.total}`, W - 40, 58);
@@ -183,7 +180,7 @@ export function createStadium(host, opts = {}) {
     if (!st.done) {
       if (st.pick) { pill(g, 40, by + 26, 82, 82, 41, '#2fbf71'); g.strokeStyle = '#fff'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(62, by + 68); g.lineTo(76, by + 82); g.lineTo(101, by + 52); g.stroke();
         g.fillStyle = '#fff'; g.font = `900 ${fitText(st.pick.toUpperCase(), W - 760, 70, 60, 34, 1, 900).size}px ${FONT}`; g.fillText((st.locked ? 'YOUR PICK: ' : 'PICKED: ') + st.pick.toUpperCase(), 148, by + 68); }
-      else { g.fillStyle = 'rgba(220,228,250,.7)'; g.font = `700 46px ${FONT}`; g.fillText(st.locked ? 'NO PICK' : 'MAKE YOUR CALL BELOW', 40, by + 68); }
+      else { g.fillStyle = 'rgba(220,228,250,.7)'; g.font = `700 46px ${FONT}`; g.fillText(st.locked ? 'NO PICK' : 'MAKE YOUR CALL', 40, by + 68); }
     }
     g.textAlign = 'right'; g.font = `800 46px ${FONT}`;
     if (st.locked) { g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('PICKS LOCKED', W - 40, by + 68); }
@@ -192,34 +189,33 @@ export function createStadium(host, opts = {}) {
   }
   // two buffers so a new question can wipe across the old one, like a real screen changing
   const buf = [document.createElement('canvas'), document.createElement('canvas')]; buf.forEach((c) => { c.width = TEX_W; c.height = TEX_H; });
-  let front = 0, wipe = 1, lastSec = -1, flash = 0;
+  let front = 0, wipe = 1, lastSec = -1;
   function compose() {
     sg.drawImage(buf[front ^ 1], 0, 0);
     if (wipe < 1) {
       const x = TEX_W * (1 - (1 - wipe) ** 3);
       sg.save(); sg.beginPath(); sg.rect(0, 0, x, TEX_H); sg.clip(); sg.drawImage(buf[front], 0, 0); sg.restore();
-      const gr = sg.createLinearGradient(x - 60, 0, x + 6, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.7)'); sg.fillStyle = gr; sg.fillRect(x - 60, 0, 66, TEX_H);
     } else sg.drawImage(buf[front], 0, 0);
-    sg.fillStyle = dots; sg.fillRect(0, 0, TEX_W, TEX_H);
     screenTex.needsUpdate = true;
   }
   function show(st) {
     const changed = !state || state.done !== st.done || state.step !== st.step || state.question !== st.question || state.a.code !== st.a.code;
-    const picked = state && !changed && st.pick && st.pick !== state.pick;
     if (!state || state.a.code !== st.a.code) buildStands(st.a.color, st.b.color);
-    state = st; shownAt = performance.now(); opened = performance.now();   // lockIn is the seconds left right now
+    state = st; lastSec = -1; opened = performance.now();   // lockIn is the seconds left right now
     if (changed) { front ^= 1; wipe = reduce || !visibleOnce ? 1 : 0; }
     paint(buf[front].getContext('2d'), st);
     if (wipe >= 1) buf[front ^ 1].getContext('2d').drawImage(buf[front], 0, 0);
-    if (picked && !reduce) flash = 1;
     compose(); kick();
   }
 
   /* ---------------- framing: the screen fills the region it is given ---------------- */
   let W = 1, H = 1, visibleOnce = false;
   function resize() {
-    W = host.clientWidth || 1; H = host.clientHeight || 1;
-    renderer.setSize(W, H, false);
+    if (!host.clientWidth || !host.clientHeight) return;
+    if (W !== host.clientWidth || H !== host.clientHeight) {
+      W = host.clientWidth; H = host.clientHeight;
+      renderer.setSize(W, H, false);
+    }
     camera.aspect = W / H;
     const r = region();
     // the screen (with a little stadium round it) as large as fits the region
@@ -235,32 +231,32 @@ export function createStadium(host, opts = {}) {
   }
   const ro = new ResizeObserver(resize); ro.observe(host);
 
-  /* ---------------- the loop: a slow drift of the camera, twinkling flashes, the screen ---------------- */
-  let raf = 0, last = 0, t = 0, visible = true;
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }); io.observe(host);
+  // A stationary ground only needs new frames during a question change or countdown tick.
+  let raf = 0, timer = 0, last = 0, visible = false;
+  const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; kick(); });
+  io.observe(host);
   document.addEventListener('visibilitychange', kick);
-  function kick() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame_); }
+  function kick() {
+    clearTimeout(timer);
+    if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame_);
+  }
   function frame_(now) {
     raf = 0;
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; t += dt;
-    if (!reduce) {
-      const sway = Math.sin(t * 0.18) * 0.035, bob = Math.sin(t * 0.13) * 0.012;
-      camera.position.copy(SCREEN_C).addScaledVector(V(CAM_DIR.x + sway, CAM_DIR.y + bob, CAM_DIR.z).normalize(), CAM_D);
-      camera.lookAt(SCREEN_C);
-      glares.forEach((gl, i) => { gl.material.opacity = 0.84 + Math.sin(t * 2.1 + i * 1.7) * 0.05; });
-    }
+    if (!visible || document.hidden) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
     if (wipe < 1) { wipe = Math.min(1, wipe + dt / 0.45); compose(); if (wipe >= 1) buf[front ^ 1].getContext('2d').drawImage(buf[front], 0, 0); }
     if (state && !state.locked && !state.done) { const s = Math.floor((now - opened) / 1000); if (s !== lastSec) { lastSec = s; paint(buf[front].getContext('2d'), state); if (wipe >= 1) buf[front ^ 1].getContext('2d').drawImage(buf[front], 0, 0); compose(); } }
-    if (flash > 0) { flash = Math.max(0, flash - dt * 2.4); const k = 1 + flash * 0.5; screenMat.color.setRGB(k, k, k); halo.material.opacity = 0.32 + flash * 0.4; }
     renderer.render(scene, camera);
     if (!visibleOnce) { visibleOnce = true; host.classList.add('ready'); }
-    if (visible && !document.hidden && (!reduce || wipe < 1 || flash > 0)) kick();
-    else if (reduce && visible) setTimeout(kick, 1000);   // still keep the lock countdown ticking
+    if (wipe < 1) kick();
+    else if (state && !state.locked && !state.done) timer = setTimeout(kick, 1000 - ((now - opened) % 1000));
+
   }
   resize();
   return {
     show, resize,
     setRegion(fn) { region = fn; resize(); },
-    destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); renderer.dispose(); renderer.domElement.remove(); },
+    destroy() { cancelAnimationFrame(raf); clearTimeout(timer); document.removeEventListener('visibilitychange', kick); ro.disconnect(); io.disconnect(); renderer.dispose(); renderer.domElement.remove(); },
   };
 }

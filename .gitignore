@@ -7,3 +7,6 @@ tools/hero-motion/build/
 !*.example
 test-results/
 .work/
+__pycache__/
+*.blend
+*.blend1

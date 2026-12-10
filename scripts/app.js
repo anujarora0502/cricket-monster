@@ -996,7 +996,7 @@
         picks[q.key] = b.dataset.value; save(); haptic();
         $$('.pick-opts .option', r).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         const sv = $('.saved', r); sv.textContent = `Saved: ${b.dataset.value}`; sv.classList.add('ok');
-        if (window.__mmState) { window.__mmState = { ...window.__mmState, pick: b.dataset.value }; window.__mmStadium?.show(window.__mmState); }
+        if (window.__mmState) { window.__mmState = { ...window.__mmState, pick: b.dataset.value, lockIn: Math.max(0, m.lockIn - Math.floor((Date.now() - opened) / 1000)) }; window.__mmStadium?.show(window.__mmState); }
         const pp = valid(m);
         const next = m.questions.findIndex((qq, i) => i > step && !pp[qq.key]);
         const anyLeft = m.questions.findIndex((qq) => !pp[qq.key]);

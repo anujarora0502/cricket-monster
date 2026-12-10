@@ -51,6 +51,7 @@ class Rig:
         self.C0 = (self.hw("foot_l") + self.hw("foot_r")) / 2
         self.C0.z = 0
         self.feet0 = {s: self.hw("foot_" + s) for s in "lr"}
+        self.back_toe = self.tw("foot_r") - self.hw("foot_r")
         self.footrot0 = {s: (self.W @ self.pb["foot_" + s].matrix).to_3x3().normalized() for s in "lr"}
         self.pelvis0 = (self.W @ self.pb["pelvis"].matrix).copy()
         binv = self.bat0.inverted()
@@ -153,9 +154,20 @@ class Rig:
         for s, key in (("l", "fl"), ("r", "fr")):
             tgt = self.feet0[s] + F(k.get(key, (0, 0, 0)))
             pole = F(k.get("knee_" + s, tuple(self.pole0["calf_" + s])))
-            self.limb("thigh_" + s, "calf_" + s, tgt, pole)
             turn = Quaternion(U, math.radians(k.get("toe_" + s, 0)))
-            Mf = (turn.to_matrix() @ self.footrot0[s]).to_4x4()
+            foot = turn.to_matrix() @ self.footrot0[s]
+            if s == "r" and k.get("fr", (0, 0, 0))[2] > 0:
+                # Pivot on the ball of the trailing foot as the hips turn through.
+                ankle_to_toe = self.back_toe
+                planted = self.feet0[s] + ankle_to_toe
+                forward = Vector((ankle_to_toe.x, ankle_to_toe.y, 0)).normalized()
+                rise = k["fr"][2]
+                roll = Quaternion(U.cross(forward), min(.65, rise / max(.12, ankle_to_toe.length)))
+                rotation = turn @ roll
+                tgt = planted - rotation @ ankle_to_toe
+                foot = rotation.to_matrix() @ self.footrot0[s]
+            self.limb("thigh_" + s, "calf_" + s, tgt, pole)
+            Mf = foot.to_4x4()
             Mf.translation = self.hw("foot_" + s)
             self.set_world("foot_" + s, Mf)
         # eyes on the ball: turn the neck a little and the head the rest, from where his eyes already point
@@ -164,7 +176,10 @@ class Rig:
             Rh = (self.W @ self.pb["head"].matrix).to_3x3().normalized()
             gaze = (Rh @ self.gaze_local).normalized()
             want = (look - self.hw("head")).normalized()
-            q = Quaternion((1, 0, 0, 0)).slerp(gaze.rotation_difference(want), share)
+            turn = gaze.rotation_difference(want)
+            # The eyes can finish tracking a low ball without folding the chin onto the chest.
+            limit = math.radians(16 if n == "neck_01" else 26)
+            q = Quaternion((1, 0, 0, 0)).slerp(turn, min(share, limit / max(turn.angle, 1e-6)))
             self.rotate_world(n, q)
         # the bat
         axis = F(k["bat"][0]).normalized()
@@ -219,6 +234,14 @@ class Rig:
     @staticmethod
     def lerp_key(a, b, t):
         e = t * t * (3 - 2 * t)
+        # Carry bat speed through impact. Smoothstep alone stops at every sampled pose.
+        if b["t"] == 1.0 and a["t"] < 1.0:
+            e = t * t
+        elif a["t"] == 1.0 and b["t"] > 1.0:
+            e = t * (2 - t)
+        elif .7 <= a["t"] < 1.4 and b["t"] <= 1.66:
+            # Follow the swing arc through intermediate keys without parking the wrists.
+            e = .8 * t + .2 * e
         out = {}
         for key in a:
             va, vb = a[key], b.get(key, a[key])

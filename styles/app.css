@@ -1639,9 +1639,25 @@ body.mm-3d.immersive #mmMatch .pick-opts.two .option .key { background: var(--te
 body.mm-3d.immersive #mmMatch .sheet-rows.card { background: rgba(17, 24, 49, .9); }
 @media (min-width: 1000px) {
   .mm-stage::after { background: linear-gradient(90deg, transparent 0, transparent 52%, rgba(8, 12, 26, .7) 64%, rgba(8, 12, 26, .86) 100%); }
-  body.mm-3d.immersive #mmMatch .pick { margin-left: auto; margin-right: max(4vw, calc(50vw - 620px)); max-width: 460px; }
-  body.mm-3d.immersive #mmMatch .pick-body { padding-top: 40px; }
-  body.mm-3d.immersive #mmMatch .pick-opts { margin-top: 24px; }
+  body.mm-3d.immersive #mmMatch {
+    min-height: 100dvh;
+    display: grid;
+    align-items: center;
+    padding-block: 24px;
+  }
+  body.mm-3d.immersive #mmMatch .pick {
+    width: min(40vw, 460px);
+    min-height: 0;
+    margin-left: auto;
+    margin-right: max(4vw, calc(50vw - 620px));
+    padding: 12px 24px 20px;
+    border: 1px solid #34405d;
+    border-radius: 20px;
+    background: #10182b;
+    box-shadow: 0 18px 60px rgb(2 6 18 / 32%);
+  }
+  body.mm-3d.immersive #mmMatch .pick-body { padding-top: 24px; }
+  body.mm-3d.immersive #mmMatch .pick-opts { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .stadium-canvas { transition: none; } }
 /* phones: the screen and all five answers on one screen, down to the iPhone SE */
