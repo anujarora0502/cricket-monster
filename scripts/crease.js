@@ -2,8 +2,8 @@
    Everything he does is built from his one real recording (the sweep):
      - idle: he taps the bat (the two real taps at 0–0.85 s loop seamlessly back to his stance), then waits
      - "raise": he lifts the bat high (the real backlift pose at 1.36 s), e.g. when you applaud a post
-     - "sweep": the full shot, with the ball (Daily Monster, good score)
-     - "bowled": he plays and misses; the ball hits the stumps and the bails fly (Daily Monster, low score)
+     - "shot": the full sweep with the ball, struck for 1, 2, 4 or 6 (Daily Monster, by how many you got right)
+     - "bowled": he plays and misses; the ball hits the stumps and the bails fly (Daily Monster, 2 right or fewer)
    Small things are done in code on top: head turns and glances, nods, breathing, a lift of the body.
    The bat and gloves are one object in the recording, so after any of that they are re-attached to his hands. */
 import * as THREE from 'three';
@@ -15,7 +15,15 @@ const MODEL = '/assets/3d/sweep-17ddc082.glb';
 const REST = '/assets/3d/rest-pose.json';   // his resting pose between balls (built in Blender from a reference photo)
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
-const LAUNCH = new THREE.Vector3(0.577, 0, -0.816).multiplyScalar(19).add(new THREE.Vector3(0, 3, 0));
+const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
+// how the ball leaves the bat for each result: speed along the ground and speed upward (m/s), and a little angle
+const STRIKES = {
+  1: { speed: 6.5, up: 0.5, turn: 0.35 },    // a gentle dab, rolls into the gap for one
+  2: { speed: 13, up: 1.0, turn: 0.15 },     // swept firmly into the gap
+  4: { speed: 27, up: 1.4, turn: 0 },        // along the ground, all the way to the rope
+  6: { speed: 19, up: 15.5, turn: -0.1 },    // the slog sweep: high into the stands
+};
+const BALL_R = 0.036 * 1.6;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -206,7 +214,7 @@ export function createCrease(host, opts = {}) {
     clock: 0, idleT: 0, idleHold: 1.4, idlePlaying: false, tapEnd: T_TAPS, tapSpeed: 1,
     raise: 0, raiseTo: 0, lift: 0, liftTo: 0,
     yaw: 0, pitch: 0, yawTo: 0, pitchTo: 0, glanceUntil: 0, nod: 0, nodT: -1,
-    pointer: null, mode: 'idle', clipT: 0, onDone: null, ball: null,
+    pointer: null, mode: 'idle', clipT: 0, onCall: null, ball: null, sim: null, runs: 0, callAt: Infinity,
     rest: opts.resting ? 1 : 0, restTo: opts.resting ? 1 : 0, adjustT: -1, nextAdjust: 3 + Math.random() * 3,
     guardEvery: opts.takesGuard ? 9 : 0, nextGuard: 6,
   };
@@ -245,18 +253,21 @@ export function createCrease(host, opts = {}) {
     ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.036, 32, 20), new THREE.MeshStandardMaterial({ map: t, roughness: 0.32 }));
     ballMesh.scale.setScalar(1.6); ballMesh.castShadow = true; ballMesh.visible = false; scene.add(ballMesh);
   }
-  function deliver(kind, onOut) {
-    if (!root) { onOut && onOut(null); return; }
+  function deliver(kind, onCall, runs = 4) {
+    if (!root) { onCall && onCall(); return; }
     applyPose(0, 0); mixer.setTime(0.0001);
-    S.mode = kind; S.clipT = 0; S.onDone = onOut; S.raise = S.raiseTo = 0; S.yawTo = S.pitchTo = 0; S.glanceUntil = Infinity;
+    S.mode = kind; S.clipT = 0; S.onCall = onCall; S.runs = runs; S.sim = null; S.raise = S.raiseTo = 0; S.yawTo = S.pitchTo = 0; S.glanceUntil = Infinity;
+    // the moment to call the result: just after the ball is struck (a little later for the slower ones)
+    S.callAt = kind === 'sweep' ? T_CONTACT + (runs >= 4 ? 0.28 : 0.42) : Infinity;
     mixer.setTime(T_CONTACT); root.updateMatrixWorld(true);
-    const contact = sweet.getWorldPosition(V());
+    const contact = sweet.getWorldPosition(V()); S.contact = contact.clone();
     const T_REL = T_CONTACT - 0.78, T_BOUNCE = T_CONTACT - 0.24;
     const release = contact.clone().addScaledVector(BOWLER, 7.5).setY(1.5);
     if (kind === 'sweep') {
       const bounce = contact.clone().addScaledVector(BOWLER, 2.1).setY(0.036);
       const l1 = arc(release, bounce, T_BOUNCE - T_REL), l2 = arc(bounce, contact, T_CONTACT - T_BOUNCE);
-      S.ball = (t) => { if (t < T_REL) return null; if (t < T_BOUNCE) return l1(t - T_REL); if (t < T_CONTACT) return l2(t - T_REL - (T_BOUNCE - T_REL)); const tt = t - T_CONTACT; return contact.clone().addScaledVector(LAUNCH, tt).add(V(0, -0.5 * G * tt * tt, 0)); };
+      // up to the bat: a fixed path; after it, the ball flies, bounces and rolls (see flight())
+      S.ball = (t) => { if (t < T_REL) return null; if (t < T_BOUNCE) return l1(t - T_REL); if (t < T_CONTACT) return l2(t - T_REL - (T_BOUNCE - T_REL)); return null; };
     } else {
       // late on it: the ball beats the bat and goes on to hit the stumps
       const T_HIT = T_CONTACT + 0.12, target = stumpsAt.clone().setY(0.3);
@@ -266,9 +277,19 @@ export function createCrease(host, opts = {}) {
       S.ball = (t) => {
         if (t < T_REL) return null; if (t < T_BOUNCE) return l1(t - T_REL);
         if (t < T_HIT) return l2(t - T_BOUNCE);
-        if (!hit) { hit = true; knockBails(); }
+        if (!hit) { hit = true; knockBails(); if (S.onCall) { S.onCall(); S.onCall = null; } }
         const tt = t - T_HIT; const p = target.clone().addScaledVector(BOWLER.clone().negate(), tt * 2.5).add(V(0, -2.5 * tt * tt, 0)); if (p.y < 0.036) p.y = 0.036; return tt > 1.4 ? null : p;
       };
+    }
+  }
+  // the struck ball: gravity, a low bounce off the outfield, then it rolls and slows
+  function flight(sim, dt) {
+    const v = sim.v, p = sim.p; sim.t += dt;
+    v.y -= G * dt; p.addScaledVector(v, dt);
+    if (p.y < BALL_R) {
+      p.y = BALL_R;
+      if (v.y < -1.2) { v.y = -v.y * 0.32; v.x *= 0.8; v.z *= 0.8; }
+      else { v.y = 0; const sp = Math.hypot(v.x, v.z), k = sp > 0 ? Math.max(0, sp - 3.2 * dt) / sp : 0; v.x *= k; v.z *= k; }
     }
   }
   // settle out of the resting pose into his stance, then go
@@ -318,17 +339,24 @@ export function createCrease(host, opts = {}) {
     } else {
       S.clipT += dt;
       mixer.setTime(Math.min(S.clipT, duration - 0.001));
-      const p = S.ball && S.ball(S.clipT);
-      ballMesh.visible = !!p; if (p) { ballMesh.position.copy(p); ballMesh.rotation.x -= dt * 30; }
-      if (S.mode === 'sweep' && S.clipT > T_CONTACT && p) {
-        const q = p.clone().project(camera), sx = (q.x + 1) / 2 * host.clientWidth, sy = (1 - q.y) / 2 * host.clientHeight;
-        if (q.y > 0.95 || sx < 0 || sx > host.clientWidth || S.clipT > T_CONTACT + 0.7) {
-          ballMesh.visible = false; S.ball = null; const r = host.getBoundingClientRect(); S.onDone && S.onDone({ x: r.left + sx, y: r.top + sy }); S.onDone = null;
+      let p = S.ball && S.ball(S.clipT);
+      if (S.mode === 'sweep' && S.clipT >= T_CONTACT) {
+        if (!S.sim && S.contact) {
+          const k = STRIKES[S.runs] || STRIKES[4], d = SWEEP_DIR.clone().applyAxisAngle(V(0, 1, 0), k.turn);
+          S.sim = { p: S.contact.clone(), v: d.multiplyScalar(k.speed).setY(k.up), t: 0, live: true };
         }
+        if (S.sim && S.sim.live) {
+          flight(S.sim, dt); p = S.sim.p;
+          const q = p.clone().project(camera);
+          // gone once it leaves the picture, stops, or after a few seconds
+          if (q.x < -1.15 || q.x > 1.15 || q.y > 1.15 || q.y < -1.15 || S.sim.t > 4 || (S.sim.t > 0.5 && Math.hypot(S.sim.v.x, S.sim.v.z) < 0.05)) S.sim.live = false;
+        } else p = null;
       }
+      if (S.onCall && S.clipT >= S.callAt) { S.onCall(); S.onCall = null; }
+      ballMesh.visible = !!p; if (p) { ballMesh.position.copy(p); ballMesh.rotation.x -= dt * (S.sim ? Math.hypot(S.sim.v.x, S.sim.v.z) * 2.5 : 30); }
       for (const b of bails) if (b.userData.v) { b.userData.v.y -= G * dt; b.position.addScaledVector(b.userData.v, dt); b.rotation.x += b.userData.w.x * dt; b.rotation.z += b.userData.w.z * dt; if (b.position.y < 0.01) { b.position.y = 0.01; b.userData.v.multiplyScalar(0.35); b.userData.v.y = Math.abs(b.userData.v.y) * 0.4; b.userData.w.multiplyScalar(0.5); } }
       for (const s of stumps) if (s.userData.tilt) { const tl = s.userData.tilt; tl.t = Math.min(1, tl.t + dt * 5); s.quaternion.setFromAxisAngle(tl.axis, tl.to * (1 - Math.pow(1 - tl.t, 3))); s.position.y = 0.355 * Math.cos(tl.to * tl.t); }
-      if (S.clipT > duration + 1.2 && S.mode !== 'held') { if (S.mode === 'bowled' && S.onDone) { S.onDone(null); S.onDone = null; } S.mode = 'held'; }
+      if (S.clipT > duration + 1.2 && S.mode !== 'held' && !(S.sim && S.sim.live)) { if (S.onCall) { S.onCall(); S.onCall = null; } S.mode = 'held'; ballMesh.visible = false; }
     }
     root.updateMatrixWorld(true);
     // small moves on top, with the bat kept in his hands
@@ -406,19 +434,23 @@ export function createCrease(host, opts = {}) {
   // test hook: how far the head is turned from the chest, in degrees (yaw, pitch)
   const headAngle = () => { if (!root) return null; const f = V(0, 0, 1), hq = head.getWorldQuaternion(new THREE.Quaternion()), cq = root.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()); const rel = cq.invert().multiply(hq); const e = new THREE.Euler().setFromQuaternion(rel, 'YXZ'); void f; return [+(e.y * 57.3).toFixed(1), +(e.x * 57.3).toFixed(1), +(e.z * 57.3).toFixed(1)]; };
   const screenBottom = () => { if (!root) return null; root.updateMatrixWorld(true); let maxY = -Infinity; const r = renderer.domElement.getBoundingClientRect(); for (const b of bones) { const q = b.getWorldPosition(V()).project(camera); maxY = Math.max(maxY, r.top + (1 - q.y) / 2 * r.height); } const bb = new THREE.Box3().setFromObject(blade); for (const y of [bb.min.y]) { const q = V((bb.min.x + bb.max.x) / 2, y, (bb.min.z + bb.max.z) / 2).project(camera); maxY = Math.max(maxY, r.top + (1 - q.y) / 2 * r.height); } return Math.round(maxY); };
+  // test hook: the batter and his bat on screen, in page pixels
+  const screenBox = () => { if (!root) return null; root.updateMatrixWorld(true); const r = renderer.domElement.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const add = (v) => { const q = v.clone().project(camera); const x = r.left + (q.x + 1) / 2 * r.width, y = r.top + (1 - q.y) / 2 * r.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const b of bones) add(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) add(V(x, y, z)); const head = root.getObjectByName('head').getWorldPosition(V()); add(head.add(V(0, 0.2, 0))); return { left: x0, right: x1, top: y0, bottom: y1 }; };
   return {
+    screenBox,
     screenBottom,
     headAngle,
     ready,
     react: (k) => { if (!reduce) { react(k); schedule(); } },
-    sweep: (onOut) => ready.then(() => { resetStumps(); if (reduce) { onOut && onOut(null); return; } running = true; fromRest(() => deliver('sweep', onOut)); schedule(); }),
-    bowled: (onDone) => ready.then(() => { resetStumps(); if (reduce) { onDone && onDone(null); return; } running = true; fromRest(() => deliver('bowled', onDone)); schedule(); }),
+    // the result of a Daily Monster over: 0 runs and he is bowled; 1, 2, 4 or 6 and he sweeps it for that many.
+    // onCall fires at the moment to show the result (the ball struck, or the bails flying)
+    shot: (runs, onCall) => ready.then(() => { resetStumps(); if (reduce) { onCall && onCall(); return; } running = true; fromRest(() => deliver(runs ? 'sweep' : 'bowled', onCall, runs)); schedule(); }),
     rest: (on) => ready.then(() => { S.restTo = on ? 1 : 0; schedule(); }),
     state: () => ({ rest: +S.rest.toFixed(3), restTo: S.restTo, mode: S.mode, tapping: S.idlePlaying }),
     // test hook: centimetres between the raised glove and his left fist, and from the bat's toe to the ground
     gloveGap: () => { if (!root) return null; root.updateMatrixWorld(true); const g = root.getObjectByName('glove_bottom').getWorldPosition(V()), h = root.getObjectByName('hand_l').getWorldPosition(V()); return +(g.distanceTo(h) * 100).toFixed(1); },
     toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade); return +(bb.min.y * 100).toFixed(1); },
-    reset: () => ready.then(() => { resetStumps(); S.mode = 'idle'; S.ball = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
+    reset: () => ready.then(() => { resetStumps(); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
     refit: () => fit(),
     pause: (p) => { running = !p && !reduce; if (running) schedule(); },
   };

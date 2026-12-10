@@ -49,7 +49,7 @@
     reply: ['Join the conversation', 'Log in to reply to posts.'],
     post: ['Share your take', 'Log in to post to the feed.'],
     report: ['Report this post', 'Log in so we can review your report.'],
-    daily: ['Play today’s Daily Monster', 'Log in to play. Five questions, ninety seconds, and your score goes straight onto today’s leaderboard.'],
+    daily: ['Play today’s Daily Monster', 'Log in to play. Six questions, one over, ninety seconds, and your runs go straight onto today’s leaderboard.'],
     picks: ['Make your picks', 'Log in to make your picks. They lock at the first ball and score you points.'],
   };
   function gate(why) {
@@ -204,7 +204,7 @@
     </article>`;
   }
 
-  const promoDaily = `<aside class="promo" aria-label="Daily Monster"><span class="eyebrow">Daily Monster · Today</span><h3>Five questions. Ninety seconds.</h3><div class="row"><span>Closes in <span class="num" data-closes>${hms(secsToIstMidnight())}</span></span><a class="btn btn-sm" href="/daily-monster/">Play</a></div></aside>`;
+  const promoDaily = `<aside class="promo" aria-label="Daily Monster"><span class="eyebrow">Daily Monster · Today</span><h3>Six questions. One over.</h3><div class="row"><span>Closes in <span class="num" data-closes>${hms(secsToIstMidnight())}</span></span><a class="btn btn-sm" href="/daily-monster/">Play</a></div></aside>`;
   const welcome = `<div class="welcome"><span class="eyebrow">Welcome to Cricket Monster</span><h2>Every fan has a take. What’s yours?</h2><p class="muted">Reading is free. Log in to post, applaud and reply, and to play Daily Monster and Match Monster.</p><div class="actions"><a class="btn btn-primary" href="/sign-in/">Join free</a><a class="btn" href="/daily-monster/">Try today’s quiz</a></div></div>`;
   const skeletons = Array.from({ length: 3 }, () => '<div class="skeleton" aria-hidden="true"><div class="sk-row"><span class="sk sk-a"></span><span class="sk" style="width:40%"></span></div><span class="sk" style="width:90%;height:16px"></span><span class="sk" style="width:70%"></span></div>').join('');
   const EMPTY = { all: 'No posts yet. Open the batting.', discussion: 'No discussions yet. Start one.', performance: 'Seen a special innings or spell? Be the first to post it.', opinion: 'No hot takes yet. Got one?', meme: 'No memes yet. The dressing room is waiting.' };
@@ -455,7 +455,10 @@
       { q: 'How many overs does each side normally get in a T20 innings?', options: ['10', '20', '40', '50'], answer: 1, explanation: 'Each side normally gets 20 overs in a T20 innings.' },
       { q: 'Which dismissal is not credited to the bowler?', options: ['Bowled', 'Caught', 'LBW', 'Run out'], answer: 3, explanation: 'A run out is a fielding dismissal, so the bowler doesn’t get the wicket.' },
       { q: 'Which method revises a target after rain in limited-overs cricket?', options: ['Boundary count', 'DLS method', 'Net run rate', 'Super Over'], answer: 1, explanation: 'The Duckworth–Lewis–Stern (DLS) method revises targets after interruptions.' },
+      { q: 'How many overs can one bowler bowl in a T20 innings?', options: ['2', '4', '5', '10'], answer: 1, explanation: 'In a T20 innings each bowler can bowl at most four overs.' },
     ];
+    // six questions are six balls: how many you get right decides the shot at the end of the over
+    const RUNS = [0, 0, 0, 1, 2, 4, 6];
     const TOTAL = 90, KEYS = ['A', 'B', 'C', 'D'];
     const V = { intro: $('#dailyIntro'), quiz: $('#dailyQuiz'), result: $('#dailyResult'), board: $('#dailyBoard') };
     const show = (v) => {
@@ -483,7 +486,7 @@
       if (remaining === 0 && !finished) finish();
     };
     const renderDots = () => {
-      $('#quizOver').innerHTML = Q.map((_, i) => `<button type="button" class="${i === index && !reviewing ? 'now' : answers[i] !== null ? 'done' : ''}" data-jump="${i}" aria-label="Question ${i + 1}${answers[i] !== null ? ', answered' : ''}"></button>`).join('');
+      $('#quizOver').innerHTML = Q.map((_, i) => `<button type="button" class="${i === index && !reviewing ? 'now' : answers[i] !== null ? 'done' : ''}" data-jump="${i}" aria-label="Ball ${i + 1}${answers[i] !== null ? ', answered' : ''}"></button>`).join('');
       $$('[data-jump]').forEach((b) => b.addEventListener('click', () => { index = Number(b.dataset.jump); reviewing = false; renderQ(); }));
     };
     const allAnswered = () => answers.every((a) => a !== null);
@@ -491,19 +494,21 @@
     function renderQ() {
       renderDots();
       if (reviewing) {
-        body.innerHTML = `<span class="eyebrow">All five answered</span><h2 class="quiz-q">Lock in your answers?</h2>
-          <div class="review-list">${Q.map((q, i) => `<button type="button" data-jump="${i}"><span class="n">Q${i + 1}</span><span><span class="muted small">${esc(q.q)}</span><br><strong>${esc(q.options[answers[i]])}</strong></span><span class="edit">Change</span></button>`).join('')}</div>
+        body.innerHTML = `<h2 class="quiz-q">Lock in your answers?</h2>
+          <div class="review-list">${Q.map((q, i) => `<button type="button" data-jump="${i}" aria-label="Ball ${i + 1}: ${esc(q.q)} Your answer: ${esc(q.options[answers[i]])}. Change"><span class="n">B${i + 1}</span><span class="q">${esc(q.q)}</span><strong>${esc(q.options[answers[i]])}</strong>${ICON.chevron}</button>`).join('')}</div>
           <div style="margin-top:auto;padding-top:24px"><button class="btn btn-primary btn-lg btn-block" type="button" id="submitQuiz">Submit answers</button></div>`;
         $$('[data-jump]', body).forEach((b) => b.addEventListener('click', () => { index = Number(b.dataset.jump); reviewing = false; renderQ(); }));
         $('#submitQuiz').addEventListener('click', finish);
         $('#quizFoot').hidden = true;
-        $('#submitQuiz').focus();
+        document.body.classList.add('dm-review'); dispatchEvent(new Event('cm:dm-layout'));
+        $('#submitQuiz').focus({ preventScroll: true });
         return;
       }
       $('#quizFoot').hidden = false;
+      if (document.body.classList.contains('dm-review')) { document.body.classList.remove('dm-review'); dispatchEvent(new Event('cm:dm-layout')); }
       const q = Q[index];
       body.classList.remove('enter'); void body.offsetWidth; if (!reduceMotion) body.classList.add('enter');
-      body.innerHTML = `<span class="eyebrow">Question ${index + 1} of ${Q.length}</span>
+      body.innerHTML = `<span class="eyebrow">Ball ${index + 1} of ${Q.length}</span>
         <h2 class="quiz-q" id="quizQ">${esc(q.q)}</h2>
         <div class="options" role="group" aria-labelledby="quizQ">${q.options.map((o, i) => `<button class="option" type="button" data-answer="${i}" aria-pressed="${answers[index] === i}"><span class="key">${KEYS[i]}</span>${esc(o)}</button>`).join('')}</div>`;
       $$('[data-answer]', body).forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.answer))));
@@ -556,28 +561,39 @@
       if (finished) return;
       finished = true;
       clearInterval(timer);
+      document.body.classList.remove('dm-review');
       const res = Q.map((q, i) => answers[i] === q.answer);
-      const correct = res.filter(Boolean).length, score = correct * 10;
+      const correct = res.filter(Boolean).length, runs = RUNS[correct];
       const elapsed = Math.min(TOTAL, Math.round((Date.now() - startedAt) / 1000));
-      const VERDICT = ['Tough day at the crease.', 'Off the mark.', 'A bit of a collapse.', 'Solid knock.', 'Brilliant over.', 'Maximum. Out of the ground.'];
-      const RANK = [1980, 1610, 1120, 540, 18, 4];
-      $('#resVerdict').textContent = VERDICT[correct];
-      $('#resMeta').textContent = `${correct} of 5 correct · ${mmss(elapsed)}`;
+      const VERDICT = { 0: 'Bowled. Tough day at the crease.', 1: 'Off the mark with a single.', 2: 'Swept into the gap for two.', 4: 'Swept away for four.', 6: 'Six! Out of the ground.' };
+      const RANK = [1980, 1760, 1610, 1120, 540, 18, 4];
+      $('#resVerdict').textContent = VERDICT[runs];
+      $('#resMeta').textContent = `${correct} of 6 right · ${mmss(elapsed)}`;
+      $('#resUnit').textContent = runs === 1 ? 'run' : 'runs';
       $('#resOver').innerHTML = res.map((g) => `<span class="${g ? 'good' : 'bad'}"></span>`).join('');
-      $('#resOver').setAttribute('aria-label', res.map((g, i) => `Q${i + 1} ${g ? 'right' : 'wrong'}`).join(', '));
+      $('#resOver').setAttribute('aria-label', res.map((g, i) => `Ball ${i + 1} ${g ? 'right' : 'wrong'}`).join(', '));
       $('#resRank').textContent = `#${RANK[correct]}`;
       $('#resTime').textContent = mmss(elapsed);
       $('#resAnswers').innerHTML = Q.map((q, i) => {
         const g = res[i], yours = answers[i] === null ? 'No answer' : q.options[answers[i]];
         return `<details class="${g ? 'good' : 'bad'}"><summary><span class="dot" aria-label="${g ? 'Right' : 'Wrong'}"></span><span>${esc(q.q)}</span>${ICON.chevron}</summary><div class="body">${g ? '' : `<p>You said <strong>${esc(yours)}</strong></p>`}<p>Answer: <strong>${esc(q.options[q.answer])}</strong></p><p class="muted">${esc(q.explanation)}</p></div></details>`;
       }).join('');
-      show(V.result);
-      dispatchEvent(new CustomEvent('cm:dm-outcome', { detail: { score, correct } }));
       const el = $('#resScore');
-      if (reduceMotion || score === 0) el.textContent = String(score);
-      else { const t0 = performance.now(); const stepf = (now) => { const p = Math.min(1, (now - t0) / 900); el.textContent = String(Math.round(score * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(stepf); }; requestAnimationFrame(stepf); }
-      if (correct === 5 && !reduceMotion) confetti($('.score-hero'));
-      $('#shareDaily').dataset.share = `Daily Monster ${istDate}: ${score}/50 in ${mmss(elapsed)}\n${res.map((g) => (g ? '🟢' : '🔴')).join('')}`;
+      el.textContent = '0'; $('.score-hero').classList.remove('called');
+      // the runs land when the batter plays the shot (or is bowled); without the 3D scene, straight away
+      let landed = false;
+      const land = () => {
+        if (landed) return; landed = true; removeEventListener('cm:dm-called', land);
+        $('.score-hero').classList.add('called');
+        if (reduceMotion || runs === 0) el.textContent = String(runs);
+        else { const t0 = performance.now(); const stepf = (now) => { const p = Math.min(1, (now - t0) / 600); el.textContent = String(Math.round(runs * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(stepf); }; requestAnimationFrame(stepf); }
+        if (runs === 6 && !reduceMotion) confetti($('.score-hero'));
+      };
+      addEventListener('cm:dm-called', land);
+      setTimeout(land, document.querySelector('#dmCrease.ready') ? 6500 : 300);
+      show(V.result);
+      dispatchEvent(new CustomEvent('cm:dm-outcome', { detail: { runs, correct } }));
+      $('#shareDaily').dataset.share = `Daily Monster ${istDate}: ${runs === 6 ? 'SIX' : runs === 4 ? 'FOUR' : runs ? runs + (runs === 1 ? ' run' : ' runs') : 'Bowled'} · ${correct}/6 in ${mmss(elapsed)}\n${res.map((g) => (g ? '🟢' : '🔴')).join('')}`;
     }
 
     function confetti(host) {
@@ -615,10 +631,10 @@
     });
 
     const BOARDS = {
-      day: { unit: '/50', note: 'Ties go to the faster time.', rows: [['Riya M.', 50, '01:03'], ['Dev S.', 50, '01:07'], ['Nikhil K.', 50, '01:09'], ['Anish S.', 50, '01:12'], ['Priya P.', 50, '01:14'], ['Sneha G.', 50, '01:19'], ['Vikram K.', 50, '01:22'], ['Neha M.', 40, '00:58']], me: [18, 40, '01:27'] },
-      week: { unit: ' pts', note: 'Monday to Sunday. Ties go to the faster total time.', rows: [['Dev S.', 340, '07:41'], ['Riya M.', 330, '07:12'], ['Priya P.', 320, '08:03'], ['Nikhil K.', 310, '07:55'], ['Anish S.', 300, '08:20'], ['Sneha G.', 300, '08:41'], ['Vikram K.', 290, '08:02'], ['Neha M.', 280, '07:30']], me: [24, 250, '08:44'] },
-      month: { unit: ' pts', note: 'This calendar month (IST).', rows: [['Riya M.', 1180, ''], ['Dev S.', 1160, ''], ['Priya P.', 1110, ''], ['Anish S.', 1090, ''], ['Nikhil K.', 1070, ''], ['Neha M.', 1040, ''], ['Sneha G.', 1020, ''], ['Vikram K.', 990, '']], me: [31, 860, ''] },
-      all: { unit: ' pts', note: 'Every Daily Monster you’ve played.', rows: [['Dev S.', 8420, ''], ['Riya M.', 8310, ''], ['Priya P.', 7980, ''], ['Nikhil K.', 7720, ''], ['Anish S.', 7650, ''], ['Sneha G.', 7400, ''], ['Neha M.', 7210, ''], ['Vikram K.', 7090, '']], me: [112, 3940, ''] },
+      day: { unit: ' runs', note: 'Most runs first. Ties go to the faster time.', rows: [['Riya M.', 6, '01:03'], ['Dev S.', 6, '01:07'], ['Nikhil K.', 6, '01:09'], ['Anish S.', 6, '01:12'], ['Priya P.', 6, '01:14'], ['Sneha G.', 6, '01:19'], ['Vikram K.', 6, '01:22'], ['Neha M.', 4, '00:58']], me: [18, 4, '01:27'] },
+      week: { unit: ' runs', note: 'Monday to Sunday. Ties go to the faster total time.', rows: [['Dev S.', 40, '07:41'], ['Riya M.', 38, '07:12'], ['Priya P.', 37, '08:03'], ['Nikhil K.', 36, '07:55'], ['Anish S.', 34, '08:20'], ['Sneha G.', 34, '08:41'], ['Vikram K.', 32, '08:02'], ['Neha M.', 31, '07:30']], me: [24, 26, '08:44'] },
+      month: { unit: ' runs', note: 'This calendar month (IST).', rows: [['Riya M.', 164, ''], ['Dev S.', 160, ''], ['Priya P.', 152, ''], ['Anish S.', 149, ''], ['Nikhil K.', 146, ''], ['Neha M.', 141, ''], ['Sneha G.', 138, ''], ['Vikram K.', 133, '']], me: [31, 118, ''] },
+      all: { unit: ' runs', note: 'Every Daily Monster you’ve played.', rows: [['Dev S.', 1210, ''], ['Riya M.', 1190, ''], ['Priya P.', 1150, ''], ['Nikhil K.', 1110, ''], ['Anish S.', 1090, ''], ['Sneha G.', 1060, ''], ['Neha M.', 1040, ''], ['Vikram K.', 1020, '']], me: [112, 560, ''] },
     };
     const renderBoard = (period) => {
       const b = BOARDS[period], h = boardHTML(b, b.unit);

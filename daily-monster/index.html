@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Daily Monster: five cricket questions, ninety seconds and one attempt each IST day.">
+<meta name="description" content="Daily Monster: six cricket questions, one over, ninety seconds and one attempt each IST day.">
 <meta property="og:image" content="/assets/cricket-monster-og.png">
 <title>Daily Monster · Cricket Monster</title>
 <link rel="icon" href="/assets/logo-mark.svg" type="image/svg+xml">
@@ -46,28 +46,28 @@
   <div class="dm-intro">
     <div>
       <span class="eyebrow" id="dmDate">Daily Monster</span>
-      <h1 class="h1" id="dmTitle">Five questions.<br>Ninety seconds.</h1>
+      <h1 class="h1" id="dmTitle">Six questions.<br>One over.</h1>
       <p class="closes">Today’s quiz closes in <strong data-closes>00:00:00</strong></p>
     </div>
     <div class="tiles">
-      <div class="tile"><strong>5</strong><span>questions</span></div>
+      <div class="tile"><strong>6</strong><span>balls</span></div>
       <div class="tile"><strong>90<small>s</small></strong><span>on the clock</span></div>
-      <div class="tile"><strong>50</strong><span>points max</span></div>
+      <div class="tile"><strong>6</strong><span>runs max</span></div>
     </div>
     <div class="cta-dock">
       <button class="btn btn-primary btn-lg btn-block" type="button" id="startDaily">Start today’s quiz</button>
       <button class="btn btn-ghost btn-block" type="button" id="showBoard">See the leaderboard</button>
     </div>
     <div class="yesterday">
-      <div><span class="eyebrow">Yesterday</span><div style="margin-top:6px"><strong>40<span class="muted" style="display:inline;font-size:14px">/50</span></strong><span class="muted">Rank #18 of 2,140</span></div></div>
-      <span class="over lg" aria-label="Yesterday: 4 right, 1 wrong"><span class="good"></span><span class="good"></span><span class="bad"></span><span class="good"></span><span class="good"></span></span>
+      <div><span class="eyebrow">Yesterday</span><div style="margin-top:6px"><strong>4<span class="muted" style="display:inline;font-size:14px"> runs</span></strong><span class="muted">Rank #18 of 2,140</span></div></div>
+      <span class="over lg" aria-label="Yesterday: 5 right, 1 wrong"><span class="good"></span><span class="good"></span><span class="bad"></span><span class="good"></span><span class="good"></span><span class="good"></span></span>
     </div>
     <div class="card card-pad">
       <h2 class="h3" style="margin-bottom:6px">How it works</h2>
       <ol class="how">
         <li><span class="n">01</span><span>One attempt per day (IST). The clock starts after the countdown.</span></li>
         <li><span class="n">02</span><span>Tap an answer and you move straight on. Tap the dots to go back.</span></li>
-        <li><span class="n">03</span><span>10 points per right answer. Ties go to the faster time.</span></li>
+        <li><span class="n">03</span><span>Each question is a ball. Get 3 right for a single, 4 for two runs, 5 for a four and all 6 for a six. 2 or fewer and you’re bowled. Ties go to the faster time.</span></li>
         <li><span class="n">04</span><span>When the clock hits zero, your answers submit themselves.</span></li>
       </ol>
     </div>
@@ -75,7 +75,7 @@
 </section>
 
 <!-- 3-2-1 -->
-<div class="countdown" id="countdown" hidden aria-live="assertive"><span class="n">3</span><p>Five questions · Ninety seconds</p></div>
+<div class="countdown" id="countdown" hidden aria-live="assertive"><span class="n">3</span><p>Six balls · Ninety seconds</p></div>
 
 <!-- Quiz (immersive) -->
 <section class="wrap wrap-narrow quiz-screen" id="dailyQuiz" hidden aria-label="Daily Monster quiz">
@@ -93,8 +93,8 @@
 <section class="wrap wrap-narrow page" id="dailyResult" hidden aria-labelledby="resVerdict">
   <div class="result">
     <div class="score-hero">
-      <span class="eyebrow">Today’s score</span>
-      <div class="score-big"><strong id="resScore">0</strong><span>/50</span></div>
+      <span class="eyebrow">Your over</span>
+      <div class="score-big"><strong id="resScore">0</strong><span id="resUnit">runs</span></div>
       <p class="verdict" id="resVerdict"></p>
       <p class="meta" id="resMeta"></p>
       <span class="over lg" id="resOver" role="img"></span>
@@ -151,16 +151,21 @@
   const host = document.getElementById('dmCrease');
   const wide = () => innerWidth >= 1000;
   // where the batter stands: a band across the top on phones; the open space left of the questions on desktop
+  let callZone = null;
   const region = () => {
     const W = host.clientWidth, H = host.clientHeight;
     // start below whatever sits on top: the site header, or the quiz's clock bar
     const bar = document.querySelector('#dailyQuiz:not([hidden]) .timebar') || document.querySelector('body.dm-night .dm-home');
-    const top = bar && bar.offsetParent !== null ? Math.max(0, bar.getBoundingClientRect().bottom + 6) : 0;
+    let top = bar && bar.getClientRects().length ? Math.max(0, bar.getBoundingClientRect().bottom + 6) : 0;   // (the Home pill is fixed, so offsetParent can't tell if it shows)
+    // the result: the call (FOUR, SIX...) gets its own space above the batter, so it never covers him
+    const result = !document.getElementById('dailyResult').hidden;
+    callZone = null;
+    if (result) { const h = wide() ? Math.min(190, H * 0.22) : Math.max(78, Math.min(120, H * 0.15)); callZone = { y: top, h }; top += h; }
     if (!wide()) {
       // phones: he stands in the space between the top bar and where the content begins, never behind the text
       const first = document.querySelector('#dailyIntro:not([hidden]) .dm-intro, #dailyQuiz:not([hidden]) #quizBody > *, #dailyResult:not([hidden]) .result');
       const bottom = first ? first.getBoundingClientRect().top + scrollY - 6 : H * 0.36;
-      return { x: 0, y: top, w: W, h: Math.max(90, bottom - top) };
+      return { x: 0, y: top, w: W, h: Math.max(44, bottom - top) };
     }
     const c = document.querySelector('#dailyIntro:not([hidden]) .dm-intro, #dailyQuiz:not([hidden]), #dailyResult:not([hidden]) .result');
     const left = c ? c.getBoundingClientRect().left : W * 0.5;
@@ -176,24 +181,30 @@
     if (e.detail === 'intro') batter.reset();
     if (e.detail === 'quiz') batter.react('adjust');
   });
-  // the result: a good score and he sweeps it into your score; a low one and he is bowled
-  addEventListener('cm:dm-outcome', (e) => {
-    const { score } = e.detail;
-    if (score >= 30) batter.sweep((pt) => {
-      const target = document.getElementById('resScore'); if (!pt || !target) return;
-      const r = target.getBoundingClientRect(), ball = document.createElement('img');
-      ball.src = '/assets/ball.svg'; ball.className = 'dm-flying-ball'; ball.alt = '';
-      document.body.appendChild(ball);
-      const tx = r.left + r.width / 2, ty = r.top + r.height / 2, mx = (pt.x + tx) / 2, my = Math.min(pt.y, ty) - 120;
-      const a = ball.animate([
-        { transform: `translate(${pt.x - 14}px, ${pt.y - 14}px) scale(1.6) rotate(0deg)` },
-        { transform: `translate(${mx - 14}px, ${my - 14}px) scale(1.15) rotate(300deg)`, offset: .5 },
-        { transform: `translate(${tx - 14}px, ${ty - 14}px) scale(.55) rotate(620deg)` },
-      ], { duration: 900, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' });
-      a.onfinish = () => { ball.remove(); document.querySelector('.score-big')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); };
-    });
-    else batter.bowled();
-  });
+  // the result of the over: he sweeps it for 1, 2, 4 or 6, or is bowled; the call goes up on screen as it happens
+  const CALL = { 0: ['Bowled', '0 runs'], 1: ['1 run', 'Off the mark'], 2: ['2 runs', 'Into the gap'], 4: ['Four', '4 runs'], 6: ['Six', '6 runs'] };
+  function call(runs) {
+    document.querySelector('.dm-call')?.remove();
+    const r = region(), box = host.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = `dm-call dm-call-${runs}`; el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="lines" aria-hidden="true"><i></i><i></i><i></i></span><b>${CALL[runs][0]}</b><small>${CALL[runs][1]}</small>`;
+    // in the middle of where the batter stands, sized to the space
+    // in its own space above the batter: as big as fits, the word across at most 80% of the width
+    // (Inter Black Italic caps run about 0.7em a letter; the small line under it takes about 22px)
+    const z = callZone || { y: r.y, h: r.h * 0.3 }, word = CALL[runs][0].length;
+    const size = Math.round(Math.min(r.w * 0.8 / (word * 0.7), (z.h - 30) / 1.05, 120));
+    el.style.left = `${box.left + r.x + r.w / 2}px`; el.style.top = `${box.top + z.y + z.h / 2}px`;
+    el.style.setProperty('--size', `${size}px`);
+    document.body.appendChild(el);
+    dispatchEvent(new CustomEvent('cm:dm-called', { detail: { runs } }));
+    setTimeout(() => el.classList.add('out'), 2600);
+    setTimeout(() => el.remove(), 3200);
+  }
+  window.__dmCall = call;
+  addEventListener('cm:dm-outcome', (e) => batter.shot(e.detail.runs, () => call(e.detail.runs)));
+  addEventListener('cm:dm-layout', () => requestAnimationFrame(() => batter.refit()));
+  addEventListener('cm:dm-view', (e) => { if (e.detail !== 'result') document.querySelector('.dm-call')?.remove(); });
 </script>
 </body>
 </html>
