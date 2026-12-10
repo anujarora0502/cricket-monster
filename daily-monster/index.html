@@ -166,14 +166,15 @@
     const left = c ? c.getBoundingClientRect().left : W * 0.5;
     return { x: 0, y: top, w: Math.max(320, left - 24), h: H - top };
   };
-  const batter = window.__dmBatter = createCrease(host, { region, margin: 1.1, framePoses: [0, 1.36, 1.6, 2.0, 2.6], towers: [0.12, 0.88] });
+  const batter = window.__dmBatter = createCrease(host, { resting: true, region, margin: 1.1, framePoses: [0, 1.36, 1.6, 2.0, 2.6], towers: [0.12, 0.88] });
   window.__dmBatterBottom = () => batter.screenBottom();
-  addEventListener('cm:batter', (e) => batter.react(e.detail));
+  // during the quiz he rests; an answer gets a small glove adjustment, not a full guard
+  addEventListener('cm:batter', (e) => batter.react(e.detail === 'ready' ? 'adjust' : e.detail));
   addEventListener('cm:dm-view', (e) => {
     batter.pause(e.detail === 'board');
     requestAnimationFrame(() => batter.refit());
     if (e.detail === 'intro') batter.reset();
-    if (e.detail === 'quiz') batter.react('ready');
+    if (e.detail === 'quiz') batter.react('adjust');
   });
   // the result: a good score and he sweeps it into your score; a low one and he is bowled
   addEventListener('cm:dm-outcome', (e) => {

@@ -157,7 +157,7 @@
   import { createCrease } from '/scripts/crease.js';
   const host = document.getElementById('creaseFeed');
   if (host) {
-    const batter = window.__batter = createCrease(host, { margin: 1.06, towers: [0.1, 0.9], region: () => ({ x: 0, y: 0, w: host.clientWidth, h: Math.max(120, host.clientHeight - 52) }) });
+    const batter = window.__batter = createCrease(host, { resting: true, takesGuard: true, margin: 1.06, towers: [0.1, 0.9], region: () => ({ x: 0, y: 0, w: host.clientWidth, h: Math.max(120, host.clientHeight - 52) }) });
     const msg = document.getElementById('creaseMsg'); let t = 0;
     const say = (text, ms = 3200) => { clearTimeout(t); msg.textContent = text; t = setTimeout(() => { msg.textContent = 'Warming up for today’s quiz'; }, ms); };
     const LINES = { raise: 'Bat raised for your applause', nod: 'Good take. He’s nodding along.', poke: 'Easy, he’s on strike', breather: 'All caught up. Drinks break.', 'look-up': 'Eyes on today’s Daily Monster' };
