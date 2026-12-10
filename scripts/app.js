@@ -193,16 +193,236 @@
       ${stat}${media}${p.type === 'meme' ? text : ''}
       <footer class="post-actions">
         <button type="button" data-like aria-pressed="${p.liked ? 'true' : 'false'}" aria-label="Applaud, ${p.likes} applause">${FEED_ICONS.like}<span>${fmtCount(p.likes)}</span></button>
-        <button type="button" data-comments aria-expanded="false" aria-label="${p.comments} replies">${FEED_ICONS.comment}<span>${fmtCount(p.comments)}</span></button>
+        <button type="button" data-comments aria-haspopup="dialog" aria-expanded="false" aria-label="${p.comments} replies">${FEED_ICONS.comment}<span>${fmtCount(p.comments)}</span></button>
         <button type="button" class="fp-share" data-share aria-label="Share post">${FEED_ICONS.share}</button>
       </footer>
-      <div class="comments" data-comments-panel hidden>
-        <form class="reply-form" data-reply><label class="sr-only" for="c-${p.id}">Write a reply</label><input class="input" id="c-${p.id}" maxlength="500" placeholder="Add a reply" autocomplete="off"><button class="btn btn-primary btn-sm">Reply</button></form>
-        <div class="comment"><span class="avatar a4" aria-hidden="true">DS</span><p><strong>Dev S.</strong> <span class="muted">12m</span><br>The planning was spot on. Pressure built over several overs.</p></div>
-        <div class="comment"><span class="avatar a2" aria-hidden="true">NM</span><p><strong>Neha M.</strong> <span class="muted">9m</span><br>That was the moment the game turned for me.</p></div>
-      </div>
+      ${teaser(p)}
     </article>`;
   }
+
+  /* ---------- replies: a thread that opens over the feed (a sheet on phones, a side panel on desktop) ---------- */
+  const R_ = (initials, tone, author, handle, minutes, text, likes = 0, replies = []) => ({ initials, tone, author, handle, minutes, text, likes, replies });
+  const REPLIES = {
+    'impact-player': [
+      R_('DS', 'a4', 'Dev S.', 'devsays', 12, 'It’s killed the genuine all-rounder. Why bowl your number seven when you can bring in a specialist?', 41, [
+        R_('RM', 'a2', 'Riya M.', 'riya_bowls', 9, 'Exactly my worry. Hardik types become a luxury, not a need.', 12),
+        R_('AK', 'a1', 'Arjun K.', 'arjun_k_42', 6, 'Counterpoint: it’s why 220 chases are alive now. I’m not complaining.', 8),
+      ]),
+      R_('PP', 'a5', 'Priya P.', 'priya_pitchside', 15, 'Keep it for the IPL, keep it away from internationals. Different formats, different jobs.', 27),
+      R_('NK', 'a3', 'Nikhil K.', 'nikhil_cover', 31, 'Death overs are a batting party now. Bowlers need something back. Two bouncers an over, maybe?', 19),
+      R_('SG', 'a2', 'Sneha G.', 'sneha_slip', 44, 'Fans wanted runs. Fans got runs. Nobody asked the bowlers.', 33),
+    ],
+    spell: [
+      R_('DS', 'a4', 'Dev S.', 'devsays', 12, 'The planning was spot on. Pressure built over several overs, then the yorker.', 24, [
+        R_('NM', 'a2', 'Neha M.', 'neha_m', 9, 'That was the moment the game turned for me.', 7),
+      ]),
+      R_('VK', 'a4', 'Vikram K.', 'vik_yorker', 20, 'Two outswingers and then the one that comes back. Textbook set-up.', 15),
+      R_('AS', 'a3', 'Anish S.', 'anish_stumped', 37, 'Nineteen runs in four overs in this era is absurd. Best spell of the season.', 11),
+    ],
+    'meme-dls': [
+      R_('PP', 'a5', 'Priya P.', 'priya_pitchside', 30, 'My dad still thinks it’s a conspiracy.', 88, [
+        R_('NK', 'a3', 'Nikhil K.', 'nikhil_cover', 24, 'Every family has one. Mine has three.', 40),
+      ]),
+      R_('RM', 'a2', 'Riya M.', 'riya_bowls', 52, 'Resources remaining. Wickets in hand. Trust me.', 61),
+      R_('DS', 'a4', 'Dev S.', 'devsays', 70, 'Me nodding like I understood the par score.', 37),
+    ],
+    fielding: [
+      R_('AS', 'a3', 'Anish S.', 'anish_stumped', 25, 'A direct hit from deep midwicket is worth more than a fifty in a chase. Fully agree.', 18),
+      R_('AK', 'a1', 'Arjun K.', 'arjun_k_42', 48, 'Fielding stats are still terrible. Runs saved should be on every scorecard.', 22, [
+        R_('SG', 'a2', 'Sneha G.', 'sneha_slip', 40, 'Some broadcasters show it now. Needs to be standard.', 6),
+      ]),
+      R_('VK', 'a4', 'Vikram K.', 'vik_yorker', 90, 'Jonty would like a word.', 30),
+    ],
+    openers: [
+      R_('RM', 'a2', 'Riya M.', 'riya_bowls', 18, 'Great in India. England in May is the real exam.', 54, [
+        R_('PP', 'a5', 'Priya P.', 'priya_pitchside', 14, 'That’s exactly my point. Duke ball, overcast, 10:30 start.', 21),
+        R_('DS', 'a4', 'Dev S.', 'devsays', 10, 'The anchor has the technique. The other one has to survive the first hour.', 9),
+      ]),
+      R_('NK', 'a3', 'Nikhil K.', 'nikhil_cover', 40, 'One aggressive, one anchor is the right shape. Give them a full series.', 33),
+      R_('AS', 'a3', 'Anish S.', 'anish_stumped', 75, 'Powerplay average is great but look at the dismissals: all edges to the slips.', 17),
+    ],
+    keeper: [
+      R_('SG', 'a2', 'Sneha G.', 'sneha_slip', 20, 'Watched it frame by frame. The bails were off before the back foot even lifted.', 45),
+      R_('VK', 'a4', 'Vikram K.', 'vik_yorker', 60, 'Best hands in the world right now. Not close.', 28, [
+        R_('AK', 'a1', 'Arjun K.', 'arjun_k_42', 55, 'Standing up to the quicks too. Absurd.', 10),
+      ]),
+    ],
+    'test-cricket': [
+      R_('PP', 'a5', 'Priya P.', 'priya_pitchside', 33, 'Fourth-innings chases going down to the last hour. Nothing in sport beats it.', 39),
+      R_('DS', 'a4', 'Dev S.', 'devsays', 80, 'Results in every match because teams finally attack on day one.', 21),
+      R_('NM', 'a2', 'Neha M.', 'neha_m', 120, 'Now schedule more than two-match series, please.', 47),
+    ],
+    'meme-nets': [
+      R_('AS', 'a3', 'Anish S.', 'anish_stumped', 45, 'Bowled the captain once in 2019. Still bring it up.', 72, [
+        R_('VK', 'a4', 'Vikram K.', 'vik_yorker', 40, 'As you should.', 25),
+      ]),
+      R_('RM', 'a2', 'Riya M.', 'riya_bowls', 90, 'The celebration practised more than the run-up.', 38),
+    ],
+  };
+  // more replies for "Show more", shared by every post
+  const MORE = [
+    R_('KT', 'a1', 'Kabir T.', 'kabir_t', 150, 'Saving this thread. Good takes all round.', 4),
+    R_('MJ', 'a5', 'Meera J.', 'meera_j', 190, 'Late to this but I agree with the top reply.', 2),
+    R_('RS', 'a3', 'Rohan S.', 'rohan_s', 240, 'Watched the highlights twice because of this post.', 3),
+    R_('TA', 'a2', 'Tara A.', 'tara_a', 300, 'Strong take. Not sure I agree, but strong.', 1),
+  ];
+  const ICON_SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  const ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const ago = (m) => (m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`);
+  const thread = { post: null, list: [], sort: 'top', replyTo: null, shownMore: 0, el: null, lastFocus: null };
+
+  function replyHTML(r, depth = 0) {
+    const kids = r.replies || [];
+    const hide = kids.length > 1 && !r.open ? kids.length - 1 : 0;
+    return `<li class="reply${r.fresh ? ' fresh' : ''}" data-rid="${r.id}">
+      <span class="avatar ${r.tone}" aria-hidden="true">${esc(r.initials)}</span>
+      <div class="reply-body">
+        <p class="reply-meta"><strong>${esc(r.author)}</strong><span>@${esc(r.handle)} · ${ago(r.minutes)}</span></p>
+        <p class="reply-text">${esc(r.text)}</p>
+        <div class="reply-actions">
+          <button type="button" data-clap aria-pressed="${r.liked ? 'true' : 'false'}" aria-label="Applaud ${esc(r.author)}’s reply, ${r.likes} applause">${FEED_ICONS.like}<span>${r.likes ? fmtCount(r.likes) : ''}</span></button>
+          ${depth ? '' : `<button type="button" data-reply-to aria-label="Reply to ${esc(r.author)}">Reply</button>`}
+        </div>
+        ${kids.length ? `<ol class="reply-kids">${kids.slice(0, kids.length - hide).map((k) => replyHTML(k, 1)).join('')}</ol>${hide ? `<button type="button" class="reply-expand" data-expand>View ${hide} more ${hide === 1 ? 'reply' : 'replies'}</button>` : ''}` : ''}
+      </div>
+    </li>`;
+  }
+  let ridSeq = 0;
+  const withIds = (arr) => arr.map((r) => ({ ...r, id: 'r' + ++ridSeq, replies: withIds(r.replies || []) }));
+  const findReply = (arr, id) => { for (const r of arr) { if (r.id === id) return r; const k = findReply(r.replies || [], id); if (k) return k; } return null; };
+
+  function ensureThread() {
+    if (thread.el) return thread.el;
+    const el = document.createElement('div');
+    el.className = 'thread'; el.id = 'thread'; el.hidden = true;
+    el.innerHTML = `<div class="thread-scrim" data-close></div>
+      <section class="thread-panel" role="dialog" aria-modal="true" aria-labelledby="threadTitle">
+        <header class="thread-head"><span class="thread-grab" aria-hidden="true"></span><h2 id="threadTitle">Replies <span class="num" id="threadCount"></span></h2><button class="icon-btn" type="button" data-close aria-label="Close replies">${ICON_CLOSE}</button></header>
+        <div class="thread-scroll" id="threadScroll">
+          <div class="thread-post" id="threadPost"></div>
+          <div class="thread-sort" role="group" aria-label="Sort replies"><button type="button" data-sort="top" aria-pressed="true">Top</button><button type="button" data-sort="new" aria-pressed="false">Newest</button></div>
+          <ol class="thread-list" id="threadList" aria-live="polite"></ol>
+          <div class="thread-end" id="threadEnd"></div>
+        </div>
+        <form class="thread-compose" id="threadCompose" novalidate>
+          <div class="replying" id="replying" hidden><span></span><button type="button" data-cancel-reply aria-label="Stop replying to this person">${ICON_CLOSE}</button></div>
+          <div class="compose-row">
+            <span class="avatar a1" aria-hidden="true">${esc(ME.initials)}</span>
+            <label class="sr-only" for="threadInput">Write a reply</label>
+            <textarea id="threadInput" rows="1" maxlength="500" placeholder="Add a reply" enterkeyhint="send"></textarea>
+            <button class="send" type="submit" aria-label="Send reply" disabled>${ICON_SEND}</button>
+          </div>
+          <button class="btn btn-primary btn-block guest-join" type="button" data-join>Log in to reply</button>
+        </form>
+      </section>`;
+    document.body.appendChild(el);
+    thread.el = el;
+    const input = $('#threadInput', el), send = $('.send', el);
+    el.classList.toggle('as-guest', isGuest);
+    const fit = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 132) + 'px'; send.disabled = !input.value.trim(); };
+    input.addEventListener('input', fit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); $('#threadCompose', el).requestSubmit(); } });
+    $('#threadCompose', el).addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (requireSignIn('reply')) return;
+      const v = input.value.trim(); if (!v) return;
+      const mine = { id: 'r' + ++ridSeq, initials: ME.initials, tone: 'a1', author: ME.name, handle: ME.handle, minutes: 0, text: v, likes: 0, replies: [], fresh: true, mine: true };
+      const parent = thread.replyTo && findReply(thread.list, thread.replyTo);
+      if (parent) { parent.replies.push(mine); parent.open = true; } else thread.list.unshift(mine);
+      input.value = ''; fit(); setReplyTo(null);
+      thread.post.comments += 1; updateCounts();
+      thread.sortLocked = true; renderThread();
+      const n = $(`[data-rid="${mine.id}"]`, el); n?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      setTimeout(() => { mine.fresh = false; n?.classList.remove('fresh'); }, 1600);
+      haptic(10); batter('nod');
+    });
+    $('[data-join]', el).addEventListener('click', () => gate('reply'));
+    $('[data-cancel-reply]', el).addEventListener('click', () => { setReplyTo(null); input.focus(); });
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close]')) { closeThread(); return; }
+      const s = e.target.closest('[data-sort]');
+      if (s) { thread.sort = s.dataset.sort; thread.sortLocked = false; $$('[data-sort]', el).forEach((b) => b.setAttribute('aria-pressed', String(b === s))); renderThread(); return; }
+      const li = e.target.closest('.reply'), r = li && findReply(thread.list, li.dataset.rid);
+      if (e.target.closest('[data-clap]') && r) {
+        if (requireSignIn('applaud')) return;
+        r.liked = !r.liked; r.likes += r.liked ? 1 : -1; haptic(8);
+        const b = e.target.closest('[data-clap]'); b.setAttribute('aria-pressed', String(r.liked)); $('span', b).textContent = r.likes ? fmtCount(r.likes) : '';
+        return;
+      }
+      if (e.target.closest('[data-reply-to]') && r) { if (requireSignIn('reply')) return; setReplyTo(r.id); input.focus(); return; }
+      if (e.target.closest('[data-expand]') && r) { r.open = true; renderThread(); return; }
+      if (e.target.closest('[data-more]')) { thread.list.push(...withIds(MORE.slice(thread.shownMore, thread.shownMore + 2))); thread.shownMore += 2; renderThread(); }
+    });
+    // capture phase: runs before the login sheet's own Escape, so one press closes only the top sheet
+    document.addEventListener('keydown', (e) => {
+      if (el.hidden) return;
+      if (e.key === 'Escape' && $('#gateSheet') && !$('#gateSheet').hidden) return;
+      if (e.key === 'Escape' && !($('#gateSheet') && !$('#gateSheet').hidden)) { e.preventDefault(); closeThread(); }
+      if (e.key === 'Tab') {   // keep focus inside the panel
+        const f = $$('button:not([disabled]), textarea, [href]', $('.thread-panel', el)).filter((x) => x.offsetParent !== null);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    }, true);
+    // phones: pull the sheet down by its top to close it
+    const panel = $('.thread-panel', el), head = $('.thread-head', el);
+    let y0 = null, dy = 0;
+    head.addEventListener('pointerdown', (e) => { if (matchMedia('(min-width: 900px)').matches || e.target.closest('button')) return; y0 = e.clientY; dy = 0; head.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
+    head.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); panel.style.transform = `translateY(${dy}px)`; });
+    const end = () => { if (y0 === null) return; y0 = null; panel.style.transition = ''; if (dy > 110) closeThread(); else panel.style.transform = ''; };
+    head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+    return el;
+  }
+  function setReplyTo(id) {
+    thread.replyTo = id;
+    const box = $('#replying', thread.el), r = id && findReply(thread.list, id);
+    box.hidden = !r;
+    if (r) $('span', box).innerHTML = `Replying to <strong>${esc(r.author)}</strong>`;
+  }
+  function updateCounts() {
+    const p = thread.post;
+    $('#threadCount', thread.el).textContent = fmtCount(p.comments);
+    $$(`.post[data-post-id="${p.id}"] [data-comments] > span`).forEach((s) => { s.textContent = fmtCount(p.comments); });
+    $$(`.post[data-post-id="${p.id}"] [data-comments]`).forEach((b) => b.setAttribute('aria-label', `${p.comments} replies`));
+  }
+  function renderThread() {
+    const el = thread.el, p = thread.post;
+    const list = [...thread.list];
+    // your new reply stays on top until you change the sort
+    if (!thread.sortLocked) list.sort(thread.sort === 'top' ? (a, b) => b.likes - a.likes : (a, b) => a.minutes - b.minutes);
+    $('#threadList', el).innerHTML = list.length ? list.map((r) => replyHTML(r)).join('') : '';
+    const left = MORE.length - thread.shownMore;
+    $('#threadEnd', el).innerHTML = !list.length
+      ? `<div class="thread-empty"><span class="state-ball">${ICON.ball}</span><p><strong>No replies yet.</strong><br>Take strike: be the first.</p></div>`
+      : left > 0 ? '<button type="button" class="thread-more" data-more>Show more replies</button>' : '<p class="thread-done">That’s every reply so far</p>';
+  }
+  function openThread(postId, opener) {
+    const p = posts.find((x) => x.id === postId); if (!p) return;
+    const el = ensureThread();
+    thread.post = p; thread.list = withIds(REPLIES[p.id] || []); thread.sort = 'top'; thread.sortLocked = false; thread.shownMore = 0; thread.lastFocus = opener || document.activeElement;
+    $$('[data-sort]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === 'top')));
+    $('#threadPost', el).innerHTML = `<span class="avatar ${p.tone}" aria-hidden="true">${esc(p.initials)}</span><div><p class="reply-meta"><strong>${esc(p.author)}</strong><span>@${esc(p.handle)} · ${ago(p.minutes)}</span></p><p class="thread-post-title">${esc(p.title)}</p></div>`;
+    setReplyTo(null); updateCounts(); renderThread();
+    $('#threadScroll', el).scrollTop = 0;
+    $('.thread-panel', el).style.transform = '';
+    el.hidden = false; el.classList.remove('closing');
+    document.documentElement.classList.add('thread-open');
+    opener?.setAttribute('aria-expanded', 'true');
+    // a keyboard or mouse user goes straight to writing; on a phone the keyboard waits until they tap
+    setTimeout(() => (matchMedia('(hover: hover)').matches && !isGuest ? $('#threadInput', el) : $('.thread-head [data-close]', el)).focus({ preventScroll: true }), 60);
+  }
+  function closeThread() {
+    const el = thread.el; if (!el || el.hidden || el.classList.contains('closing')) return;
+    el.classList.add('closing');
+    const done = () => { el.hidden = true; el.classList.remove('closing'); document.documentElement.classList.remove('thread-open'); thread.lastFocus?.setAttribute?.('aria-expanded', 'false'); thread.lastFocus?.focus?.({ preventScroll: true }); };
+    if (reduceMotion) done(); else setTimeout(done, 220);
+  }
+  // the top reply under each post, as a way in
+  const teaser = (p) => {
+    const top = [...(REPLIES[p.id] || [])].sort((a, b) => b.likes - a.likes)[0];
+    return top ? `<button type="button" class="fp-teaser" data-comments-teaser><span class="avatar ${top.tone}" aria-hidden="true">${esc(top.initials)}</span><span class="t"><strong>${esc(top.author)}</strong> ${esc(top.text)}</span><span class="all">View all ${fmtCount(p.comments)}</span></button>` : '';
+  };
 
   const promoDaily = `<aside class="promo" aria-label="Daily Monster"><span class="eyebrow">Daily Monster · Today</span><h3>Six questions. One over.</h3><div class="row"><span>Closes in <span class="num" data-closes>${hms(secsToIstMidnight())}</span></span><a class="btn btn-sm" href="/daily-monster/">Play</a></div></aside>`;
   const welcome = `<div class="welcome"><span class="eyebrow">Welcome to Cricket Monster</span><h2>Every fan has a take. What’s yours?</h2><p class="muted">Reading is free. Log in to post, applaud and reply, and to play Daily Monster and Match Monster.</p><div class="actions"><a class="btn btn-primary" href="/sign-in/">Join free</a><a class="btn" href="/daily-monster/">Try today’s quiz</a></div></div>`;
@@ -250,24 +470,7 @@
       $('span', b).textContent = fmtCount(p.likes);
       if (p.liked) { haptic(10); batter('raise'); }
     }));
-    $$('[data-comments]', box).forEach((b) => b.addEventListener('click', () => {
-      const panel = $('[data-comments-panel]', b.closest('.post'));
-      panel.hidden = !panel.hidden;
-      b.setAttribute('aria-expanded', String(!panel.hidden));
-      if (!panel.hidden && matchMedia('(hover: hover)').matches) $('input', panel)?.focus();
-    }));
-    $$('[data-reply]', box).forEach((f) => f.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (requireSignIn('reply')) return;
-      const input = $('input', f), v = input.value.trim();
-      if (!v) return;
-      f.insertAdjacentHTML('afterend', `<div class="comment"><span class="avatar a1" aria-hidden="true">${esc(ME.initials)}</span><p><strong>${esc(ME.name)}</strong> <span class="muted">now</span><br>${esc(v)}</p></div>`);
-      input.value = '';
-      const p = posts.find((x) => x.id === f.closest('.post').dataset.postId);
-      p.comments += 1;
-      $('[data-comments] span', f.closest('.post')).textContent = fmtCount(p.comments);
-      batter('nod');
-    }));
+    $$('[data-comments], [data-comments-teaser]', box).forEach((b) => b.addEventListener('click', () => openThread(b.closest('.post').dataset.postId, $('[data-comments]', b.closest('.post')))));
     $$('[data-share]', box).forEach((b) => b.addEventListener('click', async () => {
       const a = b.closest('.post');
       const title = $('.post-title', a)?.textContent || 'Cricket Monster';

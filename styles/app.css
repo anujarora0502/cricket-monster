@@ -1508,3 +1508,101 @@ body.dm-night.immersive { --dm-band: clamp(190px, 31svh, 270px); }
 .review-list svg { width: 16px; height: 16px; fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 999px) { body.dm-night.immersive.dm-review { --dm-band: clamp(124px, 20svh, 170px); } }
 .review-list svg { transform: rotate(-90deg); }
+
+/* =====================================================================
+   REPLIES: the thread opens over the feed. Phones: a sheet from the bottom (pull it down to close).
+   Desktop: a panel on the right. The post stays on top, replies below, your reply box pinned at the bottom.
+   ===================================================================== */
+html.thread-open, html.thread-open body { overflow: hidden; }
+.thread { position: fixed; inset: 0; z-index: 85; }
+.thread[hidden] { display: none; }
+.thread-scrim { position: absolute; inset: 0; background: rgba(8, 10, 14, .48); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: fade .22s var(--ease) both; }
+.thread-panel { position: absolute; left: 0; right: 0; bottom: 0; height: min(88dvh, 780px); display: flex; flex-direction: column; background: var(--surface); color: var(--ink);
+  border-radius: 22px 22px 0 0; box-shadow: var(--shadow-3); animation: thread-up .34s var(--ease) both; transition: transform .25s var(--ease); overscroll-behavior: contain; }
+.thread.closing .thread-panel { animation: thread-down .22s var(--ease) both; }
+.thread.closing .thread-scrim { animation: fade .22s var(--ease) reverse both; }
+@keyframes thread-up { from { transform: translateY(100%); } }
+@keyframes thread-down { to { transform: translateY(100%); } }
+
+.thread-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 12px 10px 20px; touch-action: none; cursor: grab; }
+.thread-grab { position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--line-2); }
+.thread-head h2 { font-size: 17px; font-weight: 750; letter-spacing: -.01em; }
+.thread-head h2 .num { margin-left: 4px; color: var(--muted); font-weight: 600; }
+
+.thread-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 18px; -webkit-overflow-scrolling: touch; }
+.thread-post { display: grid; grid-template-columns: 36px 1fr; gap: 12px; padding: 4px 0 16px; border-bottom: 1px solid var(--line); }
+.thread-post .avatar { width: 36px; height: 36px; }
+.thread-post-title { margin-top: 2px; font-size: 15.5px; font-weight: 650; line-height: 1.35; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.thread-sort { display: inline-flex; gap: 4px; margin: 14px 0 6px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.thread-sort button { height: 30px; padding: 0 14px; border-radius: 999px; font: 600 13px var(--font); color: var(--muted); }
+.thread-sort button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+.thread-list { display: grid; }
+.reply { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-radius: 12px; }
+.thread-list > .reply + .reply { border-top: 1px solid var(--line); }
+.reply .avatar { width: 32px; height: 32px; font-size: 11.5px; }
+.reply-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 14px; line-height: 1.3; }
+.reply-meta strong { font-weight: 650; color: var(--ink); }
+.reply-meta span { font-size: 13px; color: var(--muted); }
+.reply-text { margin-top: 3px; font-size: 15px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.reply-actions { display: flex; align-items: center; gap: 4px; margin-top: 6px; margin-left: -8px; }
+.reply-actions button { display: inline-flex; align-items: center; gap: 5px; height: 32px; min-width: 32px; padding: 0 8px; border-radius: 999px; font: 600 13px var(--font); color: var(--muted); }
+.reply-actions button:hover { background: var(--surface-2); color: var(--ink); }
+.reply-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.reply-actions [data-clap][aria-pressed="true"] { color: var(--red-ink); }
+.reply-actions [data-clap][aria-pressed="true"] svg { animation: pop .45s var(--ease-spring); }
+/* nested replies hang off a thread line under the parent's avatar */
+.reply-kids { position: relative; display: grid; margin: 4px 0 0 -26px; padding-left: 26px; }
+.reply-kids::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 18px; width: 2px; border-radius: 2px; background: var(--line-2); }
+.reply-kids .reply { grid-template-columns: 26px minmax(0, 1fr); gap: 9px; padding: 8px 0 4px; }
+.reply-kids .avatar { width: 26px; height: 26px; font-size: 10px; }
+.reply-expand { margin: 2px 0 0; height: 32px; padding: 0; font: 650 13px var(--font); color: var(--accent); }
+.reply.fresh { animation: reply-new 1.6s var(--ease) both; }
+@keyframes reply-new { 0% { background: var(--accent-soft); transform: translateY(6px); opacity: 0; } 15% { opacity: 1; transform: none; } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+
+.thread-end { padding: 8px 0 4px; text-align: center; }
+.thread-more { height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font: 600 14px var(--font); color: var(--ink-2); }
+.thread-more:hover { background: var(--surface-2); }
+.thread-done { font-size: 13px; color: var(--muted); }
+.thread-empty { display: grid; justify-items: center; gap: 10px; padding: 28px 0 12px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.thread-empty strong { color: var(--ink); }
+.thread-empty .state-ball svg { width: 34px; height: 34px; }
+
+.thread-compose { border-top: 1px solid var(--line); padding: 10px 14px calc(10px + var(--safe-b)); background: var(--surface); border-radius: 0; }
+.replying { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px 44px; font-size: 13px; color: var(--muted); }
+.replying strong { color: var(--ink); font-weight: 650; }
+.replying button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
+.replying svg, .thread-head .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.compose-row { display: flex; align-items: flex-end; gap: 10px; }
+.compose-row .avatar { margin-bottom: 4px; }
+.compose-row textarea { flex: 1; min-height: 40px; max-height: 132px; padding: 9px 14px; resize: none; border: 1.5px solid transparent; border-radius: 20px; background: var(--surface-2); color: var(--ink); font: 400 16px/1.4 var(--font); transition: border-color .15s, background .15s; }
+.compose-row textarea::placeholder { color: var(--muted); }
+.compose-row textarea:focus { outline: none; border-color: var(--line-2); background: var(--surface); }
+.compose-row .send { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: var(--on-primary); transition: transform .15s var(--ease-spring), opacity .15s; }
+.compose-row .send:not(:disabled):active { transform: scale(.92); }
+.compose-row .send:disabled { background: var(--surface-3); color: var(--muted); }
+.compose-row .send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.guest-join { display: none; }
+.thread.as-guest .compose-row, .thread.as-guest .replying { display: none; }
+.thread.as-guest .guest-join { display: flex; }
+
+@media (min-width: 900px) {
+  .thread-panel { left: auto; top: 0; width: 460px; height: auto; border-radius: 22px 0 0 22px; animation-name: thread-in; }
+  .thread.closing .thread-panel { animation-name: thread-out; }
+  .thread-grab { display: none; }
+  .thread-head { padding: 16px 14px 10px 24px; cursor: default; }
+  .thread-scroll { padding: 0 24px 20px; }
+  .thread-compose { padding: 12px 18px 16px; }
+}
+@keyframes thread-in { from { transform: translateX(100%); } }
+@keyframes thread-out { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .thread-panel, .thread-scrim, .reply.fresh { animation: none !important; } }
+
+/* the top reply under a post: one line, and the way into the thread */
+.fp-teaser { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 12px; text-align: left; color: var(--ink-2); font-size: 13.5px; transition: background .15s; }
+.fp-teaser:hover { background: var(--surface-2); }
+.fp-teaser .avatar { width: 22px; height: 22px; font-size: 9px; }
+.fp-teaser .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-teaser strong { font-weight: 650; color: var(--ink); }
+.fp-teaser .all { flex: none; font-weight: 600; color: var(--muted); font-size: 13px; }
