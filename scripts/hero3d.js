@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // All shots built by tools/blender (build_cover.py --shot <name>); pick one with ?shot=<name>
 // The one shot: the sweep (model and where the ball goes off the bat)
-const SHOTS = { sweep: { model: '/assets/3d/sweep-9b7ba013.glb', launch: [0.577, -0.816, 3] } };
+const SHOTS = { sweep: { model: '/assets/3d/sweep-e79807e5.glb', launch: [0.577, -0.816, 3] } };
 const SHOT = SHOTS.sweep;
 const host = document.getElementById('heroScene');
 const $ = (id) => document.getElementById(id);
