@@ -14,13 +14,14 @@ def k(t, **kw):
     return d
 
 
-# Relaxed guard between deliveries (hands set for the full-size bat, toe resting on the ground). Both gloves stay on the handle and the eyes stay level.
-GUARD = k(0, hip=(.015, .01, -.06), hinge=0, grip=(.02, .34, 0.8197),
-          bat=((-0.26, .18, -.95), (.95, .12, -.15)), look=(12, .15, 1.7))
-LIFT = dict(GUARD, hip=(.018, .01, -.048), hinge=1, grip=(.065, .35, 0.8681),
-            bat=((-0.51, .25, -.82), (.83, .14, -.51)))
+# Relaxed guard between deliveries: hands resting in front of the front thigh, arms hanging with soft elbows,
+# wrists nearly straight (searched in .work/guard-search2.py: top wrist 21 deg, bottom 13 deg), the bat leaning back
+# with its toe resting on the ground beside his back foot, face toward the bowler.
+GUARD = k(0, hip=(.015, .01, -.06), hinge=0, grip=(0.05, 0.4, 0.77),
+          bat=((-0.438, 0.044, -0.898), (0.896, 0.099, -0.432)), look=(12, .15, 1.7), elbow_l=(0, 1, 0))
+LIFT = dict(GUARD, hip=(.018, .01, -.048), hinge=1, grip=(0.080, 0.400, 0.8198))
 TAP = [GUARD, dict(LIFT, t=.34), dict(GUARD, t=.54), dict(GUARD, t=.63),
-       dict(LIFT, t=.87, grip=(.065, .35, 0.8531)), dict(GUARD, t=1.08)]
+       dict(LIFT, t=.87, grip=(0.080, 0.400, 0.8048)), dict(GUARD, t=1.08)]
 
 
 # Each shot is matched phase by phase against real footage (slow-motion nets and broadcast clips, side and

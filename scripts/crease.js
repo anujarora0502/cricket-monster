@@ -15,8 +15,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const MODEL = '/assets/3d/sweep-f5397c7d.glb';
-const TAP = '/assets/3d/shot-tap-fa454908.glb';
-const REST = '/assets/3d/rest-pose.json?v=4a8a0ac1';   // two-handed guard between deliveries
+const TAP = '/assets/3d/shot-tap-dd66d480.glb';
+const REST = '/assets/3d/rest-pose.json?v=e04e6480';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 // his frame on the ground: toward the bowler, toward the off side, toward the leg side
@@ -481,6 +481,15 @@ export function createCrease(host, opts = {}) {
     state: () => ({ rest: +S.rest.toFixed(3), restTo: S.restTo, mode: S.mode, tapping: S.idlePlaying }),
     // test hook: centimetres between the top glove and his left hand, and from the bat's toe to the ground
     gloveGap: () => { if (!root) return null; root.updateMatrixWorld(true); const g = root.getObjectByName('glove_top').getWorldPosition(V()), h = root.getObjectByName('hand_l').getWorldPosition(V()); return +(g.distanceTo(h) * 100).toFixed(1); },
+    // test hook: bat and body sizes in metres (the bat from handle top to toe, his height from the floor to the top of the head bone)
+    measure: () => {
+      if (!root) return null; root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(bat), size = bb.getSize(V()), blades = new THREE.Box3().setFromObject(blade).getSize(V());
+      const w = (n) => root.getObjectByName(n)?.getWorldPosition(V());
+      const r3 = (v) => v && v.toArray().map((x) => +x.toFixed(3));
+      const handle = root.getObjectByName('bat_handle'), hb = handle ? new THREE.Box3().setFromObject(handle) : null;
+      return { batBox: r3(size), bladeBox: r3(blades), handleBox: hb && r3(hb.getSize(V())), head: r3(w('head')), handL: r3(w('hand_l')), handR: r3(w('hand_r')), footL: r3(w('foot_l')), pelvis: r3(w('pelvis')), scale: r3(root.scale) };
+    },
     toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade); return +(bb.min.y * 100).toFixed(1); },
     reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
     refit: () => fit(),
