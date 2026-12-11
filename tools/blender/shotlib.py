@@ -192,6 +192,20 @@ class Rig:
         g = self.C0 + F(k["grip"])
         Mb = Rb.to_4x4()
         Mb.translation = g - Rb @ self.grip_local["l"]
+        # Keep the rigid handle inside both arms' reach as the shoulders rotate.
+        # Constrain one shared bat transform so neither wrist separates at the finish.
+        for _ in range(6):
+            correction = 0.0
+            for side in "lr":
+                upper, lower = "upperarm_" + side, "lowerarm_" + side
+                reach = (self.tw(upper) - self.hw(upper)).length + (self.tw(lower) - self.hw(lower)).length - .004
+                offset = Mb @ self.grip_local[side] - self.hw(upper)
+                excess = offset.length - reach
+                if excess > 0:
+                    Mb.translation -= offset.normalized() * excess
+                    correction = max(correction, excess)
+            if correction < .0001:
+                break
         self.bat.matrix_world = Mb
         self.upd()
         # arms to the handle, hands turned on it as in the stance

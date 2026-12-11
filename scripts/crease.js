@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-e79807e5.glb';
+const MODEL = '/assets/3d/sweep-5495b22b.glb';
 const TAP = '/assets/3d/shot-tap-542e215e.glb';
 const REST = '/assets/3d/rest-pose.json?v=6010f476';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
@@ -23,7 +23,7 @@ const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
 // each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
-const SHOT_FILES = { 1: '/assets/3d/shot-push-a2e81c55.glb', 2: '/assets/3d/shot-clip-454f933b.glb', 6: '/assets/3d/shot-loft-165a4537.glb' };
+const SHOT_FILES = { 1: '/assets/3d/shot-push-89b75db2.glb', 2: '/assets/3d/shot-clip-31a7bea5.glb', 6: '/assets/3d/shot-loft-12da109f.glb' };
 const SHOT_CONTACT = 1.0;
 const STRIKES = {
   1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
