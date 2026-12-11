@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-c93d370a.glb';
+const MODEL = '/assets/3d/sweep-09bb173b.glb';
 const TAP = '/assets/3d/shot-tap-e5425f86.glb';
 const REST = '/assets/3d/rest-pose.json?v=aa9624b9';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
@@ -39,6 +39,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createCrease(host, opts = {}) {
+  let timeScale = 1;   // slow motion for the shots page
   const region = opts.region || (() => ({ x: 0, y: 0, w: host.clientWidth, h: host.clientHeight }));
   const framePoses = opts.framePoses || [0, T_RAISE];
   const margin = opts.margin || 1.12;
@@ -396,7 +397,7 @@ export function createCrease(host, opts = {}) {
   }
   function step(now) {
     raf = 0;
-    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const dt = Math.min(0.05, (now - (last || now)) / 1000) * timeScale; last = now;
     S.clock += dt;
     for (let i = timeline.length - 1; i >= 0; i--) if (timeline[i].at <= S.clock) { const f = timeline[i].fn; timeline.splice(i, 1); f(); }
     if (glide(dt)) dirty = true;
@@ -545,5 +546,7 @@ export function createCrease(host, opts = {}) {
     // frame him for what can happen next: 'stand', a shot's runs, or null for everything
     frame: (f) => ready.then(() => shotsReady).then(() => { focus = f; fit(); }),
     pause: (p) => { running = !p && !reduce; if (running) schedule(); },
+    // play everything at this speed (1 = real time, 0.25 = quarter speed)
+    speed: (k) => { timeScale = Math.min(Math.max(+k || 1, 0.05), 2); },
   };
 }
