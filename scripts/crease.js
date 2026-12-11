@@ -14,16 +14,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-5d88fe23.glb';
-const TAP = '/assets/3d/shot-tap-542e215e.glb';
-const REST = '/assets/3d/rest-pose.json?v=6010f476';   // two-handed guard between deliveries
+const MODEL = '/assets/3d/sweep-c93d370a.glb';
+const TAP = '/assets/3d/shot-tap-e5425f86.glb';
+const REST = '/assets/3d/rest-pose.json?v=aa9624b9';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 // his frame on the ground: toward the bowler, toward the off side, toward the leg side
 const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
 // each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
-const SHOT_FILES = { 1: '/assets/3d/shot-push-89b75db2.glb', 2: '/assets/3d/shot-clip-31a7bea5.glb', 6: '/assets/3d/shot-loft-12da109f.glb' };
+const SHOT_FILES = { 1: '/assets/3d/shot-push-7c5ad804.glb', 2: '/assets/3d/shot-clip-4bc7d5d0.glb', 6: '/assets/3d/shot-loft-bf0e972a.glb' };
 const SHOT_CONTACT = 1.0;
 const STRIKES = {
   1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
@@ -166,18 +166,26 @@ export function createCrease(host, opts = {}) {
     mixer.setTime(0.0001); mixer.setTime(0);
     if (rest) restPose = parts.map((o, j) => { const v = rest[o.name]; return v ? [new THREE.Quaternion().fromArray(v.q || frames[0][j][0].toArray()), v.p ? V().fromArray(v.p) : frames[0][j][1].clone()] : frames[0][j]; });
     if (tap) {
-      sweepActions.forEach(action => { action.enabled = false; });
-      const actions = tap.animations.map(clip => mixer.clipAction(clip).play());
-      // the tap's own length (the built tap eases up, down, pauses and taps again)
-      tapLen = Math.max(...tap.animations.map((c) => c.duration));
-      const count = Math.round(tapLen / STEP);
+      // Sample on the tap's own skeleton. Constant channels live on its
+      // nodes and can differ from the sweep's starting bat and wrist angles.
+      const tapMixer = new THREE.AnimationMixer(tap.scene);
+      const tapParts = parts.map(part => tap.scene.getObjectByName(part.name));
+      tapLen = Math.max(...tap.animations.map(clip => clip.duration));
+      const tracks = tap.animations.flatMap(clip => clip.tracks);
+      const action = tapMixer.clipAction(new THREE.AnimationClip('Crease taps', tapLen, tracks));
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.play();
+      const count = Math.ceil(tapLen / STEP);
       for (let i = 0; i <= count; i++) {
-        mixer.setTime(Math.min(i * STEP, tapLen - 0.001));
-        tapFrames.push(snap());
+        tapMixer.setTime(Math.min(i * STEP, tapLen));
+        tapFrames.push(tapParts.map((part, j) => part
+          ? [part.quaternion.clone(), part.position.clone()]
+          : (restPose || frames[0])[j]));
       }
-      actions.forEach(action => action.stop());
-      sweepActions.forEach(action => { action.enabled = true; });
-      mixer.setTime(0);
+      restPose = tapFrames[0];
+      tapMixer.stopAllAction();
+      tapMixer.uncacheRoot(tap.scene);
     }
   }
   const qa = new THREE.Quaternion(), pa = V(), tapQ = new THREE.Quaternion(), tapP = V();
@@ -296,7 +304,7 @@ export function createCrease(host, opts = {}) {
     else if (kind === 'look-up') { S.glanceUntil = S.clock + 2.2; S.pitchTo = -0.14; S.yawTo = -0.25; }
     else if (kind === 'ready') { S.glanceUntil = S.clock + 0.9; S.yawTo = 0; S.pitchTo = 0; startTaps(T_TAP1, 1.6); }
   }
-  function startTaps(end = T_TAPS, speed = 1) { S.idlePlaying = true; S.idleT = 0; S.tapEnd = end; S.tapSpeed = speed; }
+  function startTaps(end = T_TAPS, speed = 1) { if (S.idlePlaying) return; S.idlePlaying = true; S.idleT = 0; S.tapEnd = end; S.tapSpeed = speed; }
 
   // the delivery and the shot (Daily Monster result)
   const G = 9.81;
@@ -443,7 +451,7 @@ export function createCrease(host, opts = {}) {
     const M0 = tmpM.copy(handR.matrixWorld), B0 = tmpM2.copy(bat.matrixWorld);
     if (S.mode === 'idle') {
       if (S.lift) { const wp = pelvis.getWorldPosition(V()); wp.y += S.lift; pelvis.parent.updateWorldMatrix(true, false); pelvis.position.copy(pelvis.parent.worldToLocal(wp)); pelvis.updateMatrixWorld(true); }
-      turnWorld(spine2, 0, Math.sin(S.clock * 1.6) * 0.012);   // breathing
+      turnWorld(spine2, 0, Math.sin(S.clock * 1.6) * 0.012 * (1 - S.rest));   // breathing
       root.updateMatrixWorld(true);
       handR.updateWorldMatrix(true, false);
       const fixed = handR.matrixWorld.clone().multiply(M0.clone().invert()).multiply(B0);
@@ -531,7 +539,7 @@ export function createCrease(host, opts = {}) {
       const handle = root.getObjectByName('bat_handle'), hb = handle ? new THREE.Box3().setFromObject(handle) : null;
       return { batBox: r3(size), bladeBox: r3(blades), handleBox: hb && r3(hb.getSize(V())), head: r3(w('head')), handL: r3(w('hand_l')), handR: r3(w('hand_r')), footL: r3(w('foot_l')), pelvis: r3(w('pelvis')), scale: r3(root.scale) };
     },
-    toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade); return +(bb.min.y * 100).toFixed(1); },
+    toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade, true); return +(bb.min.y * 100).toFixed(1); },
     reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
     refit: () => fit(),
     // frame him for what can happen next: 'stand', a shot's runs, or null for everything
