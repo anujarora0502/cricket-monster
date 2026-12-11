@@ -14,16 +14,18 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-09bb173b.glb';
-const TAP = '/assets/3d/shot-tap-e5425f86.glb';
+const MODEL = '/assets/3d/sweep-6f0317d3.glb';
+const TAP = '/assets/3d/shot-tap-cf9ee669.glb';
 const REST = '/assets/3d/rest-pose.json?v=aa9624b9';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
+const RET_HOLD = 0.35, RET_TIME = 1.1;   // after a shot: a beat on the finish, then back into his stance
+// (by then the struck ball has left the picture)
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 // his frame on the ground: toward the bowler, toward the off side, toward the leg side
 const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
 // each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
-const SHOT_FILES = { 1: '/assets/3d/shot-push-7c5ad804.glb', 2: '/assets/3d/shot-clip-4bc7d5d0.glb', 6: '/assets/3d/shot-loft-bf0e972a.glb' };
+const SHOT_FILES = { 1: '/assets/3d/shot-push-6b9b8bba.glb', 2: '/assets/3d/shot-clip-4bc7d5d0.glb', 6: '/assets/3d/shot-loft-bf0e972a.glb' };
 const SHOT_CONTACT = 1.0;
 const STRIKES = {
   1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
@@ -427,6 +429,12 @@ export function createCrease(host, opts = {}) {
     } else {
       S.clipT += dt;
       mixer.setTime(Math.min(S.clipT, S.dur - 0.001));
+      // after the follow-through he settles back into his stance (no freezing on the finish)
+      const back = S.clipT - S.dur - RET_HOLD;
+      if (back > 0) {
+        const k = smooth(clamp(back / RET_TIME, 0, 1));
+        for (let j = 0; j < parts.length; j++) { parts[j].quaternion.slerp(frames[0][j][0], k); parts[j].position.lerp(frames[0][j][1], k); }
+      }
       let p = S.ball && S.ball(S.clipT);
       if (S.mode === 'sweep' && S.clipT >= S.tc) {
         if (!S.sim && S.contact) {
@@ -444,7 +452,13 @@ export function createCrease(host, opts = {}) {
       ballMesh.visible = !!p; if (p) { ballMesh.position.copy(p); ballMesh.rotation.x -= dt * (S.sim ? Math.hypot(S.sim.v.x, S.sim.v.z) * 2.5 : 30); }
       for (const b of bails) if (b.userData.v) { b.userData.v.y -= G * dt; b.position.addScaledVector(b.userData.v, dt); b.rotation.x += b.userData.w.x * dt; b.rotation.z += b.userData.w.z * dt; if (b.position.y < 0.01) { b.position.y = 0.01; b.userData.v.multiplyScalar(0.35); b.userData.v.y = Math.abs(b.userData.v.y) * 0.4; b.userData.w.multiplyScalar(0.5); } }
       for (const s of stumps) if (s.userData.tilt) { const tl = s.userData.tilt; tl.t = Math.min(1, tl.t + dt * 5); s.quaternion.setFromAxisAngle(tl.axis, tl.to * (1 - Math.pow(1 - tl.t, 3))); s.position.y = 0.355 * Math.cos(tl.to * tl.t); }
-      if (S.clipT > S.dur + 1.2 && S.mode !== 'held' && !(S.sim && S.sim.live)) { if (S.onCall) { S.onCall(); S.onCall = null; } S.mode = 'held'; ballMesh.visible = false; }
+      if (S.clipT > S.dur + RET_HOLD + RET_TIME) {
+        // back in his stance: hand over to the idle behaviour (rest, taps, glances); a ball still in the air flies on
+        if (S.onCall) { S.onCall(); S.onCall = null; }
+        ballMesh.visible = false; S.ball = null; S.sim = null;
+        S.mode = 'idle'; S.rest = 0; S.restTo = opts.resting ? 1 : 0; S.idlePlaying = false; S.idleHold = 1.2; S.glanceUntil = S.clock + 1; S.yaw = S.pitch = S.yawTo = S.pitchTo = 0; S.lift = S.liftTo = 0;
+        useShot(0); applyPose(0, 0, 0);
+      }
     }
     root.updateMatrixWorld(true);
     // small moves on top, with the bat kept in his hands
