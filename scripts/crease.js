@@ -14,16 +14,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-f5397c7d.glb';
-const TAP = '/assets/3d/shot-tap-dd66d480.glb';
-const REST = '/assets/3d/rest-pose.json?v=e04e6480';   // two-handed guard between deliveries
+const MODEL = '/assets/3d/sweep-9b7ba013.glb';
+const TAP = '/assets/3d/shot-tap-542e215e.glb';
+const REST = '/assets/3d/rest-pose.json?v=6010f476';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 // his frame on the ground: toward the bowler, toward the off side, toward the leg side
 const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
 // each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
-const SHOT_FILES = { 1: '/assets/3d/shot-push-a316cf9a.glb', 2: '/assets/3d/shot-clip-85450664.glb', 6: '/assets/3d/shot-loft-8e7bf95f.glb' };
+const SHOT_FILES = { 1: '/assets/3d/shot-push-89d59006.glb', 2: '/assets/3d/shot-clip-0d628ff2.glb', 6: '/assets/3d/shot-loft-aeb11c33.glb' };
 const SHOT_CONTACT = 1.0;
 const STRIKES = {
   1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
@@ -151,13 +151,13 @@ export function createCrease(host, opts = {}) {
 
   /* ---------------- the batter ---------------- */
   let root, mixer, bones = [], bat, handR, head, neck, pelvis, spine2, blade, sweet, duration = 4.1;
-  let sweepActions = [], shotActions = {}, shotPts = [];
+  let sweepActions = [], shotActions = {}, shotPts = [], shotPtsBy = {};
   // A clean copy of the recorded poses, taken once. Idle always rebuilds his pose from this, so nothing done on
   // top (a head turn, a lift) can carry over into the next frame. (The mixer only rewrites a value when it changes,
   // so reading the pose back from the skeleton would keep yesterday's head turn and let turns pile up.)
   const STEP = 1 / 60; let parts = [], frames = [], raisePose = null, restPose = null;
 
-  const tapFrames = [];
+  const tapFrames = []; let tapLen = 1.08;
   const snap = () => parts.map((o) => [o.quaternion.clone(), o.position.clone()]);
   function cachePoses(rest, tap) {
     parts = [...bones, bat];
@@ -168,9 +168,11 @@ export function createCrease(host, opts = {}) {
     if (tap) {
       sweepActions.forEach(action => { action.enabled = false; });
       const actions = tap.animations.map(clip => mixer.clipAction(clip).play());
-      const count = Math.round(1.08 / STEP);
+      // the tap's own length (the built tap eases up, down, pauses and taps again)
+      tapLen = Math.max(...tap.animations.map((c) => c.duration));
+      const count = Math.round(tapLen / STEP);
       for (let i = 0; i <= count; i++) {
-        mixer.setTime(Math.min(i * STEP, 1.079));
+        mixer.setTime(Math.min(i * STEP, tapLen - 0.001));
         tapFrames.push(snap());
       }
       actions.forEach(action => action.stop());
@@ -199,34 +201,70 @@ export function createCrease(host, opts = {}) {
   }
 
   /* ---------------- framing ---------------- */
-  const guardPoints = [];
+  const guardPoints = [], standPoints = [];
+  // what the camera keeps in frame: null = every pose he can reach; 'stand' = his stance, rest and taps only
+  // (while no shot can be played, so he can be framed bigger); a number = his stance plus that shot
+  let focus = null;
   let stanceCenter;
   function measureGuard() {
     for (const t of framePoses) { mixer.setTime(t); root.updateMatrixWorld(true); for (const b of bones) guardPoints.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); guardPoints.push(bb.min.clone(), bb.max.clone()); }
-    if (restPose) { applyPose(0, 0, 1); root.updateMatrixWorld(true); for (const b of bones) guardPoints.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); guardPoints.push(bb.min.clone(), bb.max.clone()); }
+    const grab = (into) => { root.updateMatrixWorld(true); for (const b of bones) into.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); into.push(bb.min.clone(), bb.max.clone()); };
+    mixer.setTime(0); grab(standPoints); applyPose(0, 1); grab(standPoints);
+    if (restPose) { applyPose(0, 0, 1); grab(guardPoints); grab(standPoints); for (let i = 0; i < tapFrames.length; i += 6) { applyPose(0, 0, 1, i * STEP); grab(standPoints); } }
     mixer.setTime(0); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
     stanceCenter = pelvis.getWorldPosition(V());
   }
-  function fit() {
-    if (!root) return;
-    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    const r = region();
-    camera.aspect = r.w / r.h;
-    camera.fov = camera.aspect < 0.9 ? 26 : camera.aspect < 1.3 ? 23 : 21;
-    camera.setViewOffset(r.w, r.h, -r.x, -r.y, w, h);
-    camera.updateProjectionMatrix();
-    const pts = [...guardPoints, ...shotPts];
+  // The camera glides to each new framing (0.5 s) instead of cutting, and the canvas is only resized once the
+  // page has settled: a resize clears the canvas, and views animate their layout in, so resizing on every step
+  // of that would flash. Until then the canvas just stretches the few pixels.
+  const cam = { cur: null, from: null, to: null, t: 1 };
+  let sizeT = 0;
+  function frameFor(r) {
+    const aspect = r.w / r.h, fov = aspect < 0.9 ? 26 : aspect < 1.3 ? 23 : 21;
+    const pts = focus === null ? [...guardPoints, ...shotPts] : focus === 'stand' ? standPoints : [...standPoints, ...(shotPtsBy[focus] || guardPoints)];
     const fwd = CAM_DIR.clone().negate(), right = V().crossVectors(fwd, V(0, 1, 0)).normalize(), up = V().crossVectors(right, fwd);
-    const vf = camera.fov * Math.PI / 180, tv = Math.tan(vf / 2) / margin, th = Math.tan(vf / 2) * camera.aspect / margin;
+    const vf = fov * Math.PI / 180, tv = Math.tan(vf / 2) / margin, th = Math.tan(vf / 2) * aspect / margin;
     const c = new THREE.Box3().setFromPoints(pts).getCenter(V());
     for (let it = 0; it < 2; it++) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const q of pts) { const rr = q.clone().sub(c); const x = rr.dot(right), y = rr.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } c.addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2); }
     c.addScaledVector(right, stanceCenter.clone().sub(c).dot(right));
     let d = 0; for (const q of pts) { const rr = q.clone().sub(c); const z = rr.dot(fwd); d = Math.max(d, Math.abs(rr.dot(right)) / th - z, Math.abs(rr.dot(up)) / tv - z); }
-    camera.position.copy(c).addScaledVector(CAM_DIR, d); camera.lookAt(c);
+    return { r: { ...r }, fov, c, d, W: host.clientWidth, H: host.clientHeight };
+  }
+  function applyCam(f) {
+    // the framing is kept relative to the stadium's size, so a late canvas resize doesn't shift the picture
+    const w = host.clientWidth, h = host.clientHeight, sx = w / (f.W || w), sy = h / (f.H || h);
+    camera.aspect = (f.r.w * sx) / (f.r.h * sy); camera.fov = f.fov;
+    camera.setViewOffset(f.r.w * sx, f.r.h * sy, -f.r.x * sx, -f.r.y * sy, w, h);
+    camera.updateProjectionMatrix();
+    camera.position.copy(f.c).addScaledVector(CAM_DIR, f.d); camera.lookAt(f.c);
     placeTowers();
-    dirty = true;
-    if (reduce) renderer.render(scene, camera);
+  }
+  function mixCam(a, b, k) {
+    const m = (x, y) => x + (y - x) * k;
+    return { r: { x: m(a.r.x, b.r.x), y: m(a.r.y, b.r.y), w: m(a.r.w, b.r.w), h: m(a.r.h, b.r.h) }, fov: m(a.fov, b.fov), c: a.c.clone().lerp(b.c, k), d: m(a.d, b.d), W: m(a.W, b.W), H: m(a.H, b.H) };
+  }
+  function resizeNow() {
+    const w = host.clientWidth, h = host.clientHeight, cur = renderer.getSize(V());
+    if (w && h && (cur.x !== w || cur.y !== h)) { renderer.setSize(w, h, false); if (cam.cur) applyCam(cam.cur); renderer.render(scene, camera); }
+  }
+  function fit() {
+    if (!root) return;
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    const cur = renderer.getSize(V());
+    if (!cam.cur) renderer.setSize(w, h, false);
+    else if (cur.x !== w || cur.y !== h) { clearTimeout(sizeT); sizeT = setTimeout(resizeNow, 260); }
+    const to = frameFor(region());
+    if (!cam.cur || reduce || !running) { cam.cur = to; cam.t = 1; applyCam(to); }
+    else { cam.from = cam.cur; cam.to = to; cam.t = 0; }
+    dirty = true; schedule();
+    renderer.render(scene, camera);
+  }
+  function glide(dt) {
+    if (cam.t >= 1) return false;
+    cam.t = Math.min(1, cam.t + dt / 0.5);
+    const k = cam.t * cam.t * (3 - 2 * cam.t);
+    cam.cur = mixCam(cam.from, cam.to, k); applyCam(cam.cur);
+    return true;
   }
 
   /* ---------------- behaviour ---------------- */
@@ -353,7 +391,8 @@ export function createCrease(host, opts = {}) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     S.clock += dt;
     for (let i = timeline.length - 1; i >= 0; i--) if (timeline[i].at <= S.clock) { const f = timeline[i].fn; timeline.splice(i, 1); f(); }
-    const busy = S.mode !== 'idle' || S.idlePlaying || S.rest !== S.restTo || Math.abs(S.raise - S.raiseTo) > 0.002 || S.nodT >= 0 || timeline.length || Math.abs(S.yaw - S.yawTo) > 0.002 || Math.abs(S.pitch - S.pitchTo) > 0.002;
+    if (glide(dt)) dirty = true;
+    const busy = cam.t < 1 || S.mode !== 'idle' || S.idlePlaying || S.rest !== S.restTo || Math.abs(S.raise - S.raiseTo) > 0.002 || S.nodT >= 0 || timeline.length || Math.abs(S.yaw - S.yawTo) > 0.002 || Math.abs(S.pitch - S.pitchTo) > 0.002;
     // idle: 30 fps is plenty and saves battery
     if (!busy && !dirty && (frameSkip = (frameSkip + 1) % 2)) { S.idleHold -= dt; schedule(); return; }
     if (S.mode === 'idle') {
@@ -365,7 +404,7 @@ export function createCrease(host, opts = {}) {
           S.idleT = 0; S.idlePlaying = false; S.idleHold = 1.25 + Math.random() * 1.3;
         }
       } else if (S.rest === S.restTo && (S.idleHold -= dt) <= 0) {
-        startTaps(S.rest > .5 ? 1.08 : T_TAPS);
+        startTaps(S.rest > .5 ? tapLen : T_TAPS);
       }
       // glances round the ground, or follow the pointer
       if (S.clock > S.glanceUntil) {
@@ -458,7 +497,9 @@ export function createCrease(host, opts = {}) {
     }).catch(() => {})))).then(() => {
       for (const runs of Object.keys(shotActions)) {
         useShot(+runs);
-        for (const t of [0.36, 0.7, 1.0, 1.26, 1.4, 1.62, S.dur - 0.01]) { mixer.setTime(Math.min(t, S.dur - 0.01)); root.updateMatrixWorld(true); for (const b of bones) shotPts.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); shotPts.push(bb.min.clone(), bb.max.clone()); }
+        const own = shotPtsBy[runs] = [];
+        for (let t = 0.2; t < S.dur + 0.05; t += 0.1) { mixer.setTime(Math.min(t, S.dur - 0.01)); root.updateMatrixWorld(true); for (const b of bones) own.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); own.push(bb.min.clone(), bb.max.clone()); }
+        shotPts.push(...own);
       }
       useShot(0); mixer.setTime(0); applyPose(0, 0, S.rest); fit();
     });
@@ -493,6 +534,8 @@ export function createCrease(host, opts = {}) {
     toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade); return +(bb.min.y * 100).toFixed(1); },
     reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
     refit: () => fit(),
+    // frame him for what can happen next: 'stand', a shot's runs, or null for everything
+    frame: (f) => ready.then(() => shotsReady).then(() => { focus = f; fit(); }),
     pause: (p) => { running = !p && !reduce; if (running) schedule(); },
   };
 }

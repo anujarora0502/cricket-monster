@@ -235,7 +235,9 @@ class Rig:
     def lerp_key(a, b, t):
         e = t * t * (3 - 2 * t)
         # Carry bat speed through impact. Smoothstep alone stops at every sampled pose.
-        if b["t"] == 1.0 and a["t"] < 1.0:
+        if a.get("ease") and b.get("ease"):
+            pass                                   # idle moves (the taps): eased in and out at every key
+        elif b["t"] == 1.0 and a["t"] < 1.0:
             e = t * t
         elif a["t"] == 1.0 and b["t"] > 1.0:
             e = t * (2 - t)
@@ -245,7 +247,7 @@ class Rig:
         out = {}
         for key in a:
             va, vb = a[key], b.get(key, a[key])
-            if key == "t":
+            if key in ("t", "ease"):
                 continue
             if key == "bat":
                 out[key] = va if e < 0 else None   # handled by the caller (slerp)

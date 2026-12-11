@@ -14,14 +14,16 @@ def k(t, **kw):
     return d
 
 
-# Relaxed guard between deliveries: hands resting in front of the front thigh, arms hanging with soft elbows,
-# wrists nearly straight (searched in .work/guard-search2.py: top wrist 21 deg, bottom 13 deg), the bat leaning back
-# with its toe resting on the ground beside his back foot, face toward the bowler.
-GUARD = k(0, hip=(.015, .01, -.06), hinge=0, grip=(0.05, 0.4, 0.77),
-          bat=((-0.438, 0.044, -0.898), (0.896, 0.099, -0.432)), look=(12, .15, 1.7), elbow_l=(0, 1, 0))
-LIFT = dict(GUARD, hip=(.018, .01, -.048), hinge=1, grip=(0.080, 0.400, 0.8198))
-TAP = [GUARD, dict(LIFT, t=.34), dict(GUARD, t=.54), dict(GUARD, t=.63),
-       dict(LIFT, t=.87, grip=(0.080, 0.400, 0.8048)), dict(GUARD, t=1.08)]
+# Relaxed guard between deliveries: hands resting in front of the front thigh, arms hanging with soft elbows that
+# fold the same way as his stance's (searched in .work/guard-search3.py: top wrist 27 deg, bottom 13 deg, both elbows
+# bent about 15 deg), the bat leaning back with its toe resting on the ground beside his back foot, face to the bowler.
+GUARD = k(0, hip=(.015, .01, -.06), hinge=0, grip=(0.05, 0.4, 0.7698),
+          bat=((-0.438, 0.044, -0.898), (0.896, 0.099, -0.432)), look=(12, .15, 1.7), elbow_l=(0.2, 0.7, -0.7), ease=1)
+LIFT = dict(GUARD, hip=(.018, .01, -.048), hinge=1, grip=(0.085, 0.400, 0.8498))
+# Tapping the bat while he waits: an eased lift of about 8 cm, down onto the pitch, a pause there, a smaller second
+# tap, then still. Every key eases in and out (ease=1), so the bat never snaps off the ground.
+TAP = [GUARD, dict(LIFT, t=.38), dict(GUARD, t=.66), dict(GUARD, t=.92),
+       dict(LIFT, t=1.22, grip=(0.075, 0.400, 0.8198)), dict(GUARD, t=1.5), dict(GUARD, t=1.9)]
 
 
 # Each shot is matched phase by phase against real footage (slow-motion nets and broadcast clips, side and
@@ -50,13 +52,14 @@ PUSH = [
     {'t': 0.4, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.0, 0.36, 0.98), 'bat': ((-0.15, 0.25, 0.96), (0.3, 0.95, -0.05)), 'look': (12, 0.2, 1.4)},
     {'t': 0.74, 'hip': (0.14, 0.01, -0.03), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0.24, 0.03, 0.07), 'fr': (0, 0, 0), 'toe_l': 10, 'toe_r': 0, 'grip': (0.1, 0.34, 1.0), 'bat': ((-0.12, 0.2, 0.97), (0.3, 0.95, -0.05)), 'look': (1.6, 0.3, 0.2), 'hinge': 14, 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
     {'t': 0.9, 'hip': (0.28, 0.02, -0.07), 'yaw': 0, 'lean': (8, 2), 'twist': 0, 'fl': (0.45, 0.05, 0), 'fr': (0, 0, 0), 'toe_l': 18, 'toe_r': 8, 'grip': (0.688, 0.27, 0.97), 'bat': ((-0.035, 0.0, -0.999), (0.999, 0.0, -0.035)), 'look': (1.0, 0.25, 0.1), 'hinge': 34, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.0, 'hip': (0.32, 0.02, -0.09), 'yaw': 0, 'lean': (10, 2), 'twist': 0, 'fl': (0.45, 0.05, 0), 'fr': (0, 0, 0), 'toe_l': 18, 'toe_r': 8, 'grip': (0.91, 0.25, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.99, 0.0, -0.139)), 'look': (0.85, 0.2, 0.05), 'hinge': 44, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.3, 'hip': (0.32, 0.02, -0.09), 'yaw': 0, 'lean': (10, 2), 'twist': 0, 'fl': (0.45, 0.05, 0), 'fr': (0, 0, 0), 'toe_l': 18, 'toe_r': 8, 'grip': (0.91, 0.25, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.99, 0.0, -0.139)), 'look': (0.95, 0.2, 0.02), 'hinge': 44, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
+    {'t': 1.0, 'hip': (0.32, 0.02, -0.09), 'yaw': 0, 'lean': (10, 2), 'twist': 0, 'fl': (0.45, 0.05, 0), 'fr': (0, 0, 0), 'toe_l': 18, 'toe_r': 8, 'grip': (0.91, 0.25, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.99, 0.0, -0.139)), 'look': (1.25, 0.2, 0.25), 'hinge': 44, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
+    {'t': 1.3, 'hip': (0.32, 0.02, -0.09), 'yaw': 0, 'lean': (10, 2), 'twist': 0, 'fl': (0.45, 0.05, 0), 'fr': (0, 0, 0), 'toe_l': 18, 'toe_r': 8, 'grip': (0.91, 0.25, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.99, 0.0, -0.139)), 'look': (1.3, 0.2, 0.25), 'hinge': 44, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
     {'t': 2.2, 'hip': (0.32, 0.02, -0.09), 'yaw': 0, 'lean': (10, 2), 'twist': 0, 'fl': (0.45, 0.05, 0), 'fr': (0, 0, 0), 'toe_l': 18, 'toe_r': 8, 'grip': (0.91, 0.25, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.99, 0.0, -0.139)), 'look': (2.5, 1.2, 0.0), 'hinge': 44, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
 ]
 
 # 2 runs: the flick off the pads (matched to Kohli's flick coaching footage). Down straight like a defence; at contact,
-# in front of the front pad, the wrists turn the face to midwicket and the bat comes through and up over the front shoulder.
+# in front of the front pad, the wrists turn the face to midwicket and the bat wraps round over the front shoulder,
+# toe pointing behind him. Follow-through keys solved in .work/followfix.py so his arms stay >= 4 cm off the helmet.
 CLIP = [
     {'t': 0.0, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.049, 0.347, 0.798), 'bat': ((-0.565, 0.123, -0.816), (0.825, 0.084, -0.558)), 'look': (12, 0.2, 1.4)},
     {'t': 0.4, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (-0.02, 0.35, 1.02), 'bat': ((-0.15, 0.25, 0.96), (0.3, 0.95, -0.05)), 'look': (12, 0.2, 1.4)},
@@ -65,15 +68,16 @@ CLIP = [
     {'t': 1.0, 'hip': (0.3, 0.0, -0.08), 'yaw': 6, 'lean': (8, 0), 'twist': 4, 'fl': (0.4, -0.02, 0), 'fr': (0, 0, 0), 'toe_l': 20, 'toe_r': 8, 'grip': (0.835, 0.18, 0.8803), 'bat': ((-0.12, 0.0, -0.993), (0.854, -0.51, -0.104)), 'look': (0.8, 0.1, 0.05), 'hinge': 36, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
     {'hinge': 35.0, 'yaw': 9.0, 'twist': 7.0, 'lean': (7.0, -1.0), 'hip': (0.305, -0.005, -0.08), 'fl': (0.4, -0.02, 0.0), 'fr': (0.0, 0.0, 0.0), 'toe_l': 20.0, 'toe_r': 10.0, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.75, 0.175, 0.625), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.1, 0.4, -1.0), 'grip': (0.928, 0.15, 0.947), 'bat': ((0.155, -0.206, -0.966), (0.687, -0.68, 0.256)), 'look': (1.2, -0.35, 0.075), 't': 1.035},
     {'t': 1.07, 'hip': (0.31, -0.01, -0.08), 'yaw': 12, 'lean': (6, -2), 'twist': 10, 'fl': (0.4, -0.02, 0), 'fr': (0, 0, 0), 'toe_l': 20, 'toe_r': 12, 'grip': (0.78, 0.04, 0.88), 'bat': ((0.35, -0.451, -0.821), (0.391, -0.726, 0.565)), 'look': (1.6, -0.8, 0.1), 'hinge': 34, 'elbow_l': (0.7, -0.1, 0.7), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.14, 'hip': (0.31, -0.02, -0.07), 'yaw': 16, 'lean': (5, -3), 'twist': 14, 'fl': (0.4, -0.02, 0), 'fr': (0, 0, 0), 'toe_l': 20, 'toe_r': 16, 'grip': (0.72, -0.04, 0.98), 'bat': ((0.487, -0.811, -0.324), (0.182, -0.269, 0.946)), 'look': (3.0, -2.2, 0.1), 'hinge': 30, 'elbow_l': (0.6, -0.3, 0.7), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.34, 'hip': (0.28, -0.03, -0.05), 'yaw': 22, 'lean': (3, -3), 'twist': 18, 'fl': (0.4, -0.02, 0), 'fr': (0.03, 0, 0.02), 'toe_l': 20, 'toe_r': 22, 'grip': (0.58, -0.1, 1.18), 'bat': ((0.151, -0.652, 0.743), (-0.206, -0.756, -0.622)), 'look': (7.0, -5.5, 0.1), 'hinge': 18, 'elbow_l': (0.3, -0.6, 0.7), 'elbow_r': (0.4, 0.4, -0.8), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 2.2, 'hip': (0.25, -0.03, -0.04), 'yaw': 24, 'lean': (2, -2), 'twist': 18, 'fl': (0.4, -0.02, 0), 'fr': (0.03, 0, 0.03), 'toe_l': 20, 'toe_r': 24, 'grip': (0.42, -0.14, 1.3), 'bat': ((-0.3, -0.55, 0.78), (-0.686, 0.692, 0.224)), 'look': (12.0, -9.0, 0.3), 'hinge': 12, 'elbow_l': (0.2, -0.7, 0.6), 'elbow_r': (0.5, 0.5, -0.6), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
+    {'hinge': 30, 'yaw': 16, 'twist': 14, 'lean': (5, -3), 'hip': (0.31, -0.02, -0.07), 'fl': (0.4, -0.02, 0), 'fr': (0, 0, 0), 'toe_l': 20, 'toe_r': 16, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.6, -0.3, 0.7), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.1, 0.4, -1.0), 't': 1.14, 'grip': (0.72, -0.04, 0.98), 'bat': ((0.487, -0.811, -0.324), (0.182, -0.269, 0.946)), 'look': (3.0, -2.2, 0.1)},
+    {'hinge': 18, 'yaw': 22, 'twist': 18, 'lean': (3, -3), 'hip': (0.28, -0.03, -0.05), 'fl': (0.4, -0.02, 0), 'fr': (0.03, 0, 0.02), 'toe_l': 20, 'toe_r': 22, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.3, -0.6, 0.7), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.4, 0.4, -0.8), 't': 1.34, 'grip': (0.58, -0.1, 1.1199999999999999), 'bat': ((0.151, -0.652, 0.743), (-0.206, -0.756, -0.622)), 'look': (7.0, -5.5, 0.1)},
+    {'hinge': 12, 'yaw': 24, 'twist': 18, 'lean': (2, -2), 'hip': (0.25, -0.03, -0.04), 'fl': (0.4, -0.02, 0), 'fr': (0.03, 0, 0.03), 'toe_l': 20, 'toe_r': 24, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.2, -0.7, 0.6), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.5, 0.5, -0.6), 't': 2.2, 'grip': (0.42, -0.22, 1.16), 'bat': ((-0.75, -0.55, 0.35), (-0.55, 0.75, 0.3)), 'look': (12.0, -9.0, 0.3)},
 ]
 
 # 6 runs: the lofted straight hit (matched to slow-motion nets footage, front on). High upright backlift, the bat
 # swings like a pendulum in one upright plane along the line of the ball, vertical at contact in front of the front
 # pad, through toward the bowler and up, finishing tall, hands up beside the head (never behind it, face clear from the front)
-# and the bat up over the shoulder; a 30 cm stride so the legs stay under him, back heel up.
+# and the bat up over the shoulder; a 30 cm stride so the legs stay under him, back heel up. Follow-through keys
+# solved in .work/followfix.py: hands finish in front of the helmet, arms >= 4 cm off it on every frame.
 LOFT = [
     {'t': 0.0, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.049, 0.347, 0.798), 'bat': ((-0.565, 0.123, -0.816), (0.825, 0.084, -0.558)), 'look': (12, 0.2, 1.4)},
     {'t': 0.42, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (-0.06, 0.32, 1.1), 'bat': ((-0.3, 0.15, 0.94), (0.2, 0.98, 0.0)), 'look': (12, 0.2, 1.4)},
@@ -81,10 +85,11 @@ LOFT = [
     {'t': 0.9, 'hip': (0.2, 0.0, -0.05), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0.3, 0.0, 0.0), 'fr': (0, 0, 0), 'toe_l': 26, 'toe_r': 0, 'grip': (0.3, 0.3, 0.94), 'bat': ((-0.85, 0.02, -0.52), (-0.5, 0.05, 0.86)), 'look': (0.9, 0.3, 0.25), 'hinge': 24, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
     {'t': 1.0, 'hip': (0.26, 0.0, -0.07), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0.3, 0.0, 0.0), 'fr': (0, 0, 0), 'toe_l': 26, 'toe_r': 6, 'grip': (0.54, 0.27, 0.8996), 'bat': ((0.0, 0.0, -1.0), (1.0, 0.0, 0.0)), 'look': (0.6, 0.28, 0.15), 'hinge': 32, 'elbow_l': (0.8, 0.45, 0.55), 'elbow_r': (0.1, 0.4, -1.0), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
     {'t': 1.12, 'hip': (0.28, 0.0, -0.06), 'yaw': 6, 'lean': (0, 0), 'twist': 4, 'fl': (0.3, 0.0, 0.0), 'fr': (0, 0, 0), 'toe_l': 26, 'toe_r': 12, 'grip': (0.7, 0.24, 1.02), 'bat': ((0.8, 0.0, -0.6), (0.6, 0.0, 0.8)), 'look': (3.0, 0.2, 1.0), 'hinge': 24, 'elbow_l': (0.6, 0.4, 0.7), 'elbow_r': (0.4, 0.3, -0.9), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.24, 'hip': (0.29, -0.01, -0.04), 'yaw': 14, 'lean': (0, 0), 'twist': 10, 'fl': (0.3, 0.0, 0.0), 'fr': (0.02, 0.0, 0.03), 'toe_l': 26, 'toe_r': 22, 'grip': (0.71, 0.18, 1.29), 'bat': ((0.92, -0.02, 0.4), (-0.4, 0.0, 0.92)), 'look': (7.0, 0.1, 4.0), 'hinge': 14, 'elbow_l': (0.5, 0.3, 0.8), 'elbow_r': (0.6, 0.3, -0.6), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.4, 'hip': (0.29, -0.02, -0.03), 'yaw': 26, 'lean': (0, 0), 'twist': 20, 'fl': (0.3, 0.0, 0.0), 'fr': (0.06, 0.0, 0.06), 'toe_l': 26, 'toe_r': 34, 'grip': (0.5, 0.06, 1.58), 'bat': ((0.25, -0.25, 0.94), (-0.9, 0.0, 0.25)), 'look': (11.0, 0.0, 7.0), 'hinge': 3, 'elbow_l': (0.3, -0.2, 1.0), 'elbow_r': (0.6, 0.2, 0.4), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 1.66, 'hip': (0.2, -0.03, 0.0), 'yaw': 38, 'lean': (-4, 0), 'twist': 28, 'fl': (0.3, 0.0, 0.0), 'fr': (0.1, 0.0, 0.09), 'toe_l': 26, 'toe_r': 44, 'grip': (0.38, -0.14, 1.56), 'bat': ((-0.699, 0.3, 0.649), (0.094, 0.939, -0.332)), 'look': (18.0, 0.0, 12.0), 'hinge': 0, 'elbow_l': (0.2, -0.9, 0.4), 'elbow_r': (0.6, 0.6, 0.3), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'t': 2.4, 'hip': (0.2, -0.03, 0.0), 'yaw': 38, 'lean': (-4, 0), 'twist': 28, 'fl': (0.3, 0.0, 0.0), 'fr': (0.1, 0.0, 0.09), 'toe_l': 26, 'toe_r': 44, 'grip': (0.38, -0.14, 1.56), 'bat': ((-0.699, 0.3, 0.649), (0.094, 0.939, -0.332)), 'look': (24.0, 0.0, 15.0), 'hinge': 0, 'elbow_l': (0.2, -0.9, 0.4), 'elbow_r': (0.6, 0.6, 0.3), 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
+    {'hinge': 14, 'yaw': 14, 'twist': 10, 'lean': (0, 0), 'hip': (0.29, -0.01, -0.04), 'fl': (0.3, 0.0, 0.0), 'fr': (0.02, 0.0, 0.03), 'toe_l': 26, 'toe_r': 22, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.5, 0.3, 0.8), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.6, 0.3, -0.6), 't': 1.24, 'grip': (0.71, 0.18, 1.23), 'bat': ((0.92, -0.02, 0.4), (-0.4, 0.0, 0.92)), 'look': (7.0, 0.1, 4.0)},
+    {'hinge': 3, 'yaw': 26, 'twist': 20, 'lean': (0, 0), 'hip': (0.29, -0.02, -0.03), 'fl': (0.3, 0.0, 0.0), 'fr': (0.06, 0.0, 0.06), 'toe_l': 26, 'toe_r': 34, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.3, -0.2, 1.0), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.6, 0.2, 0.4), 't': 1.4, 'grip': (0.6, -0.14, 1.32), 'bat': ((0.25, -0.25, 0.94), (-0.9, 0.0, 0.25)), 'look': (11.0, 0.0, 7.0)},
+    {'hinge': 1.499999999999998, 'yaw': 32.00000000000001, 'twist': 24.000000000000007, 'lean': (-2.0, 0.0), 'hip': (0.245, -0.025, -0.015), 'fl': (0.3, 0.0, 0.0), 'fr': (0.08, 0.0, 0.075), 'toe_l': 26.0, 'toe_r': 39.00000000000001, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.25, -0.55, 0.7), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.6, 0.4, 0.35), 'grip': (0.49, -0.19, 1.33), 'bat': ((-0.374, -0.168, 0.912), (-0.701, 0.695, -0.159)), 'look': (14.5, 0.0, 9.5), 't': 1.53},
+    {'hinge': 0, 'yaw': 38, 'twist': 28, 'lean': (-4, 0), 'hip': (0.2, -0.03, 0.0), 'fl': (0.3, 0.0, 0.0), 'fr': (0.1, 0.0, 0.09), 'toe_l': 26, 'toe_r': 44, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.2, -0.9, 0.4), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.6, 0.6, 0.3), 't': 1.66, 'grip': (0.48, -0.24000000000000002, 1.44), 'bat': ((-0.699, 0.3, 0.649), (0.094, 0.939, -0.332)), 'look': (18.0, 0.0, 12.0)},
+    {'hinge': 0, 'yaw': 38, 'twist': 28, 'lean': (-4, 0), 'hip': (0.2, -0.03, 0.0), 'fl': (0.3, 0.0, 0.0), 'fr': (0.1, 0.0, 0.09), 'toe_l': 26, 'toe_r': 44, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.2, -0.9, 0.4), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.6, 0.6, 0.3), 't': 2.4, 'grip': (0.48, -0.24000000000000002, 1.44), 'bat': ((-0.699, 0.3, 0.649), (0.094, 0.939, -0.332)), 'look': (24.0, 0.0, 15.0)},
 ]
 
 SHOTS = {"push": PUSH, "clip": CLIP, "loft": LOFT}

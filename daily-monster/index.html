@@ -15,7 +15,7 @@
 <script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" href="/assets/3d/sweep-f5397c7d.glb" as="fetch" crossorigin>
+<link rel="preload" href="/assets/3d/sweep-9b7ba013.glb" as="fetch" crossorigin>
 <link rel="modulepreload" href="/scripts/crease.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
@@ -175,7 +175,10 @@
   window.__dmBatterBottom = () => batter.screenBottom();
   // during the quiz he rests; an answer gets a small glove adjustment, not a full guard
   addEventListener('cm:batter', (e) => batter.react(e.detail === 'ready' ? 'adjust' : e.detail));
+  // phones: until the over is played he only stands, rests and taps, so frame just that and he stands bigger
+  batter.frame('stand');
   addEventListener('cm:dm-view', (e) => {
+    if (e.detail !== 'result') batter.frame('stand');
     batter.pause(e.detail === 'board');
     requestAnimationFrame(() => batter.refit());
     if (e.detail === 'intro') batter.reset();
@@ -202,7 +205,7 @@
     setTimeout(() => el.remove(), 3200);
   }
   window.__dmCall = call;
-  addEventListener('cm:dm-outcome', (e) => batter.shot(e.detail.runs, () => call(e.detail.runs)));
+  addEventListener('cm:dm-outcome', (e) => { batter.frame(e.detail.runs); batter.shot(e.detail.runs, () => call(e.detail.runs)); });
   addEventListener('cm:dm-layout', () => requestAnimationFrame(() => batter.refit()));
   addEventListener('cm:dm-view', (e) => { if (e.detail !== 'result') document.querySelector('.dm-call')?.remove(); });
 </script>

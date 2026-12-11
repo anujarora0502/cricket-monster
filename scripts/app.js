@@ -740,13 +740,15 @@
       index = 0; answers = Array(Q.length).fill(null); reviewing = false; finished = false;
       const cd = $('#countdown');
       const go = () => {
-        cd.hidden = true;
+        cd.hidden = true; document.body.classList.remove('dm-counting');
         startedAt = Date.now();
         show(V.quiz);
         renderQ(); renderClock();
         clearInterval(timer); timer = setInterval(renderClock, 250);
       };
       if (reduceMotion) { go(); return; }
+      // the start screen goes away while the countdown runs, so only the stadium sits behind the numbers
+      show(null); document.body.classList.add('dm-counting');
       cd.hidden = false;
       const steps = ['3', '2', '1', 'Play'];
       let k = 0;

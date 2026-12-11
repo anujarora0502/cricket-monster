@@ -1441,6 +1441,7 @@ body.dm-night #dailyIntro, body.dm-night #dailyResult { padding-top: calc(var(--
 body.dm-night .quiz-body { padding-top: calc(var(--dm-band) - 60px); }
 body.dm-night .countdown { background: rgba(8, 12, 26, .42); color: #fff; }
 body.dm-night .countdown p { color: rgba(229, 234, 250, .8); }
+body.dm-counting .dm-home, body.dm-counting .tabbar, body.dm-counting .topbar { visibility: hidden; }
 .dm-flying-ball { position: fixed; left: 0; top: 0; width: 28px; height: 28px; z-index: 200; pointer-events: none; filter: drop-shadow(0 6px 12px rgba(239, 59, 47, .45)); }
 @media (min-width: 1000px) {
   body[data-page="daily"].dm-night { --dm-band: 0px; }
