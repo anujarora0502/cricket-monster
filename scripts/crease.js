@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const MODEL = '/assets/3d/sweep-5495b22b.glb';
+const MODEL = '/assets/3d/sweep-5d88fe23.glb';
 const TAP = '/assets/3d/shot-tap-542e215e.glb';
 const REST = '/assets/3d/rest-pose.json?v=6010f476';   // two-handed guard between deliveries
 const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
