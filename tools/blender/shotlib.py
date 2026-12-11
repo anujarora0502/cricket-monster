@@ -19,6 +19,8 @@ B = Vector((0.493, -0.870, 0.0)).normalized()     # toward the bowler (from the 
 O = Vector((-0.870, -0.493, 0.0)).normalized()    # toward the off side (his chest faces it)
 U = Vector((0.0, 0.0, 1.0))
 FPS = 24
+KNEE_OVER_TOE = 0.7     # knees bend mostly over the toes, as real knees do
+FOREARM_SHARE = 0.5     # how much of the hand's twist on the handle the forearm carries (there is no forearm twist bone)
 
 
 def F(v):
@@ -80,6 +82,7 @@ class Rig:
         for o in (self.rig, self.bat):
             o.animation_data.action = None
         self.reset()
+        self.learn_hinges()
 
     # ---------- basics ----------
     def upd(self):
@@ -126,8 +129,45 @@ class Rig:
         p = pole - ax * pole.dot(ax)
         p.normalize()
         mid = s + ax * x + p * h
+        # a real elbow or knee is a hinge: each bone is turned about its own length so its hinge axis lies across
+        # the plane of the limb (no sideways bend, no corkscrew twist). The upper bone is rolled before the lower one
+        # is aimed, since rolling it swings the lower bone round.
+        n = (mid - s).cross(s + ax * d - mid).normalized()
+        signs = getattr(self, "hinge_sign", {})
         self.aim(up, mid - s)
+        if up in signs:
+            self.roll_to(up, n, signs[up])
         self.aim(lo, s + ax * d - self.hw(lo))
+        if lo in signs:
+            self.roll_to(lo, n, signs[lo])
+
+    def roll_to(self, n, normal, offset=0.0):
+        """turn bone n about its own axis so its X axis sits at the given offset from the limb normal"""
+        M = (self.W @ self.pb[n].matrix).to_3x3().normalized()
+        y = M.col[1].normalized(); x = M.col[0]
+        wx = normal - y * normal.dot(y)
+        wx = Quaternion(y, offset) @ wx
+        if wx.length < 1e-6:
+            return
+        wx.normalize()
+        ang = math.atan2(x.cross(wx).dot(y), x.dot(wx))
+        self.rotate_world(n, Quaternion(y, ang))
+
+    def learn_hinges(self):
+        """how each limb bone sits about its own length relative to the plane of its limb, in the stance.
+        Every pose keeps that same relationship, so elbows and knees only ever bend like hinges."""
+        self.hinge_sign = {}
+        for up, lo, end in (("thigh_l", "calf_l", "foot_l"), ("thigh_r", "calf_r", "foot_r"), ("upperarm_l", "lowerarm_l", "hand_l"), ("upperarm_r", "lowerarm_r", "hand_r")):
+            a, m, e = self.hw(up), self.hw(lo), self.hw(end)
+            n = (m - a).cross(e - m)
+            if n.length < 1e-6:
+                continue
+            n.normalize()
+            for b in (up, lo):
+                M = (self.W @ self.pb[b].matrix).to_3x3().normalized()
+                y = M.col[1].normalized(); x = M.col[0]
+                nn = (n - y * n.dot(y)).normalized()
+                self.hinge_sign[b] = math.atan2(nn.cross(x).dot(y), nn.dot(x))   # offset of X from the limb normal
 
     # ---------- one pose ----------
     def pose(self, k):
@@ -166,6 +206,11 @@ class Rig:
                 rotation = turn @ roll
                 tgt = planted - rotation @ ankle_to_toe
                 foot = rotation.to_matrix() @ self.footrot0[s]
+            toe = foot @ Vector((0, 1, 0)); toe.z = 0
+            if toe.length > 1e-6 and not k.get("free_knees"):
+                toe.normalize()
+                kt = k.get("knee_track", KNEE_OVER_TOE)
+                pole = (toe * kt + pole.normalized() * (1 - kt)).normalized() + U * 0.1
             self.limb("thigh_" + s, "calf_" + s, tgt, pole)
             Mf = foot.to_4x4()
             Mf.translation = self.hw("foot_" + s)
@@ -206,6 +251,17 @@ class Rig:
                     correction = max(correction, excess)
             if correction < .0001:
                 break
+        for side in "lr":
+            clav, upper = "clavicle_" + side, "upperarm_" + side
+            down = -(self.tw("spine_03") - self.hw("spine_03")).normalized()
+            d = (Mb @ self.grip_local[side]) - self.hw(upper)
+            e = math.degrees(d.angle(down)) if d.length > 1e-6 else 0
+            lift = min(22.0, 0.32 * max(0.0, e - 55))
+            if lift > 0.5:
+                cd = (self.tw(clav) - self.hw(clav)).normalized()
+                axis = cd.cross(d.normalized())
+                if axis.length > 1e-6:
+                    self.rotate_world(clav, Quaternion(axis.normalized(), math.radians(lift)))
         self.bat.matrix_world = Mb
         self.upd()
         # arms to the handle, hands turned on it as in the stance
@@ -217,6 +273,14 @@ class Rig:
             Mh = (Rb @ self.hand_on_bat[s]).to_4x4()
             Mh.translation = self.hw("hand_" + s)
             self.set_world("hand_" + s, Mh)
+            q = self.pb["hand_" + s].matrix_basis.to_quaternion().normalized()
+            tw = 2 * math.atan2(q.y, q.w)
+            tw = (tw + math.pi) % (2 * math.pi) - math.pi
+            if abs(tw) > 0.05:
+                fa = (self.tw("lowerarm_" + s) - self.hw("lowerarm_" + s)).normalized()
+                self.rotate_world("lowerarm_" + s, Quaternion(fa, tw * FOREARM_SHARE))
+                Mh.translation = self.hw("hand_" + s)
+                self.set_world("hand_" + s, Mh)
             err = max(err, (self.hw("hand_" + s) - target).length)
         # head: watches the ball
         return err
