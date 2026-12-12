@@ -55,10 +55,10 @@ PUSH = [
     {'hip': (0.015, 0.01, -0.06), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.05, 0.44, 0.7783), 'bat': ((-0.438, 0.044, -0.898), (0.896, 0.099, -0.432)), 'look': (12, 0.15, 1.7), 'hinge': 0, 'elbow_l': (0.95, 0.1, -0.3), 't': 0.0},
     {'hip': (0.03, 0.01, -0.07), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (-0.06, 0.4, 0.96), 'bat': ((-0.9034, 0.1506, 0.4015), (0.0427, 0.9633, -0.2652)), 'look': (12, 0.2, 1.4), 'hinge': 0, 'elbow_l': (0.95, 0.1, -0.3), 't': 0.45},
     {'hip': (0.12, 0.0, -0.09), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0.25, 0.0, 0.09), 'fr': (0, 0, 0), 'toe_l': 22.5, 'toe_r': 0, 'grip': (0.0, 0.4, 0.94), 'bat': ((-0.9034, 0.1506, 0.4015), (0.0427, 0.9633, -0.2652)), 'look': (4, 0.25, 0.6), 'hinge': 6, 'elbow_l': (0.95, 0.1, -0.3), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 0.66},
-    {'hip': (0.42, 0.0, -0.07), 'yaw': 0, 'lean': (7.2, 0), 'twist': 6.0, 'fl': (0.64, 0.0, 0.03), 'fr': (0, 0, 0.035), 'toe_l': 45, 'toe_r': 0, 'grip': (0.67, 0.28, 0.98), 'bat': ((-0.5496, 0.0999, -0.8294), (0.7272, 0.5459, -0.4161)), 'look': (1.6, 0.25, 0.15), 'hinge': 18, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 0.86},
-    {'hip': (0.52, 0.0, -0.13), 'yaw': 0, 'lean': (12, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.97, 0.2, 0.86), 'bat': ((-0.3011, 0.0201, -0.9534), (0.9536, 0.0, -0.3012)), 'look': (1.2, 0.22, 0.08), 'hinge': 24, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 1.0},
-    {'hip': (0.53, 0.0, -0.135), 'yaw': 0, 'lean': (12, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.98, 0.2, 0.845), 'bat': ((-0.3369, 0.0198, -0.9413), (0.9415, 0.0007, -0.337)), 'look': (1.3, 0.2, 0.1), 'hinge': 25, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 1.2},
-    {'hip': (0.53, 0.0, -0.135), 'yaw': 0, 'lean': (12, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.98, 0.2, 0.845), 'bat': ((-0.3369, 0.0198, -0.9413), (0.9415, 0.0007, -0.337)), 'look': (2.5, 1.0, 0.0), 'hinge': 25, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 2.2},
+    {'hip': (0.444, 0.0, 0.0043), 'yaw': 0, 'lean': (-0.4857, 0), 'twist': 6.0, 'fl': (0.64, 0.0, 0.03), 'fr': (0, 0, 0.035), 'toe_l': 45, 'toe_r': 0, 'grip': (0.598, 0.364, 0.9525), 'bat': ((-0.5589, 0.1021, -0.8229), (0.7272, 0.5459, -0.4161)), 'look': (1.6, 0.25, 0.15), 'hinge': 20.4, 'elbow_l': (0.9, 0.35, 0.0726), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 0.86},
+    {'hip': (0.56, 0.0, -0.0061), 'yaw': 0, 'lean': (-0.8094, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.85, 0.34, 0.8141), 'bat': ((-0.3088, 0.0209, -0.9509), (0.9536, 0.0, -0.3012)), 'look': (1.2, 0.22, 0.08), 'hinge': 28.0, 'elbow_l': (0.9, 0.35, -0.0457), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 1.0},
+    {'hip': (0.57, 0.0, -0.0111), 'yaw': 0, 'lean': (-0.8094, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.86, 0.34, 0.7991), 'bat': ((-0.346, 0.0206, -0.938), (0.9415, 0.0007, -0.337)), 'look': (1.3, 0.2, 0.1), 'hinge': 29.0, 'elbow_l': (0.9, 0.35, -0.0457), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 1.2},
+    {'hip': (0.57, 0.0, -0.0111), 'yaw': 0, 'lean': (-0.8094, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.86, 0.34, 0.7991), 'bat': ((-0.346, 0.0206, -0.938), (0.9415, 0.0007, -0.337)), 'look': (2.5, 1.0, 0.0), 'hinge': 29.0, 'elbow_l': (0.9, 0.35, -0.0457), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 2.2},
 ]
 
 # 2 runs: the flick off the pads (matched to Kohli's flick coaching footage). Down straight like a defence; at contact,
@@ -129,7 +129,7 @@ DRIVE = {
              2.4: dict(yaw=52, twist=30, hip=(.22, -.03, 0), fr=(.13, 0, .17), toe_r=62, knee_r=TURN_IN)},
 }
 HANDS = {"clip": {1.24: (0, 0, -.05), 1.46: (0, 0, -.05), 2.2: (0, 0, -.05)},
-         "loft": {1.12: (.05, 0, -.03), 1.24: (.04, .07, -.05), 1.4: (.03, .03, -.04)}}   # front forearm (with its guard) clear of the helmet
+         "loft": {0.9: (0.04, 0.049, -0.152), 1.12: (0.063, 0.032, 0.04), 1.24: (0.004, 0.099, -0.07), 1.4: (0.03, 0.03, -0.04)}}   # front forearm (with its guard) clear of the helmet
 # the 6: the eyes follow the ball up a touch later, so the turning head stays off the front arm
 HEAD = {"clip": {}, "loft": {1.24: 0.6, 1.4: 0.6, 1.53: 0.8}}
 import math as _m
@@ -143,6 +143,56 @@ def _turn(v, deg, pivot=(0.0, 0.0)):
 
 
 import copy as _copy
+
+# Clearance adjustments found by .work/kit4/finopt.py (scored on mesh overlap: arms vs chest, bat vs arms and
+# elbow guard, arms vs helmet, blade vs pads; all zero). Each: the keys it applies to (with weight), hand shift
+# (b, o, u), the bat turned about the vertical (yaw) and tipped (elev, degrees), elbow pole changes.
+ADJUST = {
+    "clip": [({1.24: 1, 1.46: 1, 2.2: 1, 1.09: 0.4}, {"gb": -0.031, "go": 0.249, "gu": 0.127, "yaw": 31.161, "elev": -28.593, "elu": -0.65, "elo": 0.342, "eru": 0.124})],   # follow-through: arms out from the chest, bat over the shoulder
+    "loft": [({0.42: 1, 0.74: 1, 0.9: 1}, {"gb": -0.095, "go": 0.222, "gu": -0.121, "yaw": -18.692, "elev": -6.08, "elu": -0.391, "elo": 0.359, "eru": -0.251}),   # backlift: hands away from the chest
+             ({1.24: 1, 1.4: 1, 1.53: 1, 1.66: 1, 2.4: 1, 1.12: 0.5}, {"gb": -0.076, "go": 0.3, "gu": -0.2, "yaw": 26.744, "elev": 21.704, "elu": -0.265, "elo": 0.022, "eru": -0.8})],   # follow-through: bat clear of both arms
+}
+
+
+def _rotv(v, axis, deg):
+    """rotate v about a unit axis (Rodrigues)"""
+    c, s_ = _m.cos(_m.radians(deg)), _m.sin(_m.radians(deg)); k = axis
+    kv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2]
+    cr = (k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0])
+    return tuple(v[i] * c + cr[i] * s_ + k[i] * kv * (1 - c) for i in range(3))
+
+
+def _tip(v, yaw, elev):
+    v = _rotv(v, (0, 0, 1), yaw); h = _m.hypot(v[0], v[1])
+    if h > 1e-6:
+        v = _rotv(v, (v[1] / h, -v[0] / h, 0), elev)   # (h x up): positive elev tips the vector upward
+    return tuple(round(x, 4) for x in v)
+
+
+for _name, _keys in (("clip", CLIP), ("loft", LOFT)):
+    for _w, _P in ADJUST[_name]:
+        for _k in _keys:
+            w = next((x for t, x in _w.items() if abs(_k["t"] - t) < 1e-6), 0)
+            if not w:
+                continue
+            Q = {a: b * w for a, b in _P.items()}
+            g = _k["grip"]; _k["grip"] = (round(g[0] + Q["gb"], 4), round(g[1] + Q["go"], 4), round(g[2] + Q["gu"], 4))
+            _k["bat"] = (_tip(_k["bat"][0], Q["yaw"], Q["elev"]), _tip(_k["bat"][1], Q["yaw"], Q["elev"]))
+            if "elbow_l" in _k:
+                e = _k["elbow_l"]; _k["elbow_l"] = (e[0], e[1] + Q["elo"], e[2] + Q["elu"])
+            if "elbow_r" in _k:
+                e = _k["elbow_r"]; _k["elbow_r"] = (e[0], e[1], e[2] + Q["eru"])
+# Top of the backlift (2 and 6): the face turned in toward him rather than out at the off side (degrees about the bat's
+# own long axis, in the sense that brings the face round toward the bowler side, where he stands).
+FACE_IN = {"clip": {0.4: 40, 0.76: 28}, "loft": {0.42: 40, 0.74: 28}}
+for _name, _keys in (("clip", CLIP), ("loft", LOFT)):
+    for _k in _keys:
+        deg = next((x for t, x in FACE_IN[_name].items() if abs(_k["t"] - t) < 1e-6), 0)
+        if not deg:
+            continue
+        ax = _k["bat"][0]; n = _m.sqrt(sum(c * c for c in ax)); ax = tuple(c / n for c in ax)
+        f1, f2 = _rotv(_k["bat"][1], ax, deg), _rotv(_k["bat"][1], ax, -deg)
+        _k["bat"] = (_k["bat"][0], tuple(round(c, 4) for c in (f1 if f1[0] > f2[0] else f2)))
 CLIP_KEYED, LOFT_KEYED = _copy.deepcopy(CLIP), _copy.deepcopy(LOFT)
 CARRY = {"clip": 1.0, "loft": 1.0}       # how much of the extra hip turn carries the hands and bat round after contact
 
