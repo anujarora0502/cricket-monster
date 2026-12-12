@@ -20,6 +20,7 @@ O = Vector((-0.870, -0.493, 0.0)).normalized()    # toward the off side (his che
 U = Vector((0.0, 0.0, 1.0))
 FPS = 24
 KNEE_OVER_TOE = 0.7     # knees bend mostly over the toes, as real knees do
+TWIST_CENTER = {"l": math.radians(-138), "r": math.radians(156)}   # each hand's usual twist on the handle (measured over all shots)
 FOREARM_SHARE = 0.5     # how much of the hand's twist on the handle the forearm carries (there is no forearm twist bone)
 
 
@@ -158,13 +159,18 @@ class Rig:
         Every pose keeps that same relationship, so elbows and knees only ever bend like hinges."""
         self.hinge_sign = {}
         for up, lo, end in (("thigh_l", "calf_l", "foot_l"), ("thigh_r", "calf_r", "foot_r"), ("upperarm_l", "lowerarm_l", "hand_l"), ("upperarm_r", "lowerarm_r", "hand_r")):
-            a, m, e = self.hw(up), self.hw(lo), self.hw(end)
+            arm = up.startswith("upperarm")
+            if arm:   # arms: from the bind pose, where the elbows fold forward naturally (the stance's arms are rolled)
+                B = self.pb[up].id_data.data.bones
+                a, m, e = B[up].head_local, B[lo].head_local, B[end].head_local
+            else:
+                a, m, e = self.hw(up), self.hw(lo), self.hw(end)
             n = (m - a).cross(e - m)
             if n.length < 1e-6:
                 continue
             n.normalize()
             for b in (up, lo):
-                M = (self.W @ self.pb[b].matrix).to_3x3().normalized()
+                M = (B[b].matrix_local.to_3x3() if arm else (self.W @ self.pb[b].matrix).to_3x3()).normalized()
                 y = M.col[1].normalized(); x = M.col[0]
                 nn = (n - y * n.dot(y)).normalized()
                 self.hinge_sign[b] = math.atan2(nn.cross(x).dot(y), nn.dot(x))   # offset of X from the limb normal
@@ -223,7 +229,8 @@ class Rig:
             want = (look - self.hw("head")).normalized()
             turn = gaze.rotation_difference(want)
             # The eyes can finish tracking a low ball without folding the chin onto the chest.
-            limit = math.radians(16 if n == "neck_01" else 26)
+            ll = k.get("look_lim", (16, 26))   # a key may let the neck unwind further (a follow-through watching the ball)
+            limit = math.radians(ll[0] if n == "neck_01" else ll[1])
             q = Quaternion((1, 0, 0, 0)).slerp(turn, min(share, limit / max(turn.angle, 1e-6)))
             self.rotate_world(n, q)
         # the bat
@@ -256,7 +263,7 @@ class Rig:
             down = -(self.tw("spine_03") - self.hw("spine_03")).normalized()
             d = (Mb @ self.grip_local[side]) - self.hw(upper)
             e = math.degrees(d.angle(down)) if d.length > 1e-6 else 0
-            lift = min(22.0, 0.32 * max(0.0, e - 55))
+            lift = min(k.get("clav_max", 22.0), 0.32 * max(0.0, e - 55))   # a key may keep the shoulder from shrugging
             if lift > 0.5:
                 cd = (self.tw(clav) - self.hw(clav)).normalized()
                 axis = cd.cross(d.normalized())
@@ -266,6 +273,7 @@ class Rig:
         self.upd()
         # arms to the handle, hands turned on it as in the stance
         err = 0.0
+        self.last_tw = {}
         for s in "lr":
             target = Mb @ self.grip_local[s]
             pole = F(k.get("elbow_" + s, tuple(self.pole0["lowerarm_" + s])))
@@ -275,7 +283,9 @@ class Rig:
             self.set_world("hand_" + s, Mh)
             q = self.pb["hand_" + s].matrix_basis.to_quaternion().normalized()
             tw = 2 * math.atan2(q.y, q.w)
-            tw = (tw + math.pi) % (2 * math.pi) - math.pi
+            c = TWIST_CENTER[s]   # wrap about each hand's usual twist, so it never flips half a turn between frames
+            tw = (tw - c + math.pi) % (2 * math.pi) - math.pi + c
+            self.last_tw[s] = tw
             if abs(tw) > 0.05:
                 fa = (self.tw("lowerarm_" + s) - self.hw("lowerarm_" + s)).normalized()
                 self.rotate_world("lowerarm_" + s, Quaternion(fa, tw * FOREARM_SHARE))
