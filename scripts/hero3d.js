@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // The shot: the 6, lofted high over long-on (the batter, his animation, and how the ball leaves the bat:
 // direction on the ground, speed along the ground and up, m/s). lead: seconds he waits in his stance first.
 const SHOTS = {
-  six: { model: '/assets/3d/sweep-9d1dd323.glb', anim: '/assets/3d/shot-loft-730bc10c.glb', contact: 1.0, lead: 0.7,
+  six: { model: '/assets/3d/sweep-9d1dd323.glb', anim: '/assets/3d/shot-loft-27649539.glb', contact: 1.0, lead: 0.7,
     launch: { dir: [0.493 + 0.87 * 0.25, 0.87 - 0.493 * 0.25], speed: 16, up: 17 } },
 };
 const SHOT = SHOTS.six;
@@ -361,9 +361,20 @@ if (host && renderer) {
   const arc = (a, b, dur) => { const vy = (b.y - a.y + .5 * G * dur * dur) / dur; return (tt) => V(lerp(a.x, b.x, tt / dur), a.y + vy * tt - .5 * G * tt * tt, lerp(a.z, b.z, tt / dur)); };
   let leg1, leg2, launch;
   const T_REL = TC - .78, T_BOUNCE = TC - .24;
-  // Slow motion through the last moments of the delivery and the contact
-  const timeScale = (t) => 1 - .45 * smooth(clamp((t - (TC - .42)) / .12, 0, 1)) * (1 - smooth(clamp((t - (TC + .1)) / .14, 0, 1)));
-  function setTime(t) { mixer.setTime(clamp(t - LEAD, 0, clipDur - .001)); scene.updateMatrixWorld(true); }
+  let guardAction;
+  const sixActions = [];
+  function setTime(t) {
+    const shotTime = clamp(t - LEAD, 0, clipDur - .001);
+    const guardWeight = 1 - smooth(clamp((t - LEAD + .25) / .55, 0, 1));
+    for (const action of sixActions) {
+      action.time = Math.min(shotTime, action.getClip().duration);
+      action.setEffectiveWeight(1 - guardWeight);
+    }
+    guardAction.time = Math.min(t, LEAD + .3);
+    guardAction.setEffectiveWeight(guardWeight);
+    mixer.update(0);
+    scene.updateMatrixWorld(true);
+  }
   function ballAt(t) {
     if (t < T_REL) return null;
     if (t < T_BOUNCE) return leg1(t - T_REL);
@@ -445,7 +456,7 @@ if (host && renderer) {
   let prevS = null;
   function frame(now) {
     const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
-    animT += dt * timeScale(animT);
+    animT += dt;
     setTime(animT);
     if (animT >= TC && !flashed) { flashed = true; flash.position.copy(contactPos); flash.userData.t = 0; }
     if (flash.userData.t !== undefined && flash.userData.t < .25) { flash.userData.t += dt; const k = flash.userData.t / .25; flash.material.opacity = .9 * (1 - k); flash.scale.setScalar(.12 + k * .35); }
@@ -518,7 +529,7 @@ if (host && renderer) {
     host.classList.add('ready');
   }
 
-  Promise.all([SHOT.model, SHOT.anim].map((u) => loader.loadAsync(u))).then(([gltf, anim]) => {
+  Promise.all([SHOT.model, SHOT.anim, '/assets/3d/shot-tap-4426612a.glb'].map((u) => loader.loadAsync(u))).then(([gltf, anim, guard]) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -532,8 +543,10 @@ if (host && renderer) {
     clipDur = 0;
     for (const c of anim.animations) { // body and bat are separate clips; play them together
       clipDur = Math.max(clipDur, c.duration);
-      const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play();
+      const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play(); a.paused = true; sixActions.push(a);
     }
+    guardAction = mixer.clipAction(new THREE.AnimationClip('Raised guard', -1, guard.animations.flatMap(c => c.tracks)));
+    guardAction.play(); guardAction.paused = true;
     duration = LEAD + clipDur;
     sweet = root.getObjectByName('SweetSpot');
     // The bowler is where the front shoulder points

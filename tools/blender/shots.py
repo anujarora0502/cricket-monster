@@ -14,20 +14,19 @@ def k(t, **kw):
     return d
 
 
-# Relaxed guard between deliveries: hands resting in front of the front thigh, arms hanging with soft elbows that
-# fold the same way as his stance's (searched in .work/guard-search3.py: top wrist 27 deg, bottom 13 deg, both elbows
-# bent about 15 deg), the bat leaning back with its toe resting on the ground beside his back foot, face to the bowler.
-GUARD = k(0, hip=(.015, .01, -.06), hinge=0, grip=(0.05, 0.44, 0.7783),
-          bat=((-0.438, 0.044, -0.898), (0.896, 0.099, -0.432)), look=(12, .15, 1.7), elbow_l=(0.95, 0.1, -0.3), ease=1)
-# (hands 4 cm further out and the front elbow toward the bowler: a nearly straight front arm, not one folding into his body)
-# The wrists hinge back as the elbows lift the handle. Both ends of the action
-# use the grounded guard, including a short dwell after the toe lands.
-LIFT = dict(GUARD, hip=(.017, .01, -.055), grip=(.063, .44, .804),
-            bat=((-.55, .055, -.833), (.828, .10, -.545)))
-TAP = [GUARD, dict(GUARD, t=.18), dict(LIFT, t=.62), dict(GUARD, t=.91),
-       dict(GUARD, t=1.18), dict(LIFT, t=1.51, grip=(.057, .44, .793),
-            bat=((-.515, .05, -.856), (.85, .10, -.506))),
-       dict(GUARD, t=1.78), dict(GUARD, t=2.08)]
+# Waiting for the ball: weight over the balls of both feet, hands low,
+# and the blade picked up behind the back foot on the off side.
+GUARD = k(0, hip=(-.025, -.025, -.073), hinge=14, lean=(0, 10),
+          knee_l=(.45, .85, -.1), knee_r=(.25, .9, -.1),
+          grip=(.09, .36, .79), bat=((-.80, -.21, .56), (-.18, .97, .08)),
+          elbow_l=(.74, .27, -.55), elbow_r=(.9, .4, -1),
+          look=(12, .1, 1.55), ease=1)
+LIFT = dict(GUARD, grip=(.08, .37, .818),
+            bat=((-.72, -.19, .67), (-.18, .97, .08)))
+TAP = [GUARD, dict(LIFT, t=.58), dict(GUARD, t=1.17),
+       dict(LIFT, t=1.83, grip=(.08, .37, .812),
+            bat=((-.745, -.20, .637), (-.18, .97, .08))),
+       dict(GUARD, t=2.42)]
 
 
 # Each shot is matched phase by phase against real footage (slow-motion nets and broadcast clips, side and
@@ -241,5 +240,16 @@ try:
 except ImportError:
     pass
 
+# Keep impact at 1 s for the delivery. Give the pickup more time, then
+# run the original downswing and first part of the follow-through at 1.4x.
+def six_time(t):
+    if t < .74:
+        return t * (1 + (.74 - 1) / 1.4) / .74
+    if t <= 1.46:
+        return 1 + (t - 1) / 1.4
+    return t - .46 + .46 / 1.4
+
+
+LOFT = [dict(key, t=six_time(key["t"])) for key in LOFT]
 SHOTS = {"push": PUSH, "clip": CLIP, "loft": LOFT}
 CONTACT = 1.0

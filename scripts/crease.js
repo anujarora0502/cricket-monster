@@ -1,6 +1,6 @@
 /* The batter at the crease, under the floodlights: one scene shared by the feed and Daily Monster.
-   Everything he does is built from his one real recording (the sweep):
-     - idle: he taps the bat (the two real taps at 0–0.85 s loop seamlessly back to his stance), then waits
+
+     - idle: a crouched guard with a continuous two-handed bat lift
      - "raise": he lifts the bat high (the real backlift pose at 1.36 s), e.g. when you applaud a post
      - "shot": a real shot for each result of a Daily Monster over: the forward defensive push for 1, the clip off the
        pads for 2, the sweep for 4 and the lofted straight hit for 6 (the push, clip and loft are built in Blender on
@@ -15,9 +15,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const MODEL = '/assets/3d/sweep-9d1dd323.glb';
-const TAP = '/assets/3d/shot-tap-e5c1c684.glb';
-const REST = '/assets/3d/rest-pose.json?v=aa9624b9';   // two-handed guard between deliveries
-const T_TAPS = 0.85, T_TAP1 = 0.45, T_RAISE = 1.36, T_CONTACT = 1.72;
+const GUARD_LOOP = '/assets/3d/shot-tap-4426612a.glb';
+const REST = '/assets/3d/rest-pose.json?v=fcbd6c90';   // two-handed guard between deliveries
+const T_RAISE = 1.36, T_CONTACT = 1.72;
 const RET_HOLD = 0.35, RET_TIME = 1.1;   // after a shot: a beat on the finish, then back into his stance
 // (by then the struck ball has left the picture)
 const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
@@ -25,7 +25,7 @@ const BOWLER = new THREE.Vector3(0.493, 0, 0.87);
 const B3 = new THREE.Vector3(0.493, 0, 0.87), OFF3 = new THREE.Vector3(-0.87, 0, 0.493), LEG3 = OFF3.clone().negate();
 const SWEEP_DIR = new THREE.Vector3(0.577, 0, -0.816);
 // each result: the shot that is played, and how the ball leaves the bat (direction, speed along the ground and up, m/s)
-const SHOT_FILES = { 1: '/assets/3d/shot-push-1e0e0004.glb', 2: '/assets/3d/shot-clip-ffe41f0a.glb', 6: '/assets/3d/shot-loft-730bc10c.glb' };
+const SHOT_FILES = { 1: '/assets/3d/shot-push-1e0e0004.glb', 2: '/assets/3d/shot-clip-ffe41f0a.glb', 6: '/assets/3d/shot-loft-27649539.glb' };
 const SHOT_CONTACT = 1.0;
 const STRIKES = {
   1: { dir: B3.clone().multiplyScalar(0.55).add(OFF3.clone().multiplyScalar(0.85)).normalize(), speed: 6.5, up: 0.3 },   // pushed softly to cover
@@ -158,71 +158,70 @@ export function createCrease(host, opts = {}) {
   // A clean copy of the recorded poses, taken once. Idle always rebuilds his pose from this, so nothing done on
   // top (a head turn, a lift) can carry over into the next frame. (The mixer only rewrites a value when it changes,
   // so reading the pose back from the skeleton would keep yesterday's head turn and let turns pile up.)
-  const STEP = 1 / 60; let parts = [], frames = [], raisePose = null, restPose = null;
+  const STEP = 1 / 60; let parts = [], shotStart = [], raisePose = null, restPose = null;
 
-  const tapFrames = []; let tapLen = 1.08;
+  const guardFrames = []; let guardDuration = 1;
   const snap = () => parts.map((o) => [o.quaternion.clone(), o.position.clone()]);
-  function cachePoses(rest, tap) {
+  function cachePoses(rest, guardClip) {
     parts = [...bones, bat];
-    for (let t = 0; t <= T_TAPS + STEP; t += STEP) { mixer.setTime(t); frames.push(snap()); }
+    mixer.setTime(0); shotStart = snap();
     mixer.setTime(T_RAISE); raisePose = snap();
     mixer.setTime(0.0001); mixer.setTime(0);
-    if (rest) restPose = parts.map((o, j) => { const v = rest[o.name]; return v ? [new THREE.Quaternion().fromArray(v.q || frames[0][j][0].toArray()), v.p ? V().fromArray(v.p) : frames[0][j][1].clone()] : frames[0][j]; });
-    if (tap) {
-      // Sample on the tap's own skeleton. Constant channels live on its
+    if (rest) restPose = parts.map((o, j) => { const v = rest[o.name]; return v ? [new THREE.Quaternion().fromArray(v.q || shotStart[j][0].toArray()), v.p ? V().fromArray(v.p) : shotStart[j][1].clone()] : shotStart[j]; });
+    if (guardClip) {
+      // Sample on the guard clip's own skeleton. Constant channels live on its
       // nodes and can differ from the sweep's starting bat and wrist angles.
-      const tapMixer = new THREE.AnimationMixer(tap.scene);
-      const tapParts = parts.map(part => tap.scene.getObjectByName(part.name));
-      tapLen = Math.max(...tap.animations.map(clip => clip.duration));
-      const tracks = tap.animations.flatMap(clip => clip.tracks);
-      const action = tapMixer.clipAction(new THREE.AnimationClip('Crease taps', tapLen, tracks));
+      const guardMixer = new THREE.AnimationMixer(guardClip.scene);
+      const guardParts = parts.map(part => guardClip.scene.getObjectByName(part.name));
+      guardDuration = Math.max(...guardClip.animations.map(clip => clip.duration));
+      const tracks = guardClip.animations.flatMap(clip => clip.tracks);
+      const action = guardMixer.clipAction(new THREE.AnimationClip('Raised guard loop', guardDuration, tracks));
       action.setLoop(THREE.LoopOnce, 1);
       action.clampWhenFinished = true;
       action.play();
-      const count = Math.ceil(tapLen / STEP);
+      const count = Math.ceil(guardDuration / STEP);
       for (let i = 0; i <= count; i++) {
-        tapMixer.setTime(Math.min(i * STEP, tapLen));
-        tapFrames.push(tapParts.map((part, j) => part
+        guardMixer.setTime(Math.min(i * STEP, guardDuration));
+        guardFrames.push(guardParts.map((part, j) => part
           ? [part.quaternion.clone(), part.position.clone()]
-          : (restPose || frames[0])[j]));
+          : (restPose || shotStart)[j]));
       }
-      restPose = tapFrames[0];
-      tapMixer.stopAllAction();
-      tapMixer.uncacheRoot(tap.scene);
+      restPose = guardFrames[0];
+      guardMixer.stopAllAction();
+      guardMixer.uncacheRoot(guardClip.scene);
     }
   }
-  const qa = new THREE.Quaternion(), pa = V(), tapQ = new THREE.Quaternion(), tapP = V();
-  // t: time in the bat-tap loop; w: how far toward the raised bat; r: how far into the resting pose
-  function applyPose(t, w, r = 0, tapTime = 0) {
-    const f = clamp(t / STEP, 0, frames.length - 1.001), i = Math.floor(f), k = f - i, A = frames[i], B = frames[i + 1];
-    const tf = clamp(tapTime / STEP, 0, Math.max(0, tapFrames.length - 1.001));
+  const qa = new THREE.Quaternion(), pa = V(), guardQ = new THREE.Quaternion(), guardP = V();
+  // Blend the delivery stance, the waiting loop and the optional salute.
+  function applyPose(w, r = 0, guardTime = 0) {
+    const tf = clamp(guardTime / STEP, 0, Math.max(0, guardFrames.length - 1.001));
     const lo = Math.floor(tf), mix = tf - lo;
     for (let j = 0; j < parts.length; j++) {
-      qa.copy(A[j][0]).slerp(B[j][0], k); pa.copy(A[j][1]).lerp(B[j][1], k);
-      if (w > 0) { qa.slerp(raisePose[j][0], w); pa.lerp(raisePose[j][1], w); }
+      qa.copy(shotStart[j][0]); pa.copy(shotStart[j][1]);
       if (r > 0 && restPose) {
-        if (tapTime > 0 && tapFrames.length) {
-          tapQ.copy(tapFrames[lo][j][0]).slerp(tapFrames[lo+1][j][0], mix);
-          tapP.copy(tapFrames[lo][j][1]).lerp(tapFrames[lo+1][j][1], mix);
-          qa.slerp(tapQ, r); pa.lerp(tapP, r);
+        if (guardTime > 0 && guardFrames.length) {
+          guardQ.copy(guardFrames[lo][j][0]).slerp(guardFrames[lo+1][j][0], mix);
+          guardP.copy(guardFrames[lo][j][1]).lerp(guardFrames[lo+1][j][1], mix);
+          qa.slerp(guardQ, r); pa.lerp(guardP, r);
         } else { qa.slerp(restPose[j][0], r); pa.lerp(restPose[j][1], r); }
       }
+      if (w > 0) { qa.slerp(raisePose[j][0], w); pa.lerp(raisePose[j][1], w); }
       parts[j].quaternion.copy(qa); parts[j].position.copy(pa);
     }
   }
 
   /* ---------------- framing ---------------- */
   const guardPoints = [], standPoints = [];
-  // what the camera keeps in frame: null = every pose he can reach; 'stand' = his stance, rest and taps only
+  // what the camera keeps in frame: null = every pose he can reach; 'stand' = his stance and guard loop only
   // (while no shot can be played, so he can be framed bigger); a number = his stance plus that shot
   let focus = null;
   let stanceCenter;
   function measureGuard() {
     for (const t of framePoses) { mixer.setTime(t); root.updateMatrixWorld(true); for (const b of bones) guardPoints.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); guardPoints.push(bb.min.clone(), bb.max.clone()); }
     const grab = (into) => { root.updateMatrixWorld(true); for (const b of bones) into.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); into.push(bb.min.clone(), bb.max.clone()); };
-    mixer.setTime(0); grab(standPoints); applyPose(0, 1); grab(standPoints);
-    if (restPose) { applyPose(0, 0, 1); grab(guardPoints); grab(standPoints); for (let i = 0; i < tapFrames.length; i += 6) { applyPose(0, 0, 1, i * STEP); grab(standPoints); } }
-    mixer.setTime(0); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
+    mixer.setTime(0); grab(standPoints); applyPose(1); grab(standPoints);
+    if (restPose) { applyPose(0, 1); grab(guardPoints); grab(standPoints); for (let i = 0; i < guardFrames.length; i += 6) { applyPose(0, 1, i * STEP); grab(standPoints); } }
+    mixer.setTime(0); applyPose(0, S.rest); root.updateMatrixWorld(true);
     stanceCenter = pelvis.getWorldPosition(V());
   }
   // The camera glides to each new framing (0.5 s) instead of cutting, and the canvas is only resized once the
@@ -280,34 +279,25 @@ export function createCrease(host, opts = {}) {
 
   /* ---------------- behaviour ---------------- */
   const S = {
-    clock: 0, idleT: 0, idleHold: 1.4, idlePlaying: false, tapEnd: T_TAPS, tapSpeed: 1,
+    clock: 0, idleT: 0,
     raise: 0, raiseTo: 0, lift: 0, liftTo: 0,
     yaw: 0, pitch: 0, yawTo: 0, pitchTo: 0, glanceUntil: 0, nod: 0, nodT: -1,
     pointer: null, mode: 'idle', clipT: 0, onCall: null, ball: null, sim: null, runs: 0, callAt: Infinity,
-    rest: opts.resting ? 1 : 0, restTo: opts.resting ? 1 : 0,
+    rest: 1, restTo: 1,
   };
   const timeline = []; // [{ at, fn }]
   const later = (dt, fn) => timeline.push({ at: S.clock + dt, fn });
   function react(kind) {
     if (!root || S.mode !== 'idle') return;
     if (kind === 'adjust') { if (S.rest > 0.5) S.nodT = 0; return; }
-    if (kind === 'rest') { S.restTo = 1; return; }
-    if (kind === 'guard') { S.restTo = 0; return; }
-    if (S.rest > 0.05 || S.restTo > 0) {
-      // take guard first, react, then rest again
-      const wasResting = S.restTo > 0; S.restTo = 0;
-      later(0.7, () => react(kind));
-      if (wasResting) later(4.5, () => { if (S.mode === 'idle' && !S.idlePlaying) S.restTo = 1; });
-      return;
-    }
+    if (kind === 'rest' || kind === 'guard') { S.restTo = 1; return; }
     if (kind === 'raise') { S.raiseTo = 1; S.liftTo = 0.02; S.yawTo = 0; S.pitchTo = -0.1; S.glanceUntil = S.clock + 2.2; later(1.6, () => { S.raiseTo = 0; S.liftTo = 0; }); }
-    else if (kind === 'nod') { S.nodT = 0; S.glanceUntil = S.clock + 1.4; S.yawTo = 0; S.pitchTo = 0.05; later(0.9, () => startTaps(T_TAP1, 1.5)); }
-    else if (kind === 'poke') { S.glanceUntil = S.clock + 2.4; S.yawTo = 0; S.pitchTo = 0; later(0.35, () => { S.nodT = 0; }); later(1.2, () => startTaps(T_TAPS, 1.4)); }
+    else if (kind === 'nod') { S.nodT = 0; S.glanceUntil = S.clock + 1.4; S.yawTo = 0; S.pitchTo = 0.05; }
+    else if (kind === 'poke') { S.glanceUntil = S.clock + 2.4; S.yawTo = 0; S.pitchTo = 0; later(0.35, () => { S.nodT = 0; }); }
     else if (kind === 'breather') { S.glanceUntil = S.clock + 3.2; S.pitchTo = 0.2; S.yawTo = 0.1; S.liftTo = 0.015; later(2.2, () => { S.pitchTo = -0.08; S.yawTo = -0.15; }); later(3.2, () => { S.liftTo = 0; }); }
     else if (kind === 'look-up') { S.glanceUntil = S.clock + 2.2; S.pitchTo = -0.14; S.yawTo = -0.25; }
-    else if (kind === 'ready') { S.glanceUntil = S.clock + 0.9; S.yawTo = 0; S.pitchTo = 0; startTaps(T_TAP1, 1.6); }
+    else if (kind === 'ready') { S.glanceUntil = S.clock + 0.9; S.yawTo = 0; S.pitchTo = 0; }
   }
-  function startTaps(end = T_TAPS, speed = 1) { if (S.idlePlaying) return; S.idlePlaying = true; S.idleT = 0; S.tapEnd = end; S.tapSpeed = speed; }
 
   // the delivery and the shot (Daily Monster result)
   const G = 9.81;
@@ -332,7 +322,7 @@ export function createCrease(host, opts = {}) {
   }
   function deliver(kind, onCall, runs = 4) {
     if (!root) { onCall && onCall(); return; }
-    applyPose(0, 0); useShot(kind === 'sweep' ? runs : 0); mixer.setTime(0.0001);
+    applyPose(0); useShot(kind === 'sweep' ? runs : 0); mixer.setTime(0.0001);
     const T_CONTACT = S.tc;
     S.lift = S.liftTo = 0;
     S.mode = kind; S.clipT = 0; S.onCall = onCall; S.runs = runs; S.sim = null; S.raise = S.raiseTo = 0; S.yawTo = S.pitchTo = 0; S.glanceUntil = Infinity;
@@ -376,7 +366,7 @@ export function createCrease(host, opts = {}) {
     S.restTo = 0;
     S.mode = 'idle';
     const wait = () => {
-      if (S.rest < 0.01) { S.idlePlaying = false; go(); }
+      if (S.rest < 0.01) go();
       else later(0.05, wait);
     };
     later(0.05, wait);
@@ -402,21 +392,14 @@ export function createCrease(host, opts = {}) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000) * timeScale; last = now;
     S.clock += dt;
     for (let i = timeline.length - 1; i >= 0; i--) if (timeline[i].at <= S.clock) { const f = timeline[i].fn; timeline.splice(i, 1); f(); }
+    if (S.mode === 'idle' && !reduce) S.idleT = (S.idleT + dt) % guardDuration;
     if (glide(dt)) dirty = true;
-    const busy = cam.t < 1 || S.mode !== 'idle' || S.idlePlaying || S.rest !== S.restTo || Math.abs(S.raise - S.raiseTo) > 0.002 || S.nodT >= 0 || timeline.length || Math.abs(S.yaw - S.yawTo) > 0.002 || Math.abs(S.pitch - S.pitchTo) > 0.002;
+    const busy = cam.t < 1 || S.mode !== 'idle' || S.rest !== S.restTo || Math.abs(S.raise - S.raiseTo) > 0.002 || S.nodT >= 0 || timeline.length || Math.abs(S.yaw - S.yawTo) > 0.002 || Math.abs(S.pitch - S.pitchTo) > 0.002;
     // idle: 30 fps is plenty and saves battery
-    if (!busy && !dirty && (frameSkip = (frameSkip + 1) % 2)) { S.idleHold -= dt; schedule(); return; }
+    if (!busy && !dirty && (frameSkip = (frameSkip + 1) % 2)) { schedule(); return; }
     if (S.mode === 'idle') {
       // between rest and his stance, at a natural pace (about 0.7 s)
       const dr = S.restTo - S.rest; S.rest = Math.abs(dr) < 0.002 ? S.restTo : S.rest + Math.sign(dr) * Math.min(Math.abs(dr), dt / 0.7);
-      if (S.idlePlaying) {
-        S.idleT += dt * S.tapSpeed;
-        if (S.idleT >= S.tapEnd) {
-          S.idleT = 0; S.idlePlaying = false; S.idleHold = 1.25 + Math.random() * 1.3;
-        }
-      } else if (S.rest === S.restTo && (S.idleHold -= dt) <= 0) {
-        startTaps(S.rest > .5 ? tapLen : T_TAPS);
-      }
       // glances round the ground, or follow the pointer
       if (S.clock > S.glanceUntil) {
         // now and then a short look round the ground, then back down the pitch
@@ -425,7 +408,7 @@ export function createCrease(host, opts = {}) {
       }
       S.raise += (S.raiseTo - S.raise) * Math.min(1, dt * 6);
       S.lift += (S.liftTo - S.lift) * Math.min(1, dt * 6);
-      applyPose(S.idlePlaying ? S.idleT : 0, S.raise > 0.001 ? smooth(clamp(S.raise, 0, 1)) : 0, smooth(clamp(S.rest, 0, 1)), S.idlePlaying ? S.idleT : 0);
+      applyPose(smooth(clamp(S.raise, 0, 1)), smooth(S.rest), S.idleT);
     } else {
       S.clipT += dt;
       mixer.setTime(Math.min(S.clipT, S.dur - 0.001));
@@ -433,7 +416,8 @@ export function createCrease(host, opts = {}) {
       const back = S.clipT - S.dur - RET_HOLD;
       if (back > 0) {
         const k = smooth(clamp(back / RET_TIME, 0, 1));
-        for (let j = 0; j < parts.length; j++) { parts[j].quaternion.slerp(frames[0][j][0], k); parts[j].position.lerp(frames[0][j][1], k); }
+        const guard = restPose || shotStart;
+        for (let j = 0; j < parts.length; j++) { parts[j].quaternion.slerp(guard[j][0], k); parts[j].position.lerp(guard[j][1], k); }
       }
       let p = S.ball && S.ball(S.clipT);
       if (S.mode === 'sweep' && S.clipT >= S.tc) {
@@ -453,11 +437,11 @@ export function createCrease(host, opts = {}) {
       for (const b of bails) if (b.userData.v) { b.userData.v.y -= G * dt; b.position.addScaledVector(b.userData.v, dt); b.rotation.x += b.userData.w.x * dt; b.rotation.z += b.userData.w.z * dt; if (b.position.y < 0.01) { b.position.y = 0.01; b.userData.v.multiplyScalar(0.35); b.userData.v.y = Math.abs(b.userData.v.y) * 0.4; b.userData.w.multiplyScalar(0.5); } }
       for (const s of stumps) if (s.userData.tilt) { const tl = s.userData.tilt; tl.t = Math.min(1, tl.t + dt * 5); s.quaternion.setFromAxisAngle(tl.axis, tl.to * (1 - Math.pow(1 - tl.t, 3))); s.position.y = 0.355 * Math.cos(tl.to * tl.t); }
       if (S.clipT > S.dur + RET_HOLD + RET_TIME) {
-        // back in his stance: hand over to the idle behaviour (rest, taps, glances); a ball still in the air flies on
+        // back in his stance: hand over to the idle behaviour (raised guard and glances); a ball still in the air flies on
         if (S.onCall) { S.onCall(); S.onCall = null; }
         ballMesh.visible = false; S.ball = null; S.sim = null;
-        S.mode = 'idle'; S.rest = 0; S.restTo = opts.resting ? 1 : 0; S.idlePlaying = false; S.idleHold = 1.2; S.glanceUntil = S.clock + 1; S.yaw = S.pitch = S.yawTo = S.pitchTo = 0; S.lift = S.liftTo = 0;
-        useShot(0); applyPose(0, 0, 0);
+        S.mode = 'idle'; S.rest = S.restTo = 1; S.idleT = 0; S.glanceUntil = S.clock + 1; S.yaw = S.pitch = S.yawTo = S.pitchTo = 0; S.lift = S.liftTo = 0;
+        useShot(0); applyPose(0, 1);
       }
     }
     root.updateMatrixWorld(true);
@@ -494,8 +478,8 @@ export function createCrease(host, opts = {}) {
   }
 
   const restData = fetch(REST).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const tapData = reduce ? null : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(TAP).catch(() => null);
-  const ready = Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(opts.model || MODEL), restData, tapData]).then(([gltf, rest, tap]) => {
+  const guardData = reduce ? null : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(GUARD_LOOP).catch(() => null);
+  const ready = Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(opts.model || MODEL), restData, guardData]).then(([gltf, rest, guardClip]) => {
     root = gltf.scene;
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.8; if (/crest/.test(o.name)) o.visible = false; } if (o.isBone) bones.push(o); });
     scene.add(root);
@@ -504,13 +488,13 @@ export function createCrease(host, opts = {}) {
     S.tc = T_CONTACT; S.dur = duration;
     bat = root.getObjectByName('Bat'); handR = root.getObjectByName('hand_r'); head = root.getObjectByName('head'); neck = root.getObjectByName('neck_01');
     pelvis = root.getObjectByName('pelvis'); spine2 = root.getObjectByName('spine_02'); blade = root.getObjectByName('bat_blade'); sweet = root.getObjectByName('SweetSpot');
-    cachePoses(rest, tap); applyPose(0, 0, S.rest); root.updateMatrixWorld(true);
+    cachePoses(rest, guardClip); applyPose(0, S.rest); root.updateMatrixWorld(true);
     buildGround(pelvis.getWorldPosition(V()));
     makeBall();
     measureGuard();
     fit();
     host.classList.add('ready');
-    running = true; S.idleHold = 0.6; schedule();
+    running = true; schedule();
     if (reduce) { running = false; renderer.render(scene, camera); }
   });
   // the built shots (Daily Monster): loaded with the batter, and the camera frames their reach too
@@ -524,7 +508,7 @@ export function createCrease(host, opts = {}) {
         for (let t = 0.2; t < S.dur + 0.05; t += 0.1) { mixer.setTime(Math.min(t, S.dur - 0.01)); root.updateMatrixWorld(true); for (const b of bones) own.push(b.getWorldPosition(V())); const bb = new THREE.Box3().setFromObject(blade); own.push(bb.min.clone(), bb.max.clone()); }
         shotPts.push(...own);
       }
-      useShot(0); mixer.setTime(0); applyPose(0, 0, S.rest); fit();
+      useShot(0); mixer.setTime(0); applyPose(0, S.rest); fit();
     });
 
   // test hook: how far the head is turned from the chest, in degrees (yaw, pitch)
@@ -542,7 +526,7 @@ export function createCrease(host, opts = {}) {
     // onCall fires at the moment to show the result (the ball struck, or the bails flying)
     shot: (runs, onCall) => ready.then(() => shotsReady).then(() => { resetStumps(); if (reduce) { onCall && onCall(); return; } running = true; fromRest(() => deliver(runs ? 'sweep' : 'bowled', onCall, runs)); schedule(); }),
     rest: (on) => ready.then(() => { S.restTo = on ? 1 : 0; schedule(); }),
-    state: () => ({ rest: +S.rest.toFixed(3), restTo: S.restTo, mode: S.mode, tapping: S.idlePlaying }),
+    state: () => ({ rest: +S.rest.toFixed(3), restTo: S.restTo, mode: S.mode, tapping: false, guardMoving: S.mode === 'idle' && S.rest > 0 && !reduce }),
     // test hook: centimetres between the top glove and his left hand, and from the bat's toe to the ground
     gloveGap: () => { if (!root) return null; root.updateMatrixWorld(true); const g = root.getObjectByName('glove_top').getWorldPosition(V()), h = root.getObjectByName('hand_l').getWorldPosition(V()); return +(g.distanceTo(h) * 100).toFixed(1); },
     // test hook: bat and body sizes in metres (the bat from handle top to toe, his height from the floor to the top of the head bone)
@@ -555,7 +539,7 @@ export function createCrease(host, opts = {}) {
       return { batBox: r3(size), bladeBox: r3(blades), handleBox: hb && r3(hb.getSize(V())), head: r3(w('head')), handL: r3(w('hand_l')), handR: r3(w('hand_r')), footL: r3(w('foot_l')), pelvis: r3(w('pelvis')), scale: r3(root.scale) };
     },
     toeHeight: () => { if (!root) return null; root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(blade, true); return +(bb.min.y * 100).toFixed(1); },
-    reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = opts.resting ? 1 : 0; running = !reduce; schedule(); }),
+    reset: () => ready.then(() => { resetStumps(); useShot(0); S.mode = 'idle'; S.ball = null; S.sim = null; S.onCall = null; ballMesh.visible = false; S.glanceUntil = 0; S.restTo = 1; running = !reduce; schedule(); }),
     refit: () => fit(),
     // frame him for what can happen next: 'stand', a shot's runs, or null for everything
     frame: (f) => ready.then(() => shotsReady).then(() => { focus = f; fit(); }),
