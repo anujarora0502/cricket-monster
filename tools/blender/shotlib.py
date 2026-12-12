@@ -355,27 +355,56 @@ class Rig:
         return d
 
     def at(self, keys, t):
-        """the shot's parameters at time t (seconds)"""
+        """the shot's parameters at time t (seconds).
+        Every control (and the bat's orientation) follows one smooth curve through all the keys: a monotone cubic,
+        so speeds change gradually through every key (no jolts at contact) and nothing overshoots a key."""
         keys = [self.full(x) for x in keys]
-        if t <= keys[0]["t"]:
-            a = b = keys[0]
-            f = 0.0
-        elif t >= keys[-1]["t"]:
-            a = b = keys[-1]
-            f = 0.0
+        T = [x["t"] for x in keys]
+        if t <= T[0]:
+            i, f = 0, 0.0
+        elif t >= T[-1]:
+            i, f = len(keys) - 2, 1.0
         else:
-            i = max(j for j in range(len(keys)) if keys[j]["t"] <= t)
-            a, b = keys[i], keys[i + 1]
-            f = (t - a["t"]) / (b["t"] - a["t"])
-        k, e = self.lerp_key(a, b, f)
-        qa, qb = self.bat_quat(a), self.bat_quat(b)
-        if qa.dot(qb) < 0:
-            qb = -qb
-        q = qa.slerp(qb, e)
+            i = max(j for j in range(len(keys)) if T[j] <= t)
+            f = (t - T[i]) / (T[i + 1] - T[i])
+        if len(keys) == 1:
+            k, _ = self.lerp_key(keys[0], keys[0], 0.0)
+            k["bat"] = keys[0]["bat"]
+            return k
+        def curve(vals):
+            """monotone cubic Hermite (Fritsch-Carlson) through vals at times T, evaluated in segment i at f"""
+            def slope(j):
+                if j == 0 or j == len(vals) - 1:
+                    return 0.0                                  # starts and ends at rest
+                h0, h1 = T[j] - T[j - 1], T[j + 1] - T[j]
+                d0, d1 = (vals[j] - vals[j - 1]) / h0, (vals[j + 1] - vals[j]) / h1
+                if d0 * d1 <= 0:
+                    return 0.0                                  # a turning point or a hold: momentarily still
+                return 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1)
+            h = T[i + 1] - T[i]
+            p0, p1, m0, m1 = vals[i], vals[i + 1], slope(i) * h, slope(i + 1) * h
+            f2, f3 = f * f, f * f * f
+            return (2 * f3 - 3 * f2 + 1) * p0 + (f3 - 2 * f2 + f) * m0 + (-2 * f3 + 3 * f2) * p1 + (f3 - f2) * m1
+        k = {}
+        for key, v0 in keys[i].items():
+            if key in ("t", "ease", "bat"):
+                continue
+            if isinstance(v0, bool) or not isinstance(v0, (int, float, tuple, list)):
+                k[key] = v0
+            elif isinstance(v0, (int, float)):
+                k[key] = curve([float(x.get(key, v0)) for x in keys])
+            else:
+                k[key] = tuple(curve([float(x.get(key, v0)[c]) for x in keys]) for c in range(len(v0)))
+        # the bat: its orientation as a quaternion, each key on the same side as the one before, then the same curve
+        Q = []
+        for x in keys:
+            q = self.bat_quat(x)
+            if Q and q.dot(Q[-1]) < 0:
+                q = -q
+            Q.append(q)
+        q = Quaternion(tuple(curve([qq[c] for qq in Q]) for c in range(4))).normalized()
         M = q.to_matrix()
-        axis = -(M.col[2])
-        face = -(M.col[1])
-        k["bat"] = (toF(axis), toF(face))
+        k["bat"] = (toF(-(M.col[2])), toF(-(M.col[1])))
         return k
 
     def bake(self, keys, action_name, fps=FPS):

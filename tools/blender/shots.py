@@ -47,19 +47,18 @@ def front(t, stride, hinge, hip, **kw):
     return k(t, fl=(stride[0], stride[1], stride[2] if len(stride) > 2 else 0), hinge=hinge, hip=hip, **kw)
 
 
-# 1 run: the forward defence (matched to slow-motion nets footage). A full stride (45 cm), head over the front knee,
-# the bat straight and upright just in front of the front pad, handle a little ahead of the blade, held.
-# Keys solved with .work/shots/fix.py so both hands hold the handle and the blade clears the pads on every frame;
-# hands raised for the full-size bat (willow.TOE) so the toe stays above the ground.
+# 1 run: the forward defence, matched to a coaching sequence: a short backlift (bat back toward the keeper at waist
+# height), a long stride with the front knee bent up and over the foot (toe opened toward cover), the back leg long
+# behind with the heel up, head forward over the front knee, the bat straight beside the front pad, handle ahead,
+# top hand in charge. Built and checked with .work/elbow/push2.py (no blade into a pad, toe above the ground).
 PUSH = [
-    {'t': 0.0, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.049, 0.347, 0.798), 'bat': ((-0.565, 0.123, -0.816), (0.825, 0.084, -0.558)), 'look': (12, 0.2, 1.4)},
-    {'t': 0.4, 'hip': (0, 0, 0), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.0, 0.36, 0.98), 'bat': ((-0.15, 0.25, 0.96), (0.3, 0.95, -0.05)), 'look': (12, 0.2, 1.4)},
-    {'t': 0.74, 'hip': (0.14, 0.01, -0.03), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0.24, 0.03, 0.07), 'fr': (0, 0, 0), 'toe_l': 20, 'toe_r': 0, 'grip': (0.1, 0.34, 1.0), 'bat': ((-0.12, 0.2, 0.97), (0.3, 0.95, -0.05)), 'look': (1.6, 0.3, 0.2), 'hinge': 10, 'knee_l': (1.0, 0.3, 0.15), 'knee_r': (0.5, 0.85, -0.1)},
-    {'hinge': 18, 'yaw': 0, 'twist': 10, 'lean': (8, 2), 'hip': (0.33, 0.02, -0.07), 'fl': (0.45, -0.06, 0), 'fr': (0, 0, 0), 'toe_l': 36, 'toe_r': 8, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.7, 0.3, -0.65), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.1, 0.4, -1.0), 't': 0.9, 'grip': (0.548, 0.27, 0.97), 'bat': ((-0.035, 0.0, -0.999), (0.999, 0.0, -0.035)), 'look': (1.0, 0.25, 0.1)},
-    {'hinge': 20, 'yaw': 0.0, 'twist': 18, 'lean': (8.72, 2.0), 'hip': (0.3444, 0.02, -0.0772), 'fl': (0.45, -0.06, 0.0), 'fr': (0.0, 0.0, 0.0), 'toe_l': 36.0, 'toe_r': 8.0, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.7, 0.3, -0.65), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.1, 0.4, -1.0), 'grip': (0.6279, 0.3308, 0.9366), 'bat': ((-0.073, 0.0, -0.997), (0.997, 0.0, -0.073)), 'look': (1.09, 0.232, 0.154), 't': 0.96},
-    {'hinge': 22, 'yaw': 0, 'twist': 18, 'lean': (10, 2), 'hip': (0.37, 0.02, -0.09), 'fl': (0.45, -0.06, 0), 'fr': (0, 0, 0), 'toe_l': 36, 'toe_r': 8, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.7, 0.3, -0.65), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.1, 0.4, -1.0), 't': 1.0, 'grip': (0.77, 0.3, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.87, 0.47, -0.13)), 'look': (1.25, 0.2, 0.25)},
-    {'hinge': 22, 'yaw': 0, 'twist': 18, 'lean': (10, 2), 'hip': (0.37, 0.02, -0.09), 'fl': (0.45, -0.06, 0), 'fr': (0, 0, 0), 'toe_l': 36, 'toe_r': 8, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.7, 0.3, -0.65), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.1, 0.4, -1.0), 't': 1.3, 'grip': (0.77, 0.3, 0.8772), 'bat': ((-0.139, 0.0, -0.99), (0.87, 0.47, -0.13)), 'look': (1.3, 0.2, 0.25)},
-    {'hinge': 22, 'yaw': 0, 'twist': 18, 'lean': (10, 2), 'hip': (0.37, 0.02, -0.09), 'fl': (0.45, -0.06, 0), 'fr': (0, 0, 0), 'toe_l': 36, 'toe_r': 8, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.7, 0.3, -0.65), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.15, 0.4, -0.9), 't': 2.2, 'grip': (0.72, 0.3, 0.91), 'bat': ((-0.19, 0.02, -0.981), (0.87, 0.47, -0.13)), 'look': (2.5, 1.2, 0.0)},
+    {'hip': (0.015, 0.01, -0.06), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (0.05, 0.44, 0.7783), 'bat': ((-0.438, 0.044, -0.898), (0.896, 0.099, -0.432)), 'look': (12, 0.15, 1.7), 'hinge': 0, 'elbow_l': (0.95, 0.1, -0.3), 't': 0.0},
+    {'hip': (0.03, 0.01, -0.07), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0, 0, 0), 'fr': (0, 0, 0), 'toe_l': 0, 'toe_r': 0, 'grip': (-0.06, 0.4, 0.96), 'bat': ((-0.9034, 0.1506, 0.4015), (0.0427, 0.9633, -0.2652)), 'look': (12, 0.2, 1.4), 'hinge': 0, 'elbow_l': (0.95, 0.1, -0.3), 't': 0.45},
+    {'hip': (0.12, 0.0, -0.09), 'yaw': 0, 'lean': (0, 0), 'twist': 0, 'fl': (0.25, 0.0, 0.09), 'fr': (0, 0, 0), 'toe_l': 22.5, 'toe_r': 0, 'grip': (0.0, 0.4, 0.94), 'bat': ((-0.9034, 0.1506, 0.4015), (0.0427, 0.9633, -0.2652)), 'look': (4, 0.25, 0.6), 'hinge': 6, 'elbow_l': (0.95, 0.1, -0.3), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 0.66},
+    {'hip': (0.42, 0.0, -0.07), 'yaw': 0, 'lean': (7.2, 0), 'twist': 6.0, 'fl': (0.64, 0.0, 0.03), 'fr': (0, 0, 0.035), 'toe_l': 45, 'toe_r': 0, 'grip': (0.67, 0.28, 0.98), 'bat': ((-0.5496, 0.0999, -0.8294), (0.7272, 0.5459, -0.4161)), 'look': (1.6, 0.25, 0.15), 'hinge': 18, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 0.86},
+    {'hip': (0.52, 0.0, -0.13), 'yaw': 0, 'lean': (12, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.97, 0.2, 0.86), 'bat': ((-0.3011, 0.0201, -0.9534), (0.9536, 0.0, -0.3012)), 'look': (1.2, 0.22, 0.08), 'hinge': 24, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 1.0},
+    {'hip': (0.53, 0.0, -0.135), 'yaw': 0, 'lean': (12, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.98, 0.2, 0.845), 'bat': ((-0.3369, 0.0198, -0.9413), (0.9415, 0.0007, -0.337)), 'look': (1.3, 0.2, 0.1), 'hinge': 25, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 1.2},
+    {'hip': (0.53, 0.0, -0.135), 'yaw': 0, 'lean': (12, 0), 'twist': 10, 'fl': (0.68, 0.0, 0), 'fr': (0, 0, 0.07), 'toe_l': 45, 'toe_r': 0, 'grip': (0.98, 0.2, 0.845), 'bat': ((-0.3369, 0.0198, -0.9413), (0.9415, 0.0007, -0.337)), 'look': (2.5, 1.0, 0.0), 'hinge': 25, 'elbow_l': (0.9, 0.35, 0.25), 'elbow_r': (0.1, 0.4, -1.0), 'knee_track': 0.15, 'knee_l': (0.45, 0.2, 0.87), 't': 2.2},
 ]
 
 # 2 runs: the flick off the pads (matched to Kohli's flick coaching footage). Down straight like a defence; at contact,
@@ -111,5 +110,70 @@ LOFT = [
     {'hinge': 0, 'yaw': 38, 'twist': 28, 'lean': (-4, 0), 'hip': (0.2, -0.03, 0.0), 'fl': (0.3, -0.05, 0.0), 'fr': (0.1, 0.0, 0.09), 'toe_l': 36, 'toe_r': 44, 'knee_l': (1.0, 0.3, 0.15), 'elbow_l': (0.2, -0.9, 0.4), 'knee_r': (0.5, 0.85, -0.1), 'elbow_r': (0.52, -0.3, -0.78), 't': 2.4, 'grip': (0.82, -0.065, 1.46), 'bat': ((-0.35, -0.55, 0.76), (-0.95, -0.23, -0.2)), 'look': (24.0, 0.0, 15.0), 'knee_track': 0.5},
 ]
 
+# The body drives through the 2 and the 6: weight onto the front foot (hips forward), hips and shoulders turn
+# through, the back heel lifts and the back foot pivots on its ball, the back knee turns in toward the bowler.
+# Values per key time (only these body controls; the hands and bat keep their own keys).
+TURN_IN = (0.9, 0.2, -0.4)
+DRIVE = {
+    "clip": {1.0: dict(yaw=12, twist=6, hip=(.31, 0, -.08), fr=(0, 0, .04), toe_r=15, knee_r=(.7, .6, -.3)),
+             1.09: dict(yaw=20, twist=10, hip=(.33, 0, -.07), fr=(.02, 0, .08), toe_r=30, knee_r=(.85, .4, -.35)),
+             1.24: dict(yaw=32, twist=16, hip=(.37, 0, -.05), fr=(.05, 0, .11), toe_r=45, knee_r=TURN_IN),
+             1.46: dict(yaw=38, twist=18, hip=(.37, -.01, -.04), fr=(.07, 0, .12), toe_r=52, knee_r=TURN_IN),
+             2.2: dict(yaw=38, twist=18, hip=(.37, -.01, -.04), fr=(.07, 0, .12), toe_r=52, knee_r=TURN_IN)},
+    "loft": {1.0: dict(yaw=0, twist=0, hip=(.26, 0, -.07), fr=(0, 0, .03), toe_r=10, knee_r=(.6, .75, -.2)),
+             1.12: dict(yaw=12, twist=8, hip=(.29, 0, -.06), fr=(.03, 0, .08), toe_r=24, knee_r=(.85, .4, -.35)),
+             1.24: dict(yaw=18, twist=12, hip=(.3, -.01, -.04), fr=(.06, 0, .12), toe_r=38, knee_r=TURN_IN),
+             1.4: dict(yaw=30, twist=22, hip=(.3, -.02, -.03), fr=(.1, 0, .15), toe_r=52, knee_r=TURN_IN),
+             1.53: dict(yaw=48, twist=28, hip=(.26, -.025, -.015), fr=(.12, 0, .16), toe_r=58, knee_r=TURN_IN),
+             1.66: dict(yaw=52, twist=30, hip=(.22, -.03, 0), fr=(.13, 0, .17), toe_r=62, knee_r=TURN_IN),
+             2.4: dict(yaw=52, twist=30, hip=(.22, -.03, 0), fr=(.13, 0, .17), toe_r=62, knee_r=TURN_IN)},
+}
+HANDS = {"clip": {1.24: (0, 0, -.05), 1.46: (0, 0, -.05), 2.2: (0, 0, -.05)},
+         "loft": {1.12: (.05, 0, -.03), 1.24: (.04, .07, -.05), 1.4: (.03, .03, -.04)}}   # front forearm (with its guard) clear of the helmet
+# the 6: the eyes follow the ball up a touch later, so the turning head stays off the front arm
+HEAD = {"clip": {}, "loft": {1.24: 0.6, 1.4: 0.6, 1.53: 0.8}}
+import math as _m
+CONTACT_T = 1.0
+
+
+def _turn(v, deg, pivot=(0.0, 0.0)):
+    """turn a batter-frame point/vector (b, o, u) about the vertical by deg (positive opens the chest to the bowler)"""
+    c, s_ = _m.cos(_m.radians(deg)), _m.sin(_m.radians(deg)); b0, o0 = v[0] - pivot[0], v[1] - pivot[1]
+    return (round(pivot[0] + b0 * c + o0 * s_, 4), round(pivot[1] + o0 * c - b0 * s_, 4)) + tuple(v[2:])
+
+
+import copy as _copy
+CLIP_KEYED, LOFT_KEYED = _copy.deepcopy(CLIP), _copy.deepcopy(LOFT)
+CARRY = {"clip": 1.0, "loft": 1.0}       # how much of the extra hip turn carries the hands and bat round after contact
+
+
+def driven(name, carry=None, knee_track=None):
+    """the keyed shot with the body drive applied"""
+    keys = _copy.deepcopy(CLIP_KEYED if name == "clip" else LOFT_KEYED)
+    carry = CARRY[name] if carry is None else carry
+    for k in keys:
+        if knee_track is not None:
+            k["knee_track"] = knee_track
+        d = DRIVE[name].get(round(k["t"], 2))
+        h = HANDS[name].get(round(k["t"], 2))
+        lk = HEAD[name].get(round(k["t"], 2))
+        if lk:
+            k["look"] = (k["look"][0], k["look"][1], k["look"][2] * lk)
+        if h:
+            k["grip"] = tuple(a + b for a, b in zip(k["grip"], h))
+        if not d:
+            continue
+        extra = (d["yaw"] - k.get("yaw", 0)) * carry if k["t"] > CONTACT_T else 0   # the bat meets the ball where keyed
+        piv = d["hip"][:2]
+        k["grip"] = _turn(k["grip"], extra, piv)
+        k["bat"] = (_turn(k["bat"][0], extra), _turn(k["bat"][1], extra))
+        for e in ("elbow_l", "elbow_r"):
+            if e in k:
+                k[e] = _turn(k[e], extra)
+        k.update(d)
+    return keys
+
+
+CLIP, LOFT = driven("clip"), driven("loft", knee_track=0.3)   # the 6: front knee follows the toe less, so the blade clears the pad
 SHOTS = {"push": PUSH, "clip": CLIP, "loft": LOFT}
 CONTACT = 1.0
