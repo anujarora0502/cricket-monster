@@ -8,9 +8,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // All shots built by tools/blender (build_cover.py --shot <name>); pick one with ?shot=<name>
-// The one shot: the sweep (model and where the ball goes off the bat)
-const SHOTS = { sweep: { model: '/assets/3d/sweep-9d1dd323.glb', launch: [0.577, -0.816, 3] } };
-const SHOT = SHOTS.sweep;
+// The shot: the 6, lofted high over long-on (the batter, his animation, and how the ball leaves the bat:
+// direction on the ground, speed along the ground and up, m/s). lead: seconds he waits in his stance first.
+const SHOTS = {
+  six: { model: '/assets/3d/sweep-9d1dd323.glb', anim: '/assets/3d/shot-loft-730bc10c.glb', contact: 1.0, lead: 0.7,
+    launch: { dir: [0.493 + 0.87 * 0.25, 0.87 - 0.493 * 0.25], speed: 16, up: 17 } },
+};
+const SHOT = SHOTS.six;
 const host = document.getElementById('heroScene');
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -348,10 +352,10 @@ if (host && renderer) {
      Run
      ========================================================= */
   // The motion is real: captured from footage of a real batter (see tools/blender/README.md).
-  const TC = 1.72;           // contact, seconds into the animation
+  const LEAD = SHOT.lead, TC = LEAD + SHOT.contact;   // contact, seconds into the run
   const BOWLER = V(.493, 0, .87), COVER = V(-.453, 0, .891); // pitch line and cover, from the Blender build
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  let mixer, sweet, contactPos, bowlDir, duration = 3;
+  let mixer, sweet, contactPos, bowlDir, duration = 3, clipDur = 3;
   let animT = 0, lastNow = 0, running = false, raf = 0, exited = false;
   const G = 9.81;
   const arc = (a, b, dur) => { const vy = (b.y - a.y + .5 * G * dur * dur) / dur; return (tt) => V(lerp(a.x, b.x, tt / dur), a.y + vy * tt - .5 * G * tt * tt, lerp(a.z, b.z, tt / dur)); };
@@ -359,7 +363,7 @@ if (host && renderer) {
   const T_REL = TC - .78, T_BOUNCE = TC - .24;
   // Slow motion through the last moments of the delivery and the contact
   const timeScale = (t) => 1 - .45 * smooth(clamp((t - (TC - .42)) / .12, 0, 1)) * (1 - smooth(clamp((t - (TC + .1)) / .14, 0, 1)));
-  function setTime(t) { mixer.setTime(Math.min(t, duration - .001)); scene.updateMatrixWorld(true); }
+  function setTime(t) { mixer.setTime(clamp(t - LEAD, 0, clipDur - .001)); scene.updateMatrixWorld(true); }
   function ballAt(t) {
     if (t < T_REL) return null;
     if (t < T_BOUNCE) return leg1(t - T_REL);
@@ -482,7 +486,7 @@ if (host && renderer) {
   // Sign-in: show the stadium straight away, framed exactly as it will be, while the batter downloads.
   // The framing only depends on the outer hull of the swing and where he stands; those are baked here
   // (from window.__cmBakeRaw), so when the model arrives the live framing comes out the same and nothing jumps.
-  const BAKED = SHOT === SHOTS.sweep ? {"all":[[-0.3215,0.025,-0.3062],[-0.7073,1.3837,-0.5134],[-0.023,0.0754,-0.2227],[0.1924,0.0009,0.0089],[-0.2926,-0.0635,-0.2352],[1.1177,0.9434,0.8319],[-0.3222,0.0246,-0.3062],[0.1011,0.8421,-0.1049],[1.0772,0.7399,1.0169],[0.5507,0.6348,1.6393],[0.2001,0.0264,1.0742],[0.2033,0.0259,1.0556],[0.9603,1.4389,0.9806],[-0.1805,0.3766,1.1678],[0.0223,0.6818,1.7181],[-0.6851,0.8361,1.0694],[-0.3247,1.7917,0.7338],[-0.8528,1.1648,0.8541],[-0.3432,1.548,1.1105],[-0.2528,0.9715,1.4987],[0.3038,1.9242,1.018],[-0.5897,0.2024,-0.2409],[0.1011,0.8423,-0.1049],[0.1011,0.8424,-0.1049],[0.6676,1.7098,1.0677],[-0.2241,1.9476,0.0391],[0.1759,0.9352,-0.018],[-0.2709,1.8718,-0.0594],[-0.0666,0.0463,0.8424],[0.1724,1.9365,0.9771],[-0.2804,1.9264,0.4035],[-0.6801,1.4896,-0.4779],[-0.7406,1.4632,0.1572],[-0.6574,1.5258,-0.431],[-0.2352,1.9609,0.1536],[-0.8195,1.3311,0.6319],[-0.656,1.5419,-0.2187],[-0.3494,-0.0028,-0.2971],[-0.7506,1.1861,-0.5045],[-0.7487,0.8044,-0.45],[-0.2526,1.9177,-0.0174],[0.1949,0.0256,1.0756],[0.1609,0.0254,1.072],[0.166,0.0234,1.0718],[-0.3371,0.0184,-0.3053],[-0.3491,0.0143,-0.3044],[-0.4079,-0.0352,-0.1817],[-0.318,-0.0595,-0.1962],[-0.6475,0.4241,-0.3749],[0.1727,0.0226,1.072],[-0.3543,-0.0208,-0.273],[-0.5578,0.1631,-0.2056],[-0.6032,0.2467,-0.2801],[0.1804,0.0234,1.0729],[0.1692,0.0228,1.0719],[-0.5709,0.1773,-0.2178],[-0.5768,0.2001,-0.2571],[-0.5822,0.1912,-0.2311],[-0.5852,0.2,-0.2446]],"fin":[[0.1052,1.2979,1.0152],[-0.5077,1.2204,0.9199],[0.1611,0.0254,1.0719],[-0.0408,0.055,0.7789],[-0.387,-0.0208,-0.1816],[-0.3869,-0.0209,-0.1816],[-0.3152,-0.0502,-0.233],[-0.5077,1.2206,0.9198],[0.0599,1.3753,0.9804],[-0.0965,1.038,0.6771],[-0.2938,0.0852,-0.1757],[-0.3153,-0.0502,-0.233],[-0.2938,0.0851,-0.1757],[0.3874,1.3081,0.9138],[0.06,1.3751,0.9805],[0.2427,1.2865,1.0132],[0.3122,1.0498,0.7477],[-0.1505,0.0009,-0.0059],[0.1616,0.0754,0.932],[0.4041,1.3036,0.937],[0.4019,1.3033,0.9397],[0.06,1.3752,0.9805],[0.394,1.3081,0.9317],[0.397,1.3078,0.9283],[0.3914,1.3089,0.9215],[0.3123,1.0497,0.7478],[0.404,1.3039,0.9367],[0.239,0.6674,1.0292],[0.0599,1.3752,0.9804],[0.4041,1.3038,0.9369],[0.4018,1.3036,0.9394],[0.4019,1.3034,0.9396],[0.4018,1.3034,0.9396],[0.404,1.3038,0.9369],[0.404,1.3038,0.9368],[0.404,1.3039,0.9368],[0.4041,1.3037,0.9369],[0.4041,1.3037,0.937],[0.4018,1.3035,0.9395],[0.4018,1.3035,0.9394]],"body0":[-0.1837,0.9366,0.061],"bodyEnd":[0.1247,0.6438,0.6057],"pelvis0":[-0.0449,0.8568,-0.0102]} : null;
+  const BAKED = SHOT === SHOTS.six ? {"all":[[-0.5885,0.0867,-0.2448],[-0.6035,0.2288,-0.4269],[-0.6577,0.4108,-0.5642],[-0.7054,0.6016,-0.6519],[-0.7428,0.8136,-0.7017],[-0.7568,0.9498,-0.7138],[0.1724,0.0009,0.008],[0.156,0.9447,-0.0188],[0.0812,0.8519,-0.1057],[-0.0314,0.0754,-0.2231],[-0.7434,1.0146,-0.6934],[-0.2972,1.8901,0.0386],[-0.3012,1.9274,0.0702],[-0.3099,1.9371,0.0887],[-0.3233,1.9159,0.0922],[0.3201,0.0941,0.4451],[-0.7271,1.0222,-0.468],[0.3186,0.0756,0.4531],[0.2671,0.0256,0.5831],[-0.7827,0.8779,-0.5199],[-0.32,-0.0586,-0.3095],[0.243,0.0254,0.5822],[-0.6518,0.3154,-0.2472],[0.1535,-0.0033,0.3933],[-0.3265,-0.0557,-0.3151],[-0.2252,0.0253,0.5198],[0.1159,-0.0072,0.3904],[-0.3476,-0.047,-0.3208],[-0.2289,0.9183,0.6345],[-0.0395,0.368,0.8388],[0.3472,0.8758,1.4065],[-0.3989,-0.0381,-0.3191],[-0.129,1.0891,0.8199],[0.5709,1.1821,1.6245],[0.0228,-0.0101,0.3877],[-0.4545,-0.0263,-0.3104],[0.5427,1.7445,1.4358],[-0.4792,-0.0151,-0.2992],[0.3961,2.0556,1.1104],[0.0962,0.0255,0.5759],[0.2749,2.1789,0.8494],[0.2747,2.2127,0.7688],[-0.4934,-0.0073,-0.319],[-0.4948,-0.0058,-0.3215],[0.3896,1.3211,0.2972],[0.3892,1.3217,0.2958],[0.282,2.1347,0.4911]],"fin":[[-0.0624,0.0009,-0.0021],[0.1792,1.3442,0.1331],[0.3892,1.3217,0.2958],[0.3404,1.5061,0.5047],[-0.0881,1.2339,0.4251],[0.0377,1.4543,0.5068],[0.1766,0.0754,0.447],[0.1251,0.0255,0.5771],[-0.3943,0.0255,-0.1767],[-0.2169,1.5943,0.0648],[0.282,2.1347,0.4911],[-0.2637,1.3304,0.0947],[0.3103,0.617,0.6014],[-0.4757,-0.0014,-0.3255]],"body0":[-0.1737,0.9092,0.0603],"bodyEnd":[0.0521,0.9195,0.2442],"pelvis0":[-0.0449,0.8568,-0.0101]} : null;
   if (BAKED && document.body.dataset.page === 'auth') {
     const v3 = (a) => V(a[0], a[1], a[2]);
     const camDir0 = CAM_POS.clone().sub(CAM_LOOK).normalize();
@@ -514,7 +518,7 @@ if (host && renderer) {
     host.classList.add('ready');
   }
 
-  loader.load(SHOT.model, (gltf) => {
+  Promise.all([SHOT.model, SHOT.anim].map((u) => loader.loadAsync(u))).then(([gltf, anim]) => {
     const root = gltf.scene;
     root.traverse((o) => {
       if (o.isMesh) {
@@ -525,11 +529,12 @@ if (host && renderer) {
     });
     scene.add(root);
     mixer = new THREE.AnimationMixer(root);
-    duration = 0;
-    for (const c of gltf.animations) { // body and bat are separate clips; play them together
-      duration = Math.max(duration, c.duration);
+    clipDur = 0;
+    for (const c of anim.animations) { // body and bat are separate clips; play them together
+      clipDur = Math.max(clipDur, c.duration);
       const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play();
     }
+    duration = LEAD + clipDur;
     sweet = root.getObjectByName('SweetSpot');
     // The bowler is where the front shoulder points
     setTime(0);
@@ -542,7 +547,8 @@ if (host && renderer) {
     const bounceP = contactPos.clone().addScaledVector(bowlDir, 2.1).setY(.036);
     leg1 = arc(release, bounceP, T_BOUNCE - T_REL);
     leg2 = arc(bounceP, contactPos, TC - T_BOUNCE);
-    launch = V(SHOT.launch[0], 0, SHOT.launch[1]).multiplyScalar(19).add(V(0, SHOT.launch[2], 0));
+    const L = SHOT.launch;
+    launch = V(L.dir[0], 0, L.dir[1]).normalize().multiplyScalar(L.speed).add(V(0, L.up, 0));
     if (document.body.dataset.page === 'auth') { setTime(0); buildField(contactPos, bowlDir, root.getObjectByName('pelvis').getWorldPosition(V())); }
     // Fit the camera to the whole movement (bat tip included) so nothing ever leaves the frame
     const blade = root.getObjectByName('bat_blade'), helmet = root.getObjectByName('helmet');
@@ -625,7 +631,7 @@ if (host && renderer) {
       buildPath();                     // measure the ball's page path now, not mid-swing
       setTimeout(play, 250);
     });
-  }, undefined, (e) => { console.error('hero model failed', e); host.classList.add('no-3d'); const pip = $('landingPip'); if (pip) pip.style.visibility = 'visible'; });
+  }).catch((e) => { console.error('hero model failed', e); host.classList.add('no-3d'); const pip = $('landingPip'); if (pip) pip.style.visibility = 'visible'; });
 
   addEventListener('scroll', () => { if (document.body.dataset.page !== 'auth' && running && !exited && scrollY > 80) skipToJourney(); }, { passive: true });
   let rz = 0;
